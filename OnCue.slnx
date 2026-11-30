@@ -2,7 +2,9 @@
   <Folder Name="/src/">
     <Project Path="src/OnCue.Core/OnCue.Core.csproj" />
     <Project Path="src/OnCue.UI/OnCue.UI.csproj" />
-    <Project Path="src/OnCue.App/OnCue.App.csproj" />
+    <Project Path="src/OnCue.App/OnCue.App.csproj">
+      <Deploy Solution="Debug|*" />
+    </Project>
     <Project Path="src/OnCue.Web/OnCue.Web.csproj" />
     <Project Path="src/OnCue.Web.Client/OnCue.Web.Client.csproj" />
   </Folder>
