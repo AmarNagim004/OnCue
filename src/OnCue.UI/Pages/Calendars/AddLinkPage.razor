@@ -1,0 +1,97 @@
+@page "/calendars/add/link"
+@using OnCue.Core.Net
+@using OnCue.Core.Calendars.Import
+@inject CalendarImportService Imports
+@inject IClipboard Clipboard
+@inject IHaptics Haptics
+@inject ToastService Toasts
+@inject NavigationManager Nav
+@inject IncomingImports Incoming
+
+<PageTitle>@L["Add_LinkTitle"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Add_LinkTitle"]" BackHref="calendars/add" Subtitle="@L["Add_LinkIntro"]" />
+
+<OcCard>
+    <div class="link-form">
+        <OcTextField Label="@L["Calendars_Name"]" Placeholder="@L["Add_NamePlaceholder"]" @bind-Value="_name" />
+        <OcTextField Label="@L["Add_LinkLabel"]" Icon="link" Type="url" InputMode="url" Placeholder="webcal:// or https://…"
+                     Value="@_url" ValueChanged="v => { _url = v; _error = null; }" Error="@_error" Hint="@L["Add_LinkHint"]" />
+        <div class="link-paste"><OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="clipboard-paste" OnClick="PasteAsync">@L["Hr_Paste"]</OcButton></div>
+        <p class="link-privacy"><OcIcon Name="info" Size="14" /> @L["Add_LinkPrivacy"]</p>
+        <OcButton Block Size="ButtonSize.Lg" Icon="plus" Loading="_busy" Disabled="string.IsNullOrWhiteSpace(_url)" OnClick="AddAsync">@L["Calendars_Add"]</OcButton>
+    </div>
+</OcCard>
+
+<details class="link-help">
+    <summary>@L["Add_WhereToFind"]</summary>
+    <ul>
+        <li>@L["Add_HelpGoogle"]</li>
+        <li>@L["Add_HelpOutlook"]</li>
+        <li>@L["Add_HelpIcloud"]</li>
+    </ul>
+</details>
+
+@code {
+    private string? _name;
+    private string? _url;
+    private string? _error;
+    private bool _busy;
+
+    // Links opened from outside ("webcal://…") arrive via the IncomingImports queue, never via the page URL:
+    // the link contains a secret token and must not end up in navigation history.
+    [SupplyParameterFromQuery(Name = "incoming")] public bool FromIncoming { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (FromIncoming && Incoming.TryDequeue(out var item) && item is IncomingImport.Link link)
+        {
+            _url = link.Url;
+        }
+    }
+
+    private async Task PasteAsync()
+    {
+        var text = await Clipboard.GetTextAsync();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            _url = text.Trim();
+            _error = null;
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        var problem = SubscriptionUrl.TryNormalize(_url, out var uri);
+        if (problem != UrlProblem.None)
+        {
+            _error = L[$"UrlProblem_{problem}"];
+            Haptics.Play(HapticKind.Error);
+            return;
+        }
+
+        var preset = uri!.Host.Equals(SubscriptionUrl.HrHost, StringComparison.OrdinalIgnoreCase)
+            ? SourcePreset.HogeschoolRotterdam
+            : SourcePreset.None;
+
+        _busy = true;
+        try
+        {
+            var (source, report) = await Imports.AddSubscriptionAsync(_name ?? "", uri!, preset);
+            if (report.Outcome == SyncOutcome.Failed)
+            {
+                Toasts.Show($"{L["Add_AddedWithError"]} {UiFormat.SyncError(report.Error, L)}", ToastKind.Error);
+                Nav.NavigateTo($"settings/calendars/{source.Id}");
+                return;
+            }
+
+            Haptics.Play(HapticKind.Success);
+            Toasts.Show(L["Add_Added", source.EventCount], ToastKind.Success);
+            Nav.NavigateTo("");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

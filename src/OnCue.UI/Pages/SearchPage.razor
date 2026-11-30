@@ -1,0 +1,111 @@
+@page "/search"
+@implements IDisposable
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@inject UiInterop Ui
+@*
+    Search titles, rooms and places, course codes, teachers, descriptions and notes across every calendar.
+    Upcoming matches first, then past ones. Results update as you type.
+*@
+<PageTitle>@L["Search_Title"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Search_Title"]" BackHref="" />
+
+<div class="search-box">
+    <OcTextField Icon="search" Type="search" InputMode="search" EnterKeyHint="search" Placeholder="@L["Search_Placeholder"]"
+                 Value="@_query" ValueChanged="OnQueryChanged" AutoComplete="off" aria-label="@L["Search_Title"]" />
+</div>
+
+@if (string.IsNullOrWhiteSpace(_query))
+{
+    <OcEmptyState Icon="search" Tone="Tone.Neutral" Title="@L["Search_EmptyTitle"]" Body="@L["Search_EmptyBody"]" Compact />
+}
+else if (_hits.Count == 0)
+{
+    <OcEmptyState Icon="search" Tone="Tone.Neutral" Title="@L["Search_NoResults"]" Body="@L["Search_NoResultsBody", _query.Trim()]" Compact />
+}
+else
+{
+    <p class="search-count" aria-live="polite">@L["Search_Count", _hits.Count]</p>
+    <div class="search-results">
+        @{ DateOnly? lastDay = null; var pastShown = false; }
+        @foreach (var hit in _hits)
+        {
+            var day = hit.Event.LocalStartDate(Clock.LocalTimeZone);
+            var past = hit.Event.End < Clock.GetUtcNow();
+            if (past && !pastShown)
+            {
+                pastShown = true;
+                lastDay = null;
+                <h2 class="search-divider">@L["Search_Past"]</h2>
+            }
+            if (day != lastDay)
+            {
+                lastDay = day;
+                <h3 class="search-day">@UiFormat.DayTitle(day, Today, L)</h3>
+            }
+            <div class="search-hit">
+                <OcEventCard Event="hit.Event" />
+                @if (hit.NoteSnippet is { } snippet)
+                {
+                    <p class="search-snippet"><OcIcon Name="notes" Size="14" /> <span>@snippet</span></p>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private string? _query;
+    private IReadOnlyList<SearchHit> _hits = [];
+    private CancellationTokenSource? _debounce;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnStoreChanged;
+        await Store.EnsureLoadedAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Ui.TryInvokeVoidAsync("focusSelector", ".search-box input");
+        }
+    }
+
+    private async Task OnQueryChanged(string? value)
+    {
+        _query = value;
+        _debounce?.Cancel();
+        _debounce = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(150, _debounce.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        Run();
+    }
+
+    private void Run() =>
+        _hits = string.IsNullOrWhiteSpace(_query) ? [] : EventSearch.Find(Store.AllEventsWithOverlays(), _query, Clock.GetUtcNow());
+
+    private void OnStoreChanged() => InvokeAsync(() =>
+    {
+        Run();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Store.Changed -= OnStoreChanged;
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+    }
+}

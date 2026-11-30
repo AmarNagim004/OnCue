@@ -1,0 +1,65 @@
+@page "/settings"
+@implements IDisposable
+@inject ThemeService Theme
+@inject IPlatformInfo Platform
+@inject CalendarStore Store
+
+<PageTitle>@L["Settings_Title"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Settings_Title"]" />
+
+<OcListGroup>
+    <OcListRow Icon="calendar" Title="@L["Settings_Calendars"]" Subtitle="@L["Settings_CalendarsHint"]" Href="settings/calendars"
+               Value="@(Store.Sources.Count > 0 ? Store.Sources.Count.ToString(CultureInfo.CurrentCulture) : null)" />
+    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Settings_Reminders"]" Chevron="false">
+        <Trailing><OcBadge>@L["Common_ComingSoon"]</OcBadge></Trailing>
+    </OcListRow>
+    <OcListRow Icon="sunrise" IconTone="Tone.Warning" Title="@L["Settings_WakeUp"]" Chevron="false">
+        <Trailing><OcBadge>@L["Common_ComingSoon"]</OcBadge></Trailing>
+    </OcListRow>
+</OcListGroup>
+
+<OcListGroup Header="@L["Settings_Appearance"]">
+    <div class="settings-theme">
+        <span class="settings-theme-label">@L["Settings_Theme"]</span>
+        <OcSegmented TValue="ThemePreference" Options="_themeOptions" Value="Theme.Preference" ValueChanged="Theme.SetAsync"
+                     Label="@L["Settings_Theme"]" Block />
+    </div>
+</OcListGroup>
+
+<OcListGroup Header="@L["Settings_About"]">
+    <OcListRow Icon="info" IconTone="Tone.Neutral" Title="@AppInfo.Name" Value="@($"{L["Settings_Version"]} {Platform.AppVersion}")" Chevron="false" />
+</OcListGroup>
+
+@if (ShowDeveloperTools)
+{
+    <OcListGroup Header="@L["Settings_Developer"]">
+        <OcListRow Icon="palette" IconTone="Tone.Accent" Title="@L["Settings_Gallery"]" Href="dev/components" />
+    </OcListGroup>
+}
+
+@code {
+    private SegmentOption<ThemePreference>[] _themeOptions = [];
+
+#if DEBUG
+    private static readonly bool ShowDeveloperTools = true;
+#else
+    private static readonly bool ShowDeveloperTools = false;
+#endif
+
+    protected override void OnInitialized()
+    {
+        _themeOptions =
+        [
+            new(ThemePreference.System, L["Theme_System"], "monitor-smartphone"),
+            new(ThemePreference.Light, L["Theme_Light"], "sun"),
+            new(ThemePreference.Dark, L["Theme_Dark"], "moon"),
+        ];
+        Theme.Changed += OnThemeChanged;
+        _ = Store.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
+    }
+
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.Changed -= OnThemeChanged;
+}

@@ -1,0 +1,55 @@
+@inject IHaptics Haptics
+@* Month view: six weeks, dots for days with events (in calendar colours). *@
+<div class="oc-month @Class" role="grid" aria-label="@Month.ToString("MMMM yyyy", CultureInfo.CurrentCulture)">
+    <div class="oc-month-head" role="row">
+        @for (var d = 0; d < 7; d++)
+        {
+            var day = (DayOfWeek)(((int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + d) % 7);
+            <span role="columnheader">@CultureInfo.CurrentCulture.DateTimeFormat.GetShortestDayName(day)</span>
+        }
+    </div>
+    <div class="oc-month-body">
+        @for (var i = 0; i < 42; i++)
+        {
+            var date = _gridStart.AddDays(i);
+            var inMonth = date.Month == Month.Month;
+            <button type="button" role="gridcell"
+                    class="oc-month-day @(inMonth ? null : "is-outside") @(date == Today ? "is-today" : null) @(date == SelectedDate ? "is-selected" : null)"
+                    aria-label="@date.ToString("D", CultureInfo.CurrentCulture)" aria-selected="@(date == SelectedDate ? "true" : "false")"
+                    @onclick="() => Pick(date)">
+                <span class="oc-month-num tabular">@date.Day</span>
+                <span class="oc-month-dots" aria-hidden="true">
+                    @if (BusyDays.TryGetValue(date, out var colors))
+                    {
+                        @foreach (var c in colors)
+                        {
+                            <span style="background: var(--event-@c)"></span>
+                        }
+                    }
+                </span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    private DateOnly _gridStart;
+
+    /// <summary>Any date in the month to show.</summary>
+    [Parameter, EditorRequired] public DateOnly Month { get; set; }
+    [Parameter] public DateOnly SelectedDate { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> BusyDays { get; set; } = new Dictionary<DateOnly, IReadOnlyList<string>>();
+    [Parameter] public EventCallback<DateOnly> OnPick { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    public static DateOnly GridStart(DateOnly month) => OcWeekStrip.WeekStart(new DateOnly(month.Year, month.Month, 1));
+
+    protected override void OnParametersSet() => _gridStart = GridStart(Month);
+
+    private async Task Pick(DateOnly date)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await OnPick.InvokeAsync(date);
+    }
+}

@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OnCue.Core/OnCue.Core.csproj" />
+    <Project Path="src/OnCue.UI/OnCue.UI.csproj" />
+    <Project Path="src/OnCue.App/OnCue.App.csproj" />
+    <Project Path="src/OnCue.Web/OnCue.Web.csproj" />
+    <Project Path="src/OnCue.Web.Client/OnCue.Web.Client.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OnCue.Core.Tests/OnCue.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="BRANDING.md" />
+    <File Path="CHANGELOG.md" />
+    <File Path="DECISIONS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

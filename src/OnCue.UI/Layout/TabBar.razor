@@ -1,0 +1,12 @@
+@inject IHaptics Haptics
+@* Phone navigation. Hidden at ≥900px, where SideNav takes over. *@
+<nav class="oc-tabbar oc-chrome" aria-label="@L["Nav_Main"]">
+    @foreach (var item in NavItems.All)
+    {
+        <NavLink href="@item.Href" Match="item.Match" class="oc-tab" @onclick="() => Haptics.Play(HapticKind.Selection)">
+            <span class="oc-tab-pill" aria-hidden="true"></span>
+            <OcIcon Name="@item.Icon" Size="24" StrokeWidth="1.9" />
+            <span class="oc-tab-label">@L[item.LabelKey]</span>
+        </NavLink>
+    }
+</nav>

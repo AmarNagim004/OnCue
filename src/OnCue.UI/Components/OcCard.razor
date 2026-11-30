@@ -1,0 +1,27 @@
+@* Surface container. Becomes a link or button when Href / OnClick is set (with press feedback). *@
+@if (Href is not null)
+{
+    <a href="@Href" class="@CssClass" style="@Style" @attributes="AdditionalAttributes">@ChildContent</a>
+}
+else if (OnClick.HasDelegate)
+{
+    <button type="button" class="@CssClass" style="@Style" @onclick="OnClick" @attributes="AdditionalAttributes">@ChildContent</button>
+}
+else
+{
+    <div class="@CssClass" style="@Style" @attributes="AdditionalAttributes">@ChildContent</div>
+}
+
+@code {
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public bool Flat { get; set; }
+    [Parameter] public bool Padded { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string CssClass =>
+        $"oc-card {(Flat ? "oc-card--flat" : null)} {(Padded ? "oc-card--padded" : null)} {(Href is not null || OnClick.HasDelegate ? "is-interactive" : null)} {Class}";
+}

@@ -1,0 +1,35 @@
+@* iOS-style switch with a springy thumb. role="switch" for screen readers; the whole row is the hit target. *@
+<label class="oc-toggle @(Disabled ? "is-disabled" : null) @(Label is null ? "oc-toggle--bare" : null) @Class">
+    @if (Label is not null)
+    {
+        <span class="oc-toggle-text">
+            <span class="oc-toggle-label">@Label</span>
+            @if (Description is not null)
+            {
+                <span class="oc-toggle-desc">@Description</span>
+            }
+        </span>
+    }
+    <input type="checkbox" role="switch" class="oc-toggle-input" checked="@Checked" disabled="@Disabled"
+           aria-label="@(Label is null ? AriaLabel : null)" @onchange="OnChange" />
+    <span class="oc-toggle-track" aria-hidden="true"><span class="oc-toggle-thumb"></span></span>
+</label>
+
+@code {
+    [Inject] private IHaptics Haptics { get; set; } = default!;
+
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        Checked = e.Value is true;
+        Haptics.Play(HapticKind.Selection);
+        await CheckedChanged.InvokeAsync(Checked);
+    }
+}

@@ -1,0 +1,16 @@
+@* Small read-only label: status, counts, course codes. *@
+<span class="oc-badge oc-tone--@Tone.ToString().ToLowerInvariant() @(Solid ? "oc-badge--solid" : null) @Class">
+    @if (Icon is not null)
+    {
+        <OcIcon Name="@Icon" Size="13" StrokeWidth="2.4" />
+    }
+    @ChildContent
+</span>
+
+@code {
+    [Parameter] public Tone Tone { get; set; } = Tone.Neutral;
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Solid { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

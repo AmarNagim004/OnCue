@@ -1,0 +1,7 @@
+<span class="oc-spinner @Class" style="--size: @(Size)px" role="status" aria-label="@(Label ?? L["Common_Loading"])"></span>
+
+@code {
+    [Parameter] public int Size { get; set; } = 20;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

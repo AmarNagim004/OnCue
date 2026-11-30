@@ -1,0 +1,56 @@
+@* Compact choice or filter. Selectable (toggle) when SelectedChanged is bound; removable when OnRemove is set. *@
+@if (Selectable)
+{
+    <button type="button" class="@CssClass" aria-pressed="@(Selected ? "true" : "false")" disabled="@Disabled" @onclick="Toggle">
+        @if (Selected)
+        {
+            <OcIcon Name="check" Size="16" StrokeWidth="2.5" Class="oc-chip-check" />
+        }
+        else if (Icon is not null)
+        {
+            <OcIcon Name="@Icon" Size="16" />
+        }
+        <span>@Label</span>
+    </button>
+}
+else
+{
+    <span class="@CssClass">
+        @if (Icon is not null)
+        {
+            <OcIcon Name="@Icon" Size="16" />
+        }
+        <span>@Label</span>
+        @if (OnRemove.HasDelegate)
+        {
+            <button type="button" class="oc-chip-remove" aria-label="@($"{L["Common_Dismiss"]} {Label}")" @onclick="OnRemove">
+                <OcIcon Name="close" Size="14" StrokeWidth="2.5" />
+            </button>
+        }
+    </span>
+}
+
+@code {
+    [Inject] private IHaptics Haptics { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public Tone Tone { get; set; } = Tone.Neutral;
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback<bool> SelectedChanged { get; set; }
+    [Parameter] public EventCallback OnRemove { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private bool Selectable => SelectedChanged.HasDelegate;
+
+    private string CssClass =>
+        $"oc-chip oc-tone--{Tone.ToString().ToLowerInvariant()} {(Selectable ? "is-selectable" : null)} {(Selected ? "is-selected" : null)} {Class}";
+
+    private async Task Toggle()
+    {
+        Haptics.Play(HapticKind.Selection);
+        Selected = !Selected;
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+}

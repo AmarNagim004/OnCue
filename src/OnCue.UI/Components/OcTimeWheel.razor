@@ -1,0 +1,74 @@
+@* Custom time picker: hour and minute drums (+ AM/PM when the culture uses a 12-hour clock). *@
+<div class="oc-timewheel @Class" role="group" aria-label="@Label">
+    <span class="oc-timewheel-band" aria-hidden="true"></span>
+    <OcWheelColumn Items="_hours" SelectedIndex="HourIndex" SelectedIndexChanged="OnHourChanged" Label="@L["Wheel_Hours"]" />
+    <span class="oc-timewheel-colon" aria-hidden="true">:</span>
+    <OcWheelColumn Items="_minutes" SelectedIndex="MinuteIndex" SelectedIndexChanged="OnMinuteChanged" Label="@L["Wheel_Minutes"]" />
+    @if (!_use24h)
+    {
+        <OcWheelColumn Items="_periods" SelectedIndex="@(Value.Hour >= 12 ? 1 : 0)" SelectedIndexChanged="OnPeriodChanged"
+                       Label="@L["Wheel_Period"]" Class="oc-wheel--period" />
+    }
+</div>
+
+@code {
+    private bool _use24h = true;
+    private string[] _hours = [];
+    private string[] _minutes = [];
+    private string[] _periods = [];
+
+    [Parameter] public TimeOnly Value { get; set; } = new(9, 0);
+    [Parameter] public EventCallback<TimeOnly> ValueChanged { get; set; }
+    [Parameter] public int MinuteStep { get; set; } = 5;
+    /// <summary>Null = follow the current culture.</summary>
+    [Parameter] public bool? Use24Hour { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var format = CultureInfo.CurrentCulture.DateTimeFormat;
+        _use24h = Use24Hour ?? format.ShortTimePattern.Contains('H');
+        _hours = _use24h
+            ? Enumerable.Range(0, 24).Select(h => h.ToString("00", CultureInfo.InvariantCulture)).ToArray()
+            : Enumerable.Range(1, 12).Select(h => h.ToString(CultureInfo.InvariantCulture)).ToArray();
+        _minutes = Enumerable.Range(0, 60 / MinuteStep).Select(m => (m * MinuteStep).ToString("00", CultureInfo.InvariantCulture)).ToArray();
+        _periods = [string.IsNullOrEmpty(format.AMDesignator) ? "AM" : format.AMDesignator,
+                    string.IsNullOrEmpty(format.PMDesignator) ? "PM" : format.PMDesignator];
+    }
+
+    private int HourIndex => _use24h ? Value.Hour : (Value.Hour % 12 == 0 ? 11 : Value.Hour % 12 - 1);
+
+    private int MinuteIndex => Math.Clamp((int)Math.Round(Value.Minute / (double)MinuteStep), 0, _minutes.Length - 1);
+
+    private Task OnHourChanged(int index)
+    {
+        int hour;
+        if (_use24h)
+        {
+            hour = index;
+        }
+        else
+        {
+            var h12 = index + 1;               // 1..12
+            var pm = Value.Hour >= 12;
+            hour = (h12 % 12) + (pm ? 12 : 0);
+        }
+
+        return SetAsync(new TimeOnly(hour, Value.Minute));
+    }
+
+    private Task OnMinuteChanged(int index) => SetAsync(new TimeOnly(Value.Hour, index * MinuteStep));
+
+    private Task OnPeriodChanged(int index)
+    {
+        var hour = Value.Hour % 12 + (index == 1 ? 12 : 0);
+        return SetAsync(new TimeOnly(hour, Value.Minute));
+    }
+
+    private async Task SetAsync(TimeOnly value)
+    {
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+    }
+}

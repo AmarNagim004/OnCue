@@ -1,0 +1,26 @@
+@page "/Error"
+@using System.Diagnostics
+@layout EmptyLayout
+
+<PageTitle>Error</PageTitle>
+
+<main style="max-width: 480px; margin: 15vh auto; padding: 0 1rem; text-align: center;">
+    <h1>Something went wrong</h1>
+    <p class="text-secondary" style="margin-top: .5rem">Please reload the page. If it keeps happening, try again later.</p>
+    @if (ShowRequestId)
+    {
+        <p class="text-tertiary" style="margin-top: 1rem; font-size: .8125rem">Request ID: <code>@RequestId</code></p>
+    }
+</main>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

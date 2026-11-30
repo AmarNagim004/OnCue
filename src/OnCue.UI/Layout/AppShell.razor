@@ -1,0 +1,130 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ThemeService Theme
+@inject UiInterop Ui
+@inject NavigationManager Nav
+@inject ISystemChrome Chrome
+@inject CalendarStore Store
+@inject SyncCoordinator Coordinator
+@inject IncomingImports Incoming
+@*
+    App frame: sidebar (≥900px) or tab bar (phone), the page, the floating "new event" button,
+    quick-add and event-detail sheets and toasts. Page changes run as a View Transition where supported.
+    Onboarding (/welcome) is immersive: no navigation chrome.
+*@
+<IconSprite />
+<button type="button" class="oc-skip" @onclick="FocusMain">@L["Nav_SkipToContent"]</button>
+
+<div class="oc-app @(IsImmersive ? "is-immersive" : null)">
+    @if (!IsImmersive)
+    {
+        <SideNav OnNewEvent="OpenQuickAdd" />
+    }
+
+    <main class="oc-main" tabindex="-1" @ref="_main">
+        <div class="oc-page">
+            @Body
+        </div>
+    </main>
+
+    @if (!IsImmersive)
+    {
+        <TabBar />
+
+        @if (NavItems.ShowsFab(RelativePath))
+        {
+            <OcFab Label="@L["Nav_NewEvent"]" OnClick="OpenQuickAdd" Class="oc-shell-fab" />
+        }
+    }
+</div>
+
+<QuickAddSheet @bind-IsOpen="_quickAddOpen" />
+<EventDetailSheet />
+<OcToastHost />
+
+<div id="blazor-error-ui" data-nosnippet>
+    @L["Error_Unhandled"]
+    <a href="." class="reload">@L["Error_Reload"]</a>
+    <span class="dismiss" role="button" aria-label="@L["Common_Dismiss"]">×</span>
+</div>
+
+@code {
+    private ElementReference _main;
+    private IDisposable? _locationChanging;
+    private bool _transitionPending;
+    private bool _quickAddOpen;
+
+    private string RelativePath => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+
+    private bool IsImmersive => RelativePath == "welcome";
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        Incoming.Arrived += OnIncoming;
+        _locationChanging = Nav.RegisterLocationChangingHandler(async _ =>
+        {
+            // Capture the old page before the router swaps it (no-op without View Transitions).
+            _transitionPending = await Ui.InvokeAsync<bool>("beginViewTransition");
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Theme.InitializeAsync();
+            await Ui.InvokeVoidAsync("initKeyboard");
+            await ApplyInsetsAsync();
+            Chrome.InsetsChanged += OnInsetsChanged;
+
+            await Coordinator.StartAsync();
+            if (Store.Sources.Count == 0 && !Store.Settings.OnboardingCompleted && RelativePath == "")
+            {
+                Nav.NavigateTo("welcome", replace: true);
+            }
+
+            OnIncoming();
+        }
+
+        if (_transitionPending)
+        {
+            _transitionPending = false;
+            await Ui.InvokeVoidAsync("endViewTransition");
+        }
+    }
+
+    /// <summary>A file or webcal link was opened with the app: go to the matching import screen.</summary>
+    private void OnIncoming() => InvokeAsync(() =>
+    {
+        // The import pages dequeue the item themselves.
+        if (!Incoming.TryPeek(out var item) || item is null)
+        {
+            return;
+        }
+
+        Nav.NavigateTo(item is IncomingImport.Link ? "calendars/add/link?incoming=true" : "calendars/add/file?incoming=true");
+    });
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    private void OnInsetsChanged() => _ = InvokeAsync(ApplyInsetsAsync);
+
+    private async Task ApplyInsetsAsync()
+    {
+        var i = Chrome.GetOverlayInsets();
+        await Ui.TryInvokeVoidAsync("setNativeInsets", i.Top, i.Right, i.Bottom, i.Left, i.Keyboard);
+    }
+
+    private void OpenQuickAdd() => _quickAddOpen = true;
+
+    private async Task FocusMain() => await _main.FocusAsync();
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        Chrome.InsetsChanged -= OnInsetsChanged;
+        Incoming.Arrived -= OnIncoming;
+        _locationChanging?.Dispose();
+    }
+}

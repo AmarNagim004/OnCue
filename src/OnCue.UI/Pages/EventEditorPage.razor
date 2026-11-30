@@ -1,0 +1,541 @@
+@page "/events/new"
+@page "/events/{Id:guid}/edit"
+@inject CalendarStore Store
+@inject ManualEventService Manual
+@inject EventActions Actions
+@inject ToastService Toasts
+@inject NavigationManager Nav
+@inject UiInterop Ui
+@inject TimeProvider Clock
+@*
+    Create or edit one of your own events. Times use the custom wheel; dates the platform date picker.
+    Repeats: none, daily, weekly (on the start's weekday) or custom (every N days/weeks/months, chosen
+    weekdays, ending never / on a date / after N times). Edits apply to the whole series.
+*@
+<PageTitle>@PageTitleText · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@PageTitleText" BackHref="calendar">
+    <Actions>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Loading="_busy" Disabled="!_loaded">@L["Common_Save"]</OcButton>
+    </Actions>
+</OcPageHeader>
+
+@if (!_loaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" />
+}
+else if (_notFound)
+{
+    <OcEmptyState Icon="calendar" Title="@L["Editor_NotFound"]" />
+}
+else
+{
+    <div class="editor">
+        <OcCard>
+            <div class="editor-group">
+                <OcTextField Label="@L["QuickAdd_TitleLabel"]" Placeholder="@L["QuickAdd_TitlePlaceholder"]" @bind-Value="_title"
+                             Error="@_titleError" EnterKeyHint="next" />
+                <OcToggle Label="@L["Editor_AllDay"]" Checked="_allDay" CheckedChanged="v => { _allDay = v; _openWheel = null; }" />
+
+                <div class="editor-dates @(_allDay ? "is-range" : null)">
+                    <OcTextField Label="@(_allDay ? L["Editor_From"] : L["Editor_Date"])" Type="date" Value="@DateText(_date)" ValueChanged="SetDate" />
+                    @if (_allDay)
+                    {
+                        <OcTextField Label="@L["Editor_Until"]" Type="date" Value="@DateText(_endDate)" ValueChanged="SetEndDate" Error="@_dateError" />
+                    }
+                </div>
+
+                @if (!_allDay)
+                {
+                    <div class="editor-times">
+                        <button type="button" class="editor-time @(_openWheel == "start" ? "is-open" : null)" aria-expanded="@(_openWheel == "start" ? "true" : "false")"
+                                @onclick="@(() => ToggleWheel("start"))">
+                            <span class="editor-time-label">@L["QuickAdd_Starts"]</span>
+                            <span class="editor-time-value tabular">@FormatTime(_start)</span>
+                        </button>
+                        <button type="button" class="editor-time @(_openWheel == "end" ? "is-open" : null)" aria-expanded="@(_openWheel == "end" ? "true" : "false")"
+                                @onclick="@(() => ToggleWheel("end"))">
+                            <span class="editor-time-label">@L["Editor_Ends"]</span>
+                            <span class="editor-time-value tabular">@FormatTime(_end)@(_end <= _start ? $" {L["Editor_NextDay"]}" : "")</span>
+                        </button>
+                    </div>
+                    @if (_openWheel == "start")
+                    {
+                        <OcTimeWheel Value="_start" ValueChanged="SetStart" Label="@L["QuickAdd_Starts"]" />
+                    }
+                    else if (_openWheel == "end")
+                    {
+                        <OcTimeWheel Value="_end" ValueChanged="v => _end = v" Label="@L["Editor_Ends"]" />
+                    }
+                    <p class="editor-duration">@L["Editor_Duration", DurationText]</p>
+                }
+            </div>
+        </OcCard>
+
+        <OcCard>
+            <div class="editor-group">
+                <div class="editor-where">
+                    <OcTextField Label="@L["Event_Room"]" Icon="room" Placeholder="H.5.314" @bind-Value="_room" EnterKeyHint="next" />
+                    <OcTextField Label="@L["Event_Floor"]" InputMode="numeric" @bind-Value="_floor" Error="@_floorError" EnterKeyHint="next" />
+                </div>
+                <OcTextField Label="@L["Editor_Place"]" Icon="pin" Placeholder="@L["Editor_PlacePlaceholder"]" @bind-Value="_place" EnterKeyHint="done" />
+            </div>
+        </OcCard>
+
+        <OcCard>
+            <div class="editor-group">
+                <p class="oc-field-label">@L["Editor_Repeat"]</p>
+                <OcSegmented TValue="RepeatChoice" Options="RepeatOptions" @bind-Value="_repeat" Block Label="@L["Editor_Repeat"]" />
+                @if (_repeat == RepeatChoice.Custom)
+                {
+                    <div class="editor-custom">
+                        <div class="editor-every">
+                            <span>@L["Editor_Every"]</span>
+                            <input class="oc-field-input editor-interval" type="number" inputmode="numeric" min="1" max="99"
+                                   aria-label="@L["Editor_Interval"]" value="@_interval" @onchange="SetInterval" />
+                            <select class="oc-select editor-unit" aria-label="@L["Editor_Unit"]" value="@_customFrequency" @onchange="SetFrequency">
+                                <option value="@RepeatFrequency.Daily">@L["Editor_Days"]</option>
+                                <option value="@RepeatFrequency.Weekly">@L["Editor_Weeks"]</option>
+                                <option value="@RepeatFrequency.Monthly">@L["Editor_Months"]</option>
+                            </select>
+                        </div>
+                        @if (_customFrequency == RepeatFrequency.Weekly)
+                        {
+                            <div class="editor-days oc-no-drag" role="group" aria-label="@L["Editor_OnDays"]">
+                                @foreach (var day in WeekDays)
+                                {
+                                    var d = day;
+                                    <OcChip Label="@DayName(d)" Selected="_days.Contains(d)" SelectedChanged="on => ToggleDay(d, on)" />
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                @if (_repeat != RepeatChoice.None)
+                {
+                    <p class="oc-field-label">@L["Editor_EndsRepeat"]</p>
+                    <OcSegmented TValue="RepeatEnd" Options="EndOptions" @bind-Value="_endKind" Block Label="@L["Editor_EndsRepeat"]" />
+                    @if (_endKind == RepeatEnd.OnDate)
+                    {
+                        <OcTextField Label="@L["Editor_LastDate"]" Type="date" Value="@DateText(_until)" ValueChanged="SetUntil" Error="@_untilError" />
+                    }
+                    else if (_endKind == RepeatEnd.AfterCount)
+                    {
+                        <OcTextField Label="@L["Editor_Times"]" InputMode="numeric" Value="@_count.ToString(CultureInfo.CurrentCulture)"
+                                     ValueChanged="SetCount" Hint="@L["Editor_TimesHint"]" />
+                    }
+                    @if (!IsNew)
+                    {
+                        <p class="editor-hint"><OcIcon Name="repeat" Size="14" /> @L["Editor_SeriesHint"]</p>
+                    }
+                }
+            </div>
+        </OcCard>
+
+        <OcCard>
+            <div class="editor-group">
+                <p class="oc-field-label">@L["Reminders_Title"]</p>
+                <div class="editor-chips oc-no-drag">
+                    @foreach (var minutes in EventActions.ReminderChoices)
+                    {
+                        var m = minutes;
+                        <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="_reminders.Contains(m)" SelectedChanged="on => ToggleReminder(m, on)" />
+                    }
+                </div>
+                <p class="oc-field-label">@L["Event_Color"]</p>
+                <OcColorPicker @bind-Value="_color" Label="@L["Event_Color"]" />
+            </div>
+        </OcCard>
+
+        @if (IsNew)
+        {
+            <OcCard>
+                <div class="editor-group">
+                    <p class="oc-field-label">@L["Notes_Title"]</p>
+                    <textarea class="oc-note-input" rows="4" placeholder="@L["Notes_Placeholder"]" aria-label="@L["Notes_Title"]"
+                              value="@_note" @oninput="e => _note = e.Value?.ToString()" @ref="_noteInput"></textarea>
+                    <p class="editor-hint">@L["Editor_NotesHint"]</p>
+                </div>
+            </OcCard>
+        }
+        else
+        {
+            <OcButton Variant="ButtonVariant.Ghost" Icon="trash" Class="editor-delete" OnClick="DeleteAsync">@(_confirmDelete ? L["Event_DeleteConfirmTap"] : L["Event_DeleteAll"])</OcButton>
+        }
+    </div>
+}
+
+@code {
+    private enum RepeatChoice { None, Daily, Weekly, Custom }
+
+    private static readonly DayOfWeek[] AllDays =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    [Parameter] public Guid? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "title")] public string? QueryTitle { get; set; }
+    [SupplyParameterFromQuery(Name = "date")] public string? QueryDate { get; set; }
+    [SupplyParameterFromQuery(Name = "start")] public string? QueryStart { get; set; }
+    [SupplyParameterFromQuery(Name = "minutes")] public int? QueryMinutes { get; set; }
+
+    private ElementReference _noteInput;
+    private bool _loaded;
+    private bool _notFound;
+    private bool _busy;
+    private bool _confirmDelete;
+    private ManualEvent? _existing;
+
+    private string? _title;
+    private bool _allDay;
+    private DateOnly _date;
+    private DateOnly _endDate;
+    private TimeOnly _start;
+    private TimeOnly _end;
+    private string? _openWheel;
+    private string? _room;
+    private string? _floor;
+    private string? _place;
+    private string _color = EventColors.Default;
+    private RepeatChoice _repeat;
+    private RepeatFrequency _customFrequency = RepeatFrequency.Weekly;
+    private int _interval = 1;
+    private HashSet<DayOfWeek> _days = [];
+    private RepeatEnd _endKind = RepeatEnd.Never;
+    private DateOnly _until;
+    private int _count = 10;
+    private List<int> _reminders = [];
+    private string? _note;
+
+    private string? _titleError;
+    private string? _dateError;
+    private string? _floorError;
+    private string? _untilError;
+
+    private IReadOnlyList<SegmentOption<RepeatChoice>> RepeatOptions = [];
+    private IReadOnlyList<SegmentOption<RepeatEnd>> EndOptions = [];
+
+    private bool IsNew => Id is null;
+
+    private string PageTitleText => IsNew ? L["Editor_NewTitle"] : L["Editor_EditTitle"];
+
+    private static IEnumerable<DayOfWeek> WeekDays
+    {
+        get
+        {
+            var first = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+            return AllDays.OrderBy(d => ((int)d - (int)first + 7) % 7);
+        }
+    }
+
+    private TimeSpan Duration
+    {
+        get
+        {
+            var span = _end.ToTimeSpan() - _start.ToTimeSpan();
+            return span <= TimeSpan.Zero ? span + TimeSpan.FromDays(1) : span;
+        }
+    }
+
+    private string DurationText =>
+        Duration.TotalMinutes < 60 ? L["Duration_Minutes", (int)Duration.TotalMinutes] :
+        Duration.Minutes == 0 ? L["Duration_Hours", (int)Duration.TotalHours] :
+        $"{L["Duration_Hours", (int)Duration.TotalHours]} {L["Duration_Minutes", Duration.Minutes]}";
+
+    protected override void OnInitialized()
+    {
+        RepeatOptions =
+        [
+            new(RepeatChoice.None, L["Repeat_None"]),
+            new(RepeatChoice.Daily, L["Repeat_Daily"]),
+            new(RepeatChoice.Weekly, L["Repeat_Weekly"]),
+            new(RepeatChoice.Custom, L["Repeat_Custom"]),
+        ];
+        EndOptions =
+        [
+            new(RepeatEnd.Never, L["RepeatEnd_Never"]),
+            new(RepeatEnd.OnDate, L["RepeatEnd_OnDate"]),
+            new(RepeatEnd.AfterCount, L["RepeatEnd_After"]),
+        ];
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await Store.EnsureLoadedAsync();
+        if (Id is { } id)
+        {
+            _existing = Store.GetManual(id);
+            if (_existing is null)
+            {
+                _notFound = true;
+            }
+            else
+            {
+                LoadFrom(_existing);
+            }
+        }
+        else
+        {
+            var defaults = QuickAddDefaults.For(Clock.GetLocalNow().DateTime);
+            _title = QueryTitle;
+            _date = DateOnly.TryParseExact(QueryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : defaults.Date;
+            _start = TimeOnly.TryParseExact(QueryStart, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : defaults.Start;
+            _end = _start.AddMinutes(Math.Clamp(QueryMinutes ?? 60, 5, 24 * 60 - 5));
+            _endDate = _date;
+            _until = _date.AddMonths(3);
+            _color = Manual.Source?.Color ?? EventColors.Default;
+            _reminders = [15];
+        }
+
+        _loaded = true;
+    }
+
+    private bool _focused;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_loaded && !_focused && IsNew && string.IsNullOrEmpty(QueryTitle))
+        {
+            _focused = true;
+            await Ui.TryInvokeVoidAsync("focusSelector", ".editor input");
+        }
+    }
+
+    private void LoadFrom(ManualEvent m)
+    {
+        _title = m.Title;
+        _allDay = m.IsAllDay;
+        _date = DateOnly.FromDateTime(m.LocalStart);
+        _start = TimeOnly.FromDateTime(m.LocalStart);
+        _end = TimeOnly.FromDateTime(m.LocalEnd);
+        _endDate = m.IsAllDay ? DateOnly.FromDateTime(m.LocalEnd).AddDays(-1) : DateOnly.FromDateTime(m.LocalEnd);
+        if (_endDate < _date)
+        {
+            _endDate = _date;
+        }
+
+        _room = m.Room;
+        _floor = m.Floor?.ToString(CultureInfo.CurrentCulture);
+        _place = m.Place;
+        _color = m.Color ?? Manual.Source?.Color ?? EventColors.Default;
+        _reminders = [.. m.ReminderOffsets ?? []];
+        var r = m.Repeat;
+        _repeat = r.Frequency switch
+        {
+            RepeatFrequency.None => RepeatChoice.None,
+            RepeatFrequency.Daily when r.Interval == 1 => RepeatChoice.Daily,
+            RepeatFrequency.Weekly when r.Interval == 1 && (r.Days.Count == 0 || (r.Days.Count == 1 && r.Days[0] == _date.DayOfWeek)) => RepeatChoice.Weekly,
+            _ => RepeatChoice.Custom,
+        };
+        _customFrequency = r.Frequency == RepeatFrequency.None ? RepeatFrequency.Weekly : r.Frequency;
+        _interval = Math.Max(1, r.Interval);
+        _days = [.. r.Days];
+        _endKind = r.End;
+        _until = r.Until ?? _date.AddMonths(3);
+        _count = r.Count ?? 10;
+    }
+
+    private static string DateText(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string FormatTime(TimeOnly t) => t.ToString("t", CultureInfo.CurrentCulture);
+
+    private static string DayName(DayOfWeek d) => CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(d);
+
+    private void ToggleWheel(string which) => _openWheel = _openWheel == which ? null : which;
+
+    private static DateOnly? ParseDate(string? text) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    private void SetDate(string? text)
+    {
+        if (ParseDate(text) is not { } d)
+        {
+            return;
+        }
+
+        var length = _endDate.DayNumber - _date.DayNumber;
+        _date = d;
+        _endDate = d.AddDays(Math.Max(0, length)); // keep the span of multi-day events
+        _dateError = null;
+    }
+
+    private void SetEndDate(string? text)
+    {
+        if (ParseDate(text) is { } d)
+        {
+            _endDate = d;
+            _dateError = null;
+        }
+    }
+
+    private void SetUntil(string? text)
+    {
+        if (ParseDate(text) is { } d)
+        {
+            _until = d;
+            _untilError = null;
+        }
+    }
+
+    private void SetCount(string? text)
+    {
+        if (int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var n))
+        {
+            _count = Math.Clamp(n, 1, 999);
+        }
+    }
+
+    /// <summary>Moving the start keeps the duration.</summary>
+    private void SetStart(TimeOnly value)
+    {
+        var duration = Duration;
+        _start = value;
+        _end = value.Add(duration);
+    }
+
+    private void SetInterval(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
+        {
+            _interval = Math.Clamp(n, 1, 99);
+        }
+    }
+
+    private void SetFrequency(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<RepeatFrequency>(e.Value?.ToString(), out var f))
+        {
+            _customFrequency = f;
+        }
+    }
+
+    private void ToggleDay(DayOfWeek day, bool on)
+    {
+        if (on)
+        {
+            _days.Add(day);
+        }
+        else
+        {
+            _days.Remove(day);
+        }
+    }
+
+    private void ToggleReminder(int minutes, bool on)
+    {
+        if (on)
+        {
+            _reminders.Add(minutes);
+        }
+        else
+        {
+            _reminders.Remove(minutes);
+        }
+    }
+
+    private RepeatRule BuildRepeat() => _repeat switch
+    {
+        RepeatChoice.None => RepeatRule.None,
+        _ => new RepeatRule
+        {
+            Frequency = _repeat switch
+            {
+                RepeatChoice.Daily => RepeatFrequency.Daily,
+                RepeatChoice.Weekly => RepeatFrequency.Weekly,
+                _ => _customFrequency,
+            },
+            Interval = _repeat == RepeatChoice.Custom ? _interval : 1,
+            Days = _repeat == RepeatChoice.Custom && _customFrequency == RepeatFrequency.Weekly && _days.Count > 0
+                ? [.. AllDays.Where(_days.Contains)]
+                : [],
+            End = _endKind,
+            Until = _endKind == RepeatEnd.OnDate ? _until : null,
+            Count = _endKind == RepeatEnd.AfterCount ? _count : null,
+        },
+    };
+
+    private bool Validate()
+    {
+        _titleError = string.IsNullOrWhiteSpace(_title) ? L["Editor_TitleRequired"].Value : null;
+        _dateError = _allDay && _endDate < _date ? L["Editor_EndBeforeStart"].Value : null;
+        _untilError = _repeat != RepeatChoice.None && _endKind == RepeatEnd.OnDate && _until < _date ? L["Editor_UntilBeforeStart"].Value : null;
+        _floorError = null;
+        if (!string.IsNullOrWhiteSpace(_floor) &&
+            (!int.TryParse(_floor.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var f) || f is < -5 or > 99))
+        {
+            _floorError = L["Event_FloorInvalid"];
+        }
+
+        return _titleError is null && _dateError is null && _untilError is null && _floorError is null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Validate())
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var start = _allDay ? _date.ToDateTime(TimeOnly.MinValue) : _date.ToDateTime(_start);
+            var end = _allDay ? _endDate.AddDays(1).ToDateTime(TimeOnly.MinValue) : start + Duration;
+            var definition = (_existing ?? new ManualEvent
+            {
+                Id = Guid.NewGuid(),
+                Title = "",
+                LocalStart = start,
+                LocalEnd = end,
+                TimeZoneId = ManualEvent.LocalZoneId(Clock.LocalTimeZone),
+            }) with
+            {
+                Title = _title!.Trim(),
+                IsAllDay = _allDay,
+                LocalStart = start,
+                LocalEnd = end,
+                Room = string.IsNullOrWhiteSpace(_room) ? null : _room.Trim(),
+                Floor = string.IsNullOrWhiteSpace(_floor) ? null : int.Parse(_floor.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture),
+                Place = string.IsNullOrWhiteSpace(_place) ? null : _place.Trim(),
+                Color = _color,
+                Repeat = BuildRepeat(),
+                ReminderOffsets = [.. _reminders.Distinct().Order()],
+            };
+
+            await Manual.SaveAsync(definition, Actions.MyEventsName);
+
+            if (IsNew && NoteDocument.HasContent(_note) && FirstOccurrence(definition.Id) is { } first)
+            {
+                await Actions.SaveNoteAsync(first, _note!.TrimEnd());
+            }
+
+            Toasts.Show(IsNew ? L["Editor_Created"] : L["Editor_Saved"], ToastKind.Success);
+            await Ui.InvokeVoidAsync("historyBack");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private CalendarEvent? FirstOccurrence(Guid id) =>
+        Manual.Source is { } source
+            ? Store.EventsForSource(source.Id).Where(e => e.ManualId == id).OrderBy(e => e.Start).FirstOrDefault()
+            : null;
+
+    private async Task DeleteAsync()
+    {
+        if (_existing is null)
+        {
+            return;
+        }
+
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            return;
+        }
+
+        await Manual.DeleteAsync(_existing.Id);
+        Toasts.Show(L["Event_Deleted"], ToastKind.Success);
+        Nav.NavigateTo("calendar", replace: true);
+    }
+}

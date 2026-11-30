@@ -1,0 +1,25 @@
+@* Loading placeholder with a soft shimmer (static under reduced motion). *@
+@if (Shape == SkeletonShape.Text && Lines > 1)
+{
+    <span class="oc-skeleton-lines @Class" aria-hidden="true">
+        @for (var i = 0; i < Lines; i++)
+        {
+            <span class="oc-skeleton oc-skeleton--text" style="width: @(i == Lines - 1 ? "62%" : "100%")"></span>
+        }
+    </span>
+}
+else
+{
+    <span class="oc-skeleton oc-skeleton--@Shape.ToString().ToLowerInvariant() @Class" aria-hidden="true"
+          style="@SizeStyle"></span>
+}
+
+@code {
+    [Parameter] public SkeletonShape Shape { get; set; } = SkeletonShape.Text;
+    [Parameter] public int Lines { get; set; } = 1;
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public string? Height { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string? SizeStyle => Width is null && Height is null ? null : $"{(Width is null ? null : $"width:{Width};")}{(Height is null ? null : $"height:{Height};")}";
+}

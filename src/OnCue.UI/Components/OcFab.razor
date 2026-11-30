@@ -1,0 +1,24 @@
+@* Floating action button, bottom-right in thumb reach, above the tab bar. Extended shows the label. *@
+<button type="button" class="oc-fab @(Extended ? "oc-fab--extended" : null) @Class" aria-label="@Label" @onclick="HandleClick">
+    <OcIcon Name="@Icon" Size="26" StrokeWidth="2.4" />
+    @if (Extended)
+    {
+        <span>@Label</span>
+    }
+</button>
+
+@code {
+    [Inject] private IHaptics Haptics { get; set; } = default!;
+
+    [Parameter] public string Icon { get; set; } = "plus";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Extended { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private async Task HandleClick()
+    {
+        Haptics.Play(HapticKind.Impact);
+        await OnClick.InvokeAsync();
+    }
+}

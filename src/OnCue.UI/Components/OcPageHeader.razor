@@ -1,0 +1,84 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject BackNavigation Back
+@inject NavigationManager Nav
+@*
+    iOS-style large title. A compact bar (with the small title) fades in once the large title scrolls away.
+    With BackHref, shows a back button and handles Android back.
+*@
+<div class="oc-topbar oc-chrome @(_compact ? "is-compact" : null)" @ref="_bar">
+    <div class="oc-topbar-start">
+        @if (BackHref is not null)
+        {
+            <OcIconButton Icon="chevron-left" Label="@L["Common_Back"]" OnClick="GoBack" Class="oc-topbar-back" />
+        }
+    </div>
+    <div class="oc-topbar-title" aria-hidden="true">@Title</div>
+    <div class="oc-topbar-end">@Actions</div>
+</div>
+<header class="oc-page-header @Class">
+    @if (Eyebrow is not null)
+    {
+        <p class="oc-eyebrow oc-page-eyebrow">@Eyebrow</p>
+    }
+    <h1 class="oc-page-title" tabindex="-1" @ref="_title">@Title</h1>
+    @if (Subtitle is not null)
+    {
+        <p class="oc-page-subtitle">@Subtitle</p>
+    }
+</header>
+
+@code {
+    private ElementReference _bar;
+    private ElementReference _title;
+    private DotNetObjectReference<OcPageHeader>? _self;
+    private IDisposable? _backRegistration;
+    private bool _compact;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? BackHref { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (BackHref is not null && _backRegistration is null)
+        {
+            _backRegistration = Back.Register(() =>
+            {
+                _ = InvokeAsync(GoBack);
+                return true;
+            });
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Ui.InvokeVoidAsync("observeLargeTitle", _title, _self);
+        }
+    }
+
+    [JSInvokable]
+    public void OnCompactChanged(bool compact)
+    {
+        if (_compact != compact)
+        {
+            _compact = compact;
+            StateHasChanged();
+        }
+    }
+
+    private void GoBack() => Nav.NavigateTo(BackHref!);
+
+    public async ValueTask DisposeAsync()
+    {
+        _backRegistration?.Dispose();
+        await Ui.TryInvokeVoidAsync("unobserveLargeTitle", _title);
+        _self?.Dispose();
+    }
+}

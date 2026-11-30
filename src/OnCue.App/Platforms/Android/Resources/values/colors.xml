@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oncue_midnight">#16142E</color>
+    <color name="oncue_cue">#FF4F1A</color>
+    <color name="oncue_paper">#F7F5F0</color>
+    <!-- notification accent colour (tints the small icon in the shade) -->
+    <color name="oncue_notification">#FF4F1A</color>
+</resources>

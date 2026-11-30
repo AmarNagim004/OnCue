@@ -1,0 +1,25 @@
+.alarms-mobile-only {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.alarms-mobile-only-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.alarms-mobile-only-title {
+  font-weight: var(--weight-semibold);
+}
+
+.alarms-mobile-only-body {
+  font-size: var(--text-subhead);
+  color: var(--color-text-secondary);
+}

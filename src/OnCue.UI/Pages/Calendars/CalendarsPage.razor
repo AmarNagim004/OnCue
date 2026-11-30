@@ -1,0 +1,80 @@
+@page "/settings/calendars"
+@implements IDisposable
+@inject CalendarStore Store
+@inject CalendarSyncService Sync
+@inject SyncCoordinator Coordinator
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+
+<PageTitle>@L["Settings_Calendars"] · @AppInfo.Name</PageTitle>
+
+<OcPullToRefresh OnRefresh="RefreshAsync" />
+
+<OcPageHeader Title="@L["Settings_Calendars"]" BackHref="settings">
+    <Actions>
+        <OcIconButton Icon="plus" Label="@L["Calendars_Add"]" Variant="IconButtonVariant.Filled" OnClick="@(() => Nav.NavigateTo("calendars/add"))" />
+    </Actions>
+</OcPageHeader>
+
+@if (!Store.IsLoaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" />
+}
+else if (Store.Sources.Count == 0)
+{
+    <OcCard>
+        <OcEmptyState Icon="calendar" Title="@L["Calendars_EmptyTitle"]" Body="@L["Calendars_EmptyBody"]">
+            <Actions>
+                <OcButton Icon="plus" OnClick="@(() => Nav.NavigateTo("calendars/add"))">@L["Calendars_Add"]</OcButton>
+            </Actions>
+        </OcEmptyState>
+    </OcCard>
+}
+else
+{
+    <OcListGroup Footer="@L["Calendars_Footer"]">
+        @foreach (var s in Store.Sources)
+        {
+            <OcListRow Dot="@s.Color" Title="@s.Name" Subtitle="@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L)"
+                       Href="@($"settings/calendars/{s.Id}")" Class="@(s.LastOutcome == SyncOutcome.Failed ? "is-failing" : null)">
+                <Trailing>
+                    @if (!s.Enabled)
+                    {
+                        <OcBadge>@L["Calendars_Off"]</OcBadge>
+                    }
+                    else if (Sync.IsSyncing(s.Id))
+                    {
+                        <OcSpinner Size="16" />
+                    }
+                    else if (s.LastOutcome == SyncOutcome.Failed)
+                    {
+                        <OcIcon Name="warning" Size="18" Class="calendars-warn" />
+                    }
+                </Trailing>
+            </OcListRow>
+        }
+    </OcListGroup>
+
+    <OcButton Variant="ButtonVariant.Secondary" Block Icon="plus" OnClick="@(() => Nav.NavigateTo("calendars/add"))">@L["Calendars_Add"]</OcButton>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += Refresh;
+        Sync.StateChanged += OnSync;
+        await Coordinator.StartAsync();
+    }
+
+    private Task RefreshAsync() => Coordinator.RefreshAllAsync();
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void OnSync(Guid _) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= Refresh;
+        Sync.StateChanged -= OnSync;
+    }
+}

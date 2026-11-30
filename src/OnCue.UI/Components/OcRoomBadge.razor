@@ -1,0 +1,30 @@
+@* Room + floor pill, e.g. "WD.04.002 · Floor 4". Online events show a globe instead. *@
+<span class="oc-room @(Large ? "oc-room--lg" : null) @Class" aria-label="@AccessibleText">
+    @if (Online)
+    {
+        <OcIcon Name="online" Size="@(Large ? 18 : 14)" />
+        <span class="oc-room-code">@L["Room_Online"]</span>
+    }
+    else
+    {
+        <OcIcon Name="pin" Size="@(Large ? 18 : 14)" />
+        <span class="oc-room-code tabular">@Room</span>
+        @if (Floor is not null)
+        {
+            <span class="oc-room-sep" aria-hidden="true"></span>
+            <span class="oc-room-floor">@FloorText</span>
+        }
+    }
+</span>
+
+@code {
+    [Parameter] public string? Room { get; set; }
+    [Parameter] public int? Floor { get; set; }
+    [Parameter] public bool Online { get; set; }
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string FloorText => Floor == 0 ? L["Room_GroundFloor"] : L["Room_Floor", Floor!.Value];
+
+    private string AccessibleText => Online ? L["Room_Online"].Value : Floor is null ? $"{Room}" : $"{Room}, {FloorText}";
+}

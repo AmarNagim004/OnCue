@@ -1,0 +1,58 @@
+@* A row in an OcListGroup. Link (Href), button (OnClick) or static (Trailing content like a toggle). *@
+<div role="listitem" class="oc-list-item">
+    @if (Href is not null)
+    {
+        <a href="@Href" class="oc-row is-interactive @Class">@Content(true)</a>
+    }
+    else if (OnClick.HasDelegate)
+    {
+        <button type="button" class="oc-row is-interactive @Class" @onclick="OnClick">@Content(Chevron)</button>
+    }
+    else
+    {
+        <div class="oc-row @Class">@Content(false)</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Event-palette colour key: shows a colour dot instead of an icon (calendars).</summary>
+    [Parameter] public string? Dot { get; set; }
+    [Parameter] public Tone IconTone { get; set; } = Tone.Primary;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public bool Chevron { get; set; } = true;
+    [Parameter] public RenderFragment? Trailing { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private RenderFragment Content(bool chevron) => __builder =>
+    {
+        @if (Dot is not null)
+        {
+            <span class="oc-row-dot" style="background: var(--event-@Dot)" aria-hidden="true"></span>
+        }
+        else if (Icon is not null)
+        {
+            <span class="oc-row-icon oc-tone--@IconTone.ToString().ToLowerInvariant()"><OcIcon Name="@Icon" Size="18" /></span>
+        }
+        <span class="oc-row-text">
+            <span class="oc-row-title">@Title</span>
+            @if (Subtitle is not null)
+            {
+                <span class="oc-row-subtitle">@Subtitle</span>
+            }
+        </span>
+        @if (Value is not null)
+        {
+            <span class="oc-row-value">@Value</span>
+        }
+        @Trailing
+        @if (chevron)
+        {
+            <OcIcon Name="chevron-right" Size="18" Class="oc-row-chevron" />
+        }
+    };
+}

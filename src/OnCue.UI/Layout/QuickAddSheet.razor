@@ -1,0 +1,142 @@
+@inject ToastService Toasts
+@inject TimeProvider Clock
+@inject CalendarStore Store
+@inject ManualEventService Manual
+@inject EventActions Actions
+@inject EventSheetService EventSheet
+@inject NavigationManager Nav
+@*
+    Quick add: title, day, start (custom wheel) and length, saved straight to "My events".
+    Smart defaults: the next half hour today, or 09:00 tomorrow late in the evening.
+    "More options" carries what's typed into the full editor.
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Title="@L["QuickAdd_Title"]" Snaps="[0.75, 1.0]" OnClosedCallback="Reset">
+    <HeaderStart>
+        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="Close">@L["Common_Cancel"]</OcButton>
+    </HeaderStart>
+    <HeaderEnd>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Loading="_busy" Disabled="string.IsNullOrWhiteSpace(_title)">@L["Common_Save"]</OcButton>
+    </HeaderEnd>
+    <ChildContent>
+        <div class="quick-add">
+            <OcTextField Label="@L["QuickAdd_TitleLabel"]" Placeholder="@L["QuickAdd_TitlePlaceholder"]" @bind-Value="_title"
+                         EnterKeyHint="done" />
+
+            <div class="quick-add-days oc-no-drag" role="group" aria-label="@L["Editor_Date"]">
+                <OcChip Label="@L["Day_Today"]" Selected="_date == Today" SelectedChanged="_ => _date = Today" />
+                <OcChip Label="@L["Day_Tomorrow"]" Selected="_date == Today.AddDays(1)" SelectedChanged="_ => _date = Today.AddDays(1)" />
+                @if (_date != Today && _date != Today.AddDays(1))
+                {
+                    <OcChip Label="@UiFormat.DayTitle(_date, Today, L)" Selected SelectedChanged="_ => { }" />
+                }
+            </div>
+
+            <div>
+                <p class="oc-field-label">@L["QuickAdd_Starts"]</p>
+                <OcTimeWheel @bind-Value="_start" Label="@L["QuickAdd_Starts"]" />
+            </div>
+
+            <div class="quick-add-durations oc-no-drag" role="group" aria-label="@L["QuickAdd_Length"]">
+                @foreach (var minutes in Durations)
+                {
+                    var m = minutes;
+                    <OcChip Label="@DurationLabel(m)" Selected="_duration == m" SelectedChanged="_ => _duration = m" />
+                }
+            </div>
+
+            <p class="quick-add-summary tabular">
+                <OcIcon Name="calendar" Size="16" />
+                @UiFormat.DayTitle(_date, Today, L) · @_start.ToString("t", CultureInfo.CurrentCulture)–@_start.AddMinutes(_duration).ToString("t", CultureInfo.CurrentCulture)
+            </p>
+
+            <OcButton Variant="ButtonVariant.Secondary" Icon="settings" OnClick="MoreOptionsAsync">@L["QuickAdd_MoreOptions"]</OcButton>
+        </div>
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private static readonly int[] Durations = [30, 60, 90, 120];
+    private string? _title;
+    private DateOnly _date;
+    private TimeOnly _start;
+    private int _duration = 60;
+    private bool _initialised;
+    private bool _busy;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_initialised)
+        {
+            _initialised = true;
+            (_date, _start) = QuickAddDefaults.For(Clock.GetLocalNow().DateTime);
+        }
+    }
+
+    private string DurationLabel(int minutes) =>
+        minutes < 60 ? L["Duration_Minutes", minutes] :
+        minutes % 60 == 0 ? L["Duration_Hours", minutes / 60] :
+        $"{L["Duration_Hours", minutes / 60]} {L["Duration_Minutes", minutes % 60]}";
+
+    private void Reset()
+    {
+        _title = null;
+        _duration = 60;
+        _initialised = false;
+    }
+
+    private Task Close() => IsOpenChanged.InvokeAsync(false);
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_title) || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var start = _date.ToDateTime(_start);
+            var definition = new ManualEvent
+            {
+                Id = Guid.NewGuid(),
+                Title = _title.Trim(),
+                LocalStart = start,
+                LocalEnd = start.AddMinutes(_duration),
+                TimeZoneId = ManualEvent.LocalZoneId(Clock.LocalTimeZone),
+                ReminderOffsets = [15],
+            };
+            await Manual.SaveAsync(definition, Actions.MyEventsName);
+            await Close();
+
+            var created = Manual.Source is { } source
+                ? Store.EventsForSource(source.Id).FirstOrDefault(e => e.ManualId == definition.Id)
+                : null;
+            Toasts.Show(L["QuickAdd_Saved", UiFormat.DayTitle(_date, Today, L)], ToastKind.Success,
+                created is null ? null : L["QuickAdd_Open"].Value,
+                created is null ? null : () => { EventSheet.Open(created.Id); return Task.CompletedTask; });
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task MoreOptionsAsync()
+    {
+        var query = new Dictionary<string, object?>
+        {
+            ["title"] = string.IsNullOrWhiteSpace(_title) ? null : _title.Trim(),
+            ["date"] = _date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["start"] = _start.ToString("HH:mm", CultureInfo.InvariantCulture),
+            ["minutes"] = _duration,
+        };
+        await Close();
+        Nav.NavigateTo(Nav.GetUriWithQueryParameters("events/new", query));
+    }
+}

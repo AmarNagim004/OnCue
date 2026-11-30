@@ -1,0 +1,35 @@
+@* Large tappable option tile (icon, title, description, chevron). Link when Href is set. *@
+@if (Href is not null)
+{
+    <a href="@Href" class="@CssClass">@Content</a>
+}
+else
+{
+    <button type="button" class="@CssClass" @onclick="OnClick">@Content</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public Tone Tone { get; set; } = Tone.Primary;
+    [Parameter] public bool Featured { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? Badge { get; set; }
+
+    private string CssClass => $"oc-choice {(Featured ? "oc-choice--featured" : null)}";
+
+    private RenderFragment Content => __builder =>
+    {
+        <span class="oc-choice-icon oc-tone--@Tone.ToString().ToLowerInvariant()"><OcIcon Name="@Icon" Size="24" /></span>
+        <span class="oc-choice-text">
+            <span class="oc-choice-title">@Title @Badge</span>
+            @if (Description is not null)
+            {
+                <span class="oc-choice-desc">@Description</span>
+            }
+        </span>
+        <OcIcon Name="chevron-right" Size="18" Class="oc-row-chevron" />
+    };
+}

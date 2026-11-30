@@ -1,0 +1,68 @@
+
+@inject EventSheetService Sheet
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@* Event in a list or timeline: colour bar, time, title, room/floor badge, course code. Tap opens the detail sheet. *@
+<button type="button" class="oc-event @(Event.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(IsNow ? "is-now" : null) @(IsPast ? "is-past" : null) @(Compact ? "oc-event--compact" : null) @Class"
+        style="--event-color: var(--event-@Store.ColorFor(Event)); @Style" @onclick="Open">
+    <span class="oc-event-bar" aria-hidden="true"></span>
+    <span class="oc-event-body">
+        <span class="oc-event-time tabular">
+            @UiFormat.TimeRange(Event, Zone, L)
+            @if (Event.Status == EventStatus.Cancelled)
+            {
+                <OcBadge Tone="Tone.Danger">@L["Event_Cancelled"]</OcBadge>
+            }
+            else if (IsNow)
+            {
+                <OcBadge Tone="Tone.Accent" Solid>@L["Event_Now"]</OcBadge>
+            }
+            @if (NoteDocument.HasContent(Note))
+            {
+                var (done, total) = NoteDocument.CheckProgress(Note);
+                <span class="oc-event-note" title="@L["Notes_Has"]"><OcIcon Name="notes" Size="14" Label="@L["Notes_Has"]" />@(total > 0 ? $"{done}/{total}" : null)</span>
+            }
+        </span>
+        <span class="oc-event-title">@(string.IsNullOrWhiteSpace(Event.Title) ? L["Event_NoTitle"] : Event.Title)</span>
+        @if (!Compact && (Location.Kind != LocationKind.None || Event.CourseCode is not null))
+        {
+            <span class="oc-event-meta">
+                @if (Location.Kind == LocationKind.Online)
+                {
+                    <OcRoomBadge Online />
+                }
+                else if (Location.Kind == LocationKind.Rooms)
+                {
+                    @foreach (var room in Location.Rooms.Take(3))
+                    {
+                        <OcRoomBadge Room="@room.Code" Floor="room.Floor" />
+                    }
+                }
+                else if (Location.Kind == LocationKind.Text)
+                {
+                    <span class="oc-event-place"><OcIcon Name="pin" Size="14" /> @Location.Raw</span>
+                }
+                @if (Event.CourseCode is not null)
+                {
+                    <OcBadge>@Event.CourseCode</OcBadge>
+                }
+            </span>
+        }
+    </span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    private LocationInfo Location => Store.LocationFor(Event);
+    private string? Note => Store.GetOverlay(Event.Id)?.Note;
+    private TimeZoneInfo Zone => Clock.LocalTimeZone;
+    private DateTimeOffset Now => Clock.GetUtcNow();
+    private bool IsNow => !Event.IsAllDay && Event.Start <= Now && Event.End > Now && Event.Status != EventStatus.Cancelled;
+    private bool IsPast => !Event.IsAllDay && Event.End <= Now;
+
+    private void Open() => Sheet.Open(Event.Id);
+}

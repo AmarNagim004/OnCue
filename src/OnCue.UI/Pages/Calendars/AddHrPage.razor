@@ -1,0 +1,10 @@
+@page "/calendars/add/hr"
+@inject NavigationManager Nav
+
+<PageTitle>@L["Hr_Title"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Hr_Title"]" Eyebrow="@L["Hr_Preset"]" BackHref="calendars/add" Subtitle="@L["Hr_Intro"]" />
+
+<OcCard>
+    <HrPresetForm OnAdded="@(s => Nav.NavigateTo(""))" />
+</OcCard>

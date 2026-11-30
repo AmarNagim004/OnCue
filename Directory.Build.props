@@ -1,0 +1,23 @@
+<Project>
+  <!-- Shared settings for every project in the solution. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Authors>OnCue</Authors>
+    <Version>0.1.0</Version>
+
+    <!-- Working title. The one place to rename the app (store name, home-screen label, <title>, PWA manifest). -->
+    <OnCueAppName>OnCue</OnCueAppName>
+
+    <OnCueRoot>$(MSBuildThisFileDirectory)</OnCueRoot>
+    <!-- Single source of truth for the logo and brand colours. See BRANDING.md. -->
+    <BrandDir>$(MSBuildThisFileDirectory)src\OnCue.UI\wwwroot\brand\</BrandDir>
+
+    <!-- Native colours (icon/splash tile = Midnight, window background light/dark) come from brand.css so it stays the only colour source. -->
+    <_BrandCss>$([System.IO.File]::ReadAllText('$(BrandDir)brand.css'))</_BrandCss>
+    <BrandIconColor>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-midnight:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandIconColor>
+    <BrandSurfaceLight>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-paper:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandSurfaceLight>
+    <BrandSurfaceDark>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-n-950:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandSurfaceDark>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,124 @@
+@page "/welcome"
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject IHaptics Haptics
+@*
+    Onboarding: welcome → add a calendar (HR preset first) → done.
+    The permissions step (our own explainer before the system prompts) is added with reminders in milestone 4.
+*@
+<PageTitle>@AppInfo.Name</PageTitle>
+
+<div class="welcome">
+    <div class="welcome-progress" aria-hidden="true">
+        @for (var i = 0; i < StepCount; i++)
+        {
+            <span class="@(i <= _step ? "is-on" : null)"></span>
+        }
+    </div>
+
+    @switch (_step)
+    {
+        case 0:
+            <section class="welcome-step" @key="0">
+                <div class="welcome-hero">
+
+                    <OcLogo Height="112" Class="welcome-logo" />
+                </div>
+                <h1 class="welcome-title" tabindex="-1">@L["Welcome_Title", AppInfo.Name]</h1>
+                <p class="welcome-lead">@L["Welcome_Lead"]</p>
+                <ul class="welcome-features" role="list">
+                    <li style="--i: 0"><span class="oc-tone--primary"><OcIcon Name="calendar" Size="20" /></span>@L["Welcome_Feature1"]</li>
+                    <li style="--i: 1"><span class="oc-tone--accent"><OcIcon Name="pin" Size="20" /></span>@L["Welcome_Feature2"]</li>
+                    <li style="--i: 2"><span class="oc-tone--success"><OcIcon Name="alarm" Size="20" /></span>@L["Welcome_Feature3"]</li>
+                </ul>
+                <div class="welcome-actions">
+                    <OcButton Block Size="ButtonSize.Lg" IconEnd="chevron-right" OnClick="Next">@L["Welcome_Start"]</OcButton>
+                </div>
+            </section>
+            break;
+
+        case 1:
+            <section class="welcome-step" @key="1">
+                <h1 class="welcome-title welcome-title--sm" tabindex="-1">@L["Welcome_AddTitle"]</h1>
+                <p class="welcome-lead">@L["Welcome_AddLead"]</p>
+
+                @if (_showHr)
+                {
+                    <OcCard Class="welcome-hr">
+                        <div class="welcome-hr-head">
+                            <span class="oc-tone--primary welcome-hr-icon"><OcIcon Name="building" Size="22" /></span>
+                            <span><strong>@L["Hr_Title"]</strong><br /><span class="text-secondary">@L["Hr_Intro"]</span></span>
+                        </div>
+                        <HrPresetForm OnAdded="_ => Next()" />
+                    </OcCard>
+                }
+                else
+                {
+                    <div class="welcome-choices">
+                        <OcChoice Icon="building" Title="@L["Hr_Title"]" Description="@L["Hr_Choice"]" Featured OnClick="() => _showHr = true">
+                            <Badge><OcBadge Tone="Tone.Primary">@L["Hr_Preset"]</OcBadge></Badge>
+                        </OcChoice>
+                        <OcChoice Icon="link" Tone="Tone.Accent" Title="@L["Add_LinkTitle"]" Description="@L["Add_LinkDesc"]" OnClick="@(() => Leave("calendars/add/link"))" />
+                        <OcChoice Icon="import" Tone="Tone.Success" Title="@L["Add_FileTitle"]" Description="@L["Add_FileDesc"]" OnClick="@(() => Leave("calendars/add/file"))" />
+                    </div>
+                }
+
+                <div class="welcome-actions">
+                    @if (_showHr)
+                    {
+                        <OcButton Variant="ButtonVariant.Ghost" Block OnClick="() => _showHr = false">@L["Welcome_OtherWays"]</OcButton>
+                    }
+                    <OcButton Variant="ButtonVariant.Ghost" Block OnClick="Next">@L["Welcome_Skip"]</OcButton>
+                </div>
+            </section>
+            break;
+
+        default:
+            <section class="welcome-step" @key="2">
+                <div class="welcome-hero welcome-hero--done">
+                    <span class="welcome-check"><OcIcon Name="check" Size="44" StrokeWidth="3" /></span>
+                </div>
+                <h1 class="welcome-title" tabindex="-1">@L["Welcome_DoneTitle"]</h1>
+                <p class="welcome-lead">@(Store.Sources.Count > 0 ? L["Welcome_DoneLead"] : L["Welcome_DoneLeadEmpty"])</p>
+                <div class="welcome-actions">
+                    <OcButton Block Size="ButtonSize.Lg" OnClick="Finish">@L["Welcome_Go"]</OcButton>
+                </div>
+            </section>
+            break;
+    }
+</div>
+
+@code {
+    private const int StepCount = 3;
+    private int _step;
+    private bool _showHr;
+
+    protected override async Task OnInitializedAsync() => await Store.EnsureLoadedAsync();
+
+    private void Next()
+    {
+        Haptics.Play(HapticKind.Selection);
+        _step = Math.Min(_step + 1, StepCount - 1);
+        _showHr = false;
+        if (_step == StepCount - 1)
+        {
+            Haptics.Play(HapticKind.Success);
+        }
+    }
+
+    private async Task Leave(string href)
+    {
+        await Complete();
+        Nav.NavigateTo(href, replace: true);
+    }
+
+    private async Task Finish()
+    {
+        await Complete();
+        Nav.NavigateTo("", replace: true); // onboarding shouldn't be reachable with Back afterwards
+    }
+
+    private Task Complete() =>
+        Store.SaveSettingsAsync(Store.Settings with { OnboardingCompleted = true, UpdatedAt = Clock.GetUtcNow() });
+}

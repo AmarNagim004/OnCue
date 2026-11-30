@@ -1,0 +1,33 @@
+@implements IDisposable
+@inject ToastService Toasts
+@* Renders toasts from ToastService. Polite live region so screen readers announce them. *@
+<div class="oc-toasts" role="status" aria-live="polite" aria-atomic="false">
+    @foreach (var toast in Toasts.Items)
+    {
+        <div @key="toast.Id" class="oc-toast oc-toast--@toast.Kind.ToString().ToLowerInvariant()">
+            @if (toast.Kind != ToastKind.Neutral)
+            {
+                <OcIcon Name="@(toast.Kind == ToastKind.Success ? "check" : "warning")" Size="18" />
+            }
+            <span class="oc-toast-msg">@toast.Message</span>
+            @if (toast.ActionLabel is not null && toast.Action is not null)
+            {
+                <button type="button" class="oc-toast-action" @onclick="() => RunAsync(toast)">@toast.ActionLabel</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task RunAsync(Toast toast)
+    {
+        Toasts.Dismiss(toast.Id);
+        await toast.Action!();
+    }
+
+    public void Dispose() => Toasts.Changed -= OnChanged;
+}

@@ -1,0 +1,23 @@
+@inject IPlatformInfo Platform
+@* Desktop navigation (≥900px). *@
+<nav class="oc-sidenav oc-chrome" aria-label="@L["Nav_Main"]">
+    <a href="" class="oc-sidenav-brand"><OcLogo Variant="OcLogo.Kind.Horizontal" Height="30" /></a>
+
+    <OcButton Icon="plus" Block OnClick="OnNewEvent" Class="oc-sidenav-new">@L["Nav_NewEvent"]</OcButton>
+
+    <div class="oc-sidenav-links">
+        @foreach (var item in NavItems.All)
+        {
+            <NavLink href="@item.Href" Match="item.Match" class="oc-sidenav-link">
+                <OcIcon Name="@item.Icon" Size="20" />
+                <span>@L[item.LabelKey]</span>
+            </NavLink>
+        }
+    </div>
+
+    <p class="oc-sidenav-foot">@AppInfo.Name @Platform.AppVersion</p>
+</nav>
+
+@code {
+    [Parameter] public EventCallback OnNewEvent { get; set; }
+}

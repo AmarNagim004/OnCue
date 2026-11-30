@@ -1,0 +1,141 @@
+.welcome {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + var(--space-6)) 0 calc(var(--safe-bottom) + var(--space-6));
+}
+
+.welcome-progress {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: var(--space-8);
+}
+
+.welcome-progress span {
+  width: 24px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill-strong);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.welcome-progress span.is-on {
+  background: var(--color-primary);
+}
+
+.welcome-step {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-4);
+  animation: welcome-in var(--dur-slower) var(--ease-spring) both;
+}
+
+@keyframes welcome-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+.welcome-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 200px;
+  margin-bottom: var(--space-2);
+}
+
+.welcome-hero ::deep .welcome-logo {
+  animation: oc-pop var(--dur-slower) 300ms var(--ease-spring-bouncy) both;
+}
+
+.welcome-check {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: var(--color-on-primary);
+  box-shadow: 0 12px 32px -10px var(--color-success);
+  animation: oc-pop var(--dur-slower) var(--ease-spring-bouncy) both;
+}
+
+.welcome-title {
+  font-size: var(--text-large-title);
+  letter-spacing: var(--tracking-display);
+  text-align: center;
+  outline: none;
+}
+
+.welcome-title--sm {
+  font-size: var(--text-title1);
+}
+
+.welcome-lead {
+  color: var(--color-text-secondary);
+  text-align: center;
+  font-size: var(--text-callout);
+}
+
+.welcome-features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-features li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--weight-medium);
+  animation: oc-rise var(--dur-slow) var(--ease-spring) both;
+  animation-delay: calc(500ms + var(--i) * 90ms);
+}
+
+.welcome-features li > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+
+.welcome-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.welcome-hr-head {
+  display: flex;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.welcome-hr-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-6);
+}

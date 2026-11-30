@@ -1,0 +1,144 @@
+using OnCue.Core.Calendars;
+using OnCue.Core.Storage;
+using Microsoft.Extensions.Localization;
+using OnCue.Core.Calendars.Manual;
+using OnCue.UI.Resources;
+
+namespace OnCue.UI.Services;
+
+/// <summary>
+/// The user's edits on an event, wherever they are made (detail sheet, editor, search): notes, reminders,
+/// colour, room/floor corrections, hiding and "don't wake me for this". Imported events only ever change
+/// their overlay; manual events change their definition where the setting belongs to the event itself.
+/// </summary>
+public sealed class EventActions(CalendarStore store, ManualEventService manual, TimeProvider clock, IStringLocalizer<Strings> L)
+{
+    /// <summary>Reminder choices offered as chips, in minutes before the start.</summary>
+    public static readonly IReadOnlyList<int> ReminderChoices = [0, 5, 10, 15, 30, 60, 1440];
+
+    public string MyEventsName => L["MyEvents_Name"];
+
+    public bool IsManual(CalendarEvent e) => e.ManualId is not null && store.GetSource(e.SourceId)?.Kind == SourceKind.Manual;
+
+    /// <summary>Overlay reminders win, then the event's own, else none (calendar defaults arrive with reminders).</summary>
+    public IReadOnlyList<int> RemindersFor(CalendarEvent e) =>
+        store.GetOverlay(e.Id)?.ReminderOffsets ?? e.ReminderOffsets ?? [];
+
+    public Task SaveNoteAsync(CalendarEvent e, string? note) =>
+        UpdateOverlayAsync(e, o => o with { Note = note });
+
+    public async Task SetRemindersAsync(CalendarEvent e, IReadOnlyList<int> offsets)
+    {
+        var sorted = offsets.Distinct().Order().ToList();
+        if (IsManual(e) && store.GetManual(e.ManualId!.Value) is { } def)
+        {
+            await manual.SaveAsync(def with { ReminderOffsets = sorted }, MyEventsName);
+            if (store.GetOverlay(e.Id)?.ReminderOffsets is not null)
+            {
+                await UpdateOverlayAsync(e, o => o with { ReminderOffsets = null });
+            }
+
+            return;
+        }
+
+        await UpdateOverlayAsync(e, o => o with { ReminderOffsets = sorted });
+    }
+
+    public async Task SetColorAsync(CalendarEvent e, string? color)
+    {
+        if (IsManual(e) && color is not null && store.GetManual(e.ManualId!.Value) is { } def)
+        {
+            await manual.SaveAsync(def with { Color = color }, MyEventsName);
+            await UpdateOverlayAsync(e, o => o with { Color = null });
+            return;
+        }
+
+        await UpdateOverlayAsync(e, o => o with { Color = color });
+    }
+
+    public Task SetRoomOverrideAsync(CalendarEvent e, string? room, int? floor) =>
+        UpdateOverlayAsync(e, o => o with
+        {
+            RoomOverride = string.IsNullOrWhiteSpace(room) ? null : room.Trim(),
+            FloorOverride = floor,
+        });
+
+    public bool IsExcludedFromWakeUp(CalendarEvent e, out bool wholeSeries)
+    {
+        wholeSeries = store.GetSeriesOverlay(e)?.ExcludeFromWakeUp == true;
+        return wholeSeries || store.GetOverlay(e.Id)?.ExcludeFromWakeUp == true;
+    }
+
+    public async Task SetWakeExclusionAsync(CalendarEvent e, bool exclude, bool wholeSeries)
+    {
+        // One place holds the setting: clear the other scope so the toggle always reflects reality.
+        await UpdateSeriesAsync(e, s => s with { ExcludeFromWakeUp = exclude && wholeSeries });
+        await UpdateOverlayAsync(e, o => o with { ExcludeFromWakeUp = exclude && !wholeSeries });
+    }
+
+    public async Task SetHiddenAsync(CalendarEvent e, bool hidden, bool wholeSeries)
+    {
+        if (wholeSeries || !hidden)
+        {
+            await UpdateSeriesAsync(e, s => s with { Hidden = hidden && wholeSeries });
+        }
+
+        await UpdateOverlayAsync(e, o => o with { Hidden = hidden && !wholeSeries });
+    }
+
+    /// <summary>Number of stored occurrences in the event's series (decides whether to offer "whole series").</summary>
+    public int SeriesCount(CalendarEvent e) => store.EventsForSource(e.SourceId).Count(x => x.SeriesKey == e.SeriesKey);
+
+    public async Task DeleteManualAsync(CalendarEvent e, bool onlyThisOccurrence)
+    {
+        if (e.ManualId is not { } id)
+        {
+            return;
+        }
+
+        if (onlyThisOccurrence)
+        {
+            var def = store.GetManual(id);
+            var zone = def is null ? clock.LocalTimeZone : FindZone(def.TimeZoneId) ?? clock.LocalTimeZone;
+            await manual.SkipOccurrenceAsync(id, e.LocalStartDate(zone));
+        }
+        else
+        {
+            await manual.DeleteAsync(id);
+        }
+    }
+
+    private async Task UpdateOverlayAsync(CalendarEvent e, Func<EventOverlay, EventOverlay> change)
+    {
+        var existing = store.GetOverlay(e.Id) ?? new EventOverlay { Id = e.Id, SourceId = e.SourceId };
+        var updated = change(existing) with
+        {
+            // Re-match hints: let the overlay follow the event if the feed moves it (see SyncDiff).
+            Title = e.Title,
+            CourseCode = e.CourseCode,
+            LocalDate = e.LocalStartDate(clock.LocalTimeZone),
+            UpdatedAt = clock.GetUtcNow(),
+        };
+        if (updated.IsEmpty && store.GetOverlay(e.Id) is null)
+        {
+            return;
+        }
+
+        await store.SaveOverlayAsync(updated);
+    }
+
+    private Task UpdateSeriesAsync(CalendarEvent e, Func<SeriesOverlay, SeriesOverlay> change)
+    {
+        var existing = store.GetSeriesOverlay(e) ?? new SeriesOverlay
+        {
+            Id = SeriesOverlay.MakeId(e.SourceId, e.SeriesKey),
+            SourceId = e.SourceId,
+            SeriesKey = e.SeriesKey,
+        };
+        var updated = change(existing) with { UpdatedAt = clock.GetUtcNow() };
+        return updated.IsEmpty && store.GetSeriesOverlay(e) is null ? Task.CompletedTask : store.SaveSeriesOverlayAsync(updated);
+    }
+
+    private static TimeZoneInfo? FindZone(string? id) =>
+        id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : null;
+}

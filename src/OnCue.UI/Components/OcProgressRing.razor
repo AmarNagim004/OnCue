@@ -1,0 +1,27 @@
+@* Circular progress (0..1). Used by the shake / steps missions and sync status. *@
+<div class="oc-ring @Class" style="--size: @(Size)px" role="progressbar" aria-label="@Label"
+     aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)Math.Round(Clamped * 100))">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="oc-ring-track" cx="50" cy="50" r="@R" stroke-width="@Stroke" />
+        <circle class="oc-ring-value" cx="50" cy="50" r="@R" stroke-width="@Stroke"
+                stroke-dasharray="@Circ.ToString("0.##", CultureInfo.InvariantCulture)"
+                stroke-dashoffset="@((Circ * (1 - Clamped)).ToString("0.##", CultureInfo.InvariantCulture))" />
+    </svg>
+    @if (ChildContent is not null)
+    {
+        <div class="oc-ring-center">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter] public double Value { get; set; }
+    [Parameter] public int Size { get; set; } = 120;
+    [Parameter] public int Stroke { get; set; } = 8;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private double Clamped => Math.Clamp(Value, 0, 1);
+    private double R => 50 - Stroke / 2.0;
+    private double Circ => 2 * Math.PI * R;
+}

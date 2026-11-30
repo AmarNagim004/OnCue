@@ -1,0 +1,45 @@
+@using OnCue.Core
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="" />
+    <base href="/" />
+    <title>@AppInfo.Name</title>
+    <ResourcePreloader />
+    <link rel="preload" href="@Assets["_content/OnCue.UI/brand/fonts/inter-latin-wght-normal.woff2"]" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="@Assets["_content/OnCue.UI/brand/fonts/outfit-latin-wght-normal.woff2"]" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["_content/OnCue.UI/brand/brand.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/tokens.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/base.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/components.css"]" />
+    <link rel="stylesheet" href="@Assets["OnCue.Web.styles.css"]" />
+    <script src="@Assets["_content/OnCue.UI/js/boot.js"]"></script>
+    @* Web icons + manifest from the brand kit (web/head-snippet.html). *@
+    <link rel="icon" href="favicon.ico" sizes="48x48" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <ImportMap />
+    <HeadOutlet @rendermode="AppRenderMode" />
+</head>
+
+<body>
+    @* Static splash while WebAssembly boots; hidden by CSS once the shell renders. *@
+    <div class="oc-boot" aria-hidden="true">
+        <img class="oc-boot-light" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-color.svg"]" alt="" />
+        <img class="oc-boot-dark" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-color-reversed.svg"]" alt="" />
+    </div>
+    <Routes @rendermode="AppRenderMode" />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // Local-first: data lives in the browser, so there is nothing useful to prerender (see DECISIONS.md §3).
+    private static readonly IComponentRenderMode AppRenderMode = new InteractiveWebAssemblyRenderMode(prerender: false);
+}

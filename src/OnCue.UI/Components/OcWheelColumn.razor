@@ -1,0 +1,79 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@* One drum of a wheel picker. Native scroll-snap, so momentum and accessibility come from the platform. *@
+<div class="oc-wheel @Class" role="listbox" tabindex="0" aria-label="@Label"
+     aria-activedescendant="@ItemId(SelectedIndex)" @ref="_list">
+    <div class="oc-wheel-pad" aria-hidden="true"></div>
+    @for (var i = 0; i < Items.Count; i++)
+    {
+        var index = i;
+        <div id="@ItemId(index)" class="oc-wheel-item tabular @(index == SelectedIndex ? "is-selected" : null)"
+             role="option" aria-selected="@(index == SelectedIndex ? "true" : "false")" @onclick="() => ScrollToAsync(index)">
+            @Items[index]
+        </div>
+    }
+    <div class="oc-wheel-pad" aria-hidden="true"></div>
+</div>
+
+@code {
+    private readonly string _id = $"w{Guid.NewGuid():N}"[..9];
+    private ElementReference _list;
+    private DotNetObjectReference<OcWheelColumn>? _self;
+    private bool _initialized;
+    private int _lastSyncedIndex = -1;
+
+    [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+    [Parameter] public int SelectedIndex { get; set; }
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string ItemId(int index) => $"{_id}-{index}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Ui.InvokeVoidAsync("initWheel", _list, _self, SelectedIndex);
+            _initialized = true;
+            _lastSyncedIndex = SelectedIndex;
+        }
+        else if (_initialized && SelectedIndex != _lastSyncedIndex)
+        {
+            // Changed from outside (not by scrolling): bring the drum to the new value.
+            _lastSyncedIndex = SelectedIndex;
+            await Ui.InvokeVoidAsync("wheelScrollTo", _list, SelectedIndex, true);
+        }
+    }
+
+    private ValueTask ScrollToAsync(int index) => Ui.InvokeVoidAsync("wheelScrollTo", _list, index, true);
+
+    [JSInvokable]
+    public void OnWheelTick() => Haptics.Play(HapticKind.Selection);
+
+    [JSInvokable]
+    public async Task OnWheelSettled(int index)
+    {
+        if (index == SelectedIndex)
+        {
+            return;
+        }
+
+        SelectedIndex = index;
+        _lastSyncedIndex = index;
+        await SelectedIndexChanged.InvokeAsync(index);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_initialized)
+        {
+            await Ui.TryInvokeVoidAsync("disposeWheel", _list);
+        }
+
+        _self?.Dispose();
+    }
+}

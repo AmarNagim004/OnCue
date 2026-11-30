@@ -1,0 +1,26 @@
+@* Icon from the OnCue brand-kit sprite (55 icons, 24 px grid, 2 px round strokes, currentColor), inlined by IconSprite.
+   A handful of icons the kit doesn't have fall back to Lucide paths in IconData.Fallback.
+   Decorative unless Label is set. Add Class="is-accent" for Cue Orange. *@
+<svg class="oc-icon @Class" width="@Size" height="@Size" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     focusable="false" role="@(Label is null ? null : "img")" aria-label="@Label" aria-hidden="@(Label is null ? "true" : null)">
+    @if (IconData.Sprite.Contains(Name))
+    {
+        <use href="@($"#oc-{Name}")" />
+    }
+    else if (IconData.Fallback.TryGetValue(Name, out var paths))
+    {
+        @((MarkupString)paths)
+    }
+</svg>
+
+@code {
+
+    /// <summary>Icon name without the "oc-" prefix, e.g. "alarm", "calendar-month", "floor".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 20;
+    /// <summary>Kept for API compatibility; the kit's icons use a fixed 2 px stroke.</summary>
+    [Parameter] public double StrokeWidth { get; set; } = 2;
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

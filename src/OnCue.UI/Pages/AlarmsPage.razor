@@ -1,0 +1,33 @@
+@page "/alarms"
+@inject IPlatformInfo Platform
+@inject ToastService Toasts
+
+<PageTitle>@L["Nav_Alarms"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Nav_Alarms"]" />
+
+@if (!Platform.CanRingAlarms)
+{
+    <OcCard Flat Style="margin-bottom: var(--space-4); background: var(--color-primary-soft)">
+      <div class="alarms-mobile-only">
+        <span class="alarms-mobile-only-icon"><OcIcon Name="smartphone" Size="22" /></span>
+        <div>
+            <p class="alarms-mobile-only-title">@L["Alarms_MobileOnlyTitle"]</p>
+            <p class="alarms-mobile-only-body">@L["Alarms_MobileOnlyBody"]</p>
+        </div>
+      </div>
+    </OcCard>
+}
+
+@* Milestone 5: alarm cards with missions; milestone 6: automatic wake-up alarms. *@
+<OcCard>
+    <OcEmptyState Icon="alarm" Title="@L["Alarms_EmptyTitle"]" Body="@L["Alarms_EmptyBody"]">
+        <Actions>
+            <OcButton Variant="ButtonVariant.Tonal" Icon="plus" OnClick="ComingSoon">@L["Alarms_EmptyAction"]</OcButton>
+        </Actions>
+    </OcEmptyState>
+</OcCard>
+
+@code {
+    private void ComingSoon() => Toasts.Show(L["Common_ComingSoonToast"]);
+}

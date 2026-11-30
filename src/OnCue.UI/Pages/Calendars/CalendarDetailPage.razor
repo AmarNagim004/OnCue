@@ -1,0 +1,217 @@
+@page "/settings/calendars/{Id:guid}"
+@implements IDisposable
+@using OnCue.Core.Net
+@inject CalendarStore Store
+@inject CalendarSyncService Sync
+@inject CalendarImportService Imports
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject ManualEventService Manual
+@inject OnCue.Core.Abstractions.IFileExport Export
+
+<PageTitle>@(_source?.Name ?? L["Settings_Calendars"]) · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@(_source?.Name ?? L["Settings_Calendars"])" BackHref="settings/calendars" />
+
+@if (_source is null)
+{
+    @if (Store.IsLoaded)
+    {
+        <OcCard><OcEmptyState Icon="calendar" Tone="Tone.Neutral" Title="@L["Calendars_NotFound"]" Compact /></OcCard>
+    }
+}
+else
+{
+    var s = _source;
+    <OcCard>
+        <div class="cal-detail-status">
+            <span class="cal-detail-dot" style="background: var(--event-@s.Color)"></span>
+            <span class="cal-detail-status-text">
+                <span>@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L)</span>
+                @if (s.MaskedUrl is not null)
+                {
+                    <span class="cal-detail-url"><OcIcon Name="link" Size="14" /> @s.MaskedUrl</span>
+                }
+                @if (s.SkippedCount > 0)
+                {
+                    <span class="cal-detail-url">@L["Calendars_Skipped", s.SkippedCount]</span>
+                }
+            </span>
+        </div>
+        @if (s.Kind == SourceKind.Subscription)
+        {
+            <OcButton Variant="ButtonVariant.Tonal" Block Icon="sync" Loading="Sync.IsSyncing(s.Id)" OnClick="SyncNow" Class="cal-detail-sync">@L["Sync_Now"]</OcButton>
+        }
+    </OcCard>
+
+    @if (s.LastOutcome == SyncOutcome.Failed && s.Kind == SourceKind.Subscription)
+    {
+        <OcCard Flat Style="margin-top: var(--space-3); background: var(--color-danger-soft)">
+            <div class="cal-detail-error">
+                <OcIcon Name="warning" Size="18" />
+                <span>
+                    <strong>@UiFormat.SyncError(s.LastError, L)</strong>
+                    <span>@L["Calendars_ErrorHint"]</span>
+                </span>
+            </div>
+        </OcCard>
+    }
+
+    <OcListGroup Header="@L["Calendars_General"]">
+        <div class="cal-detail-field">
+            <OcTextField Label="@L["Calendars_Name"]" Value="@_name" ValueChanged="v => _name = v" OnBlur="SaveName" EnterKeyHint="done" />
+        </div>
+        <div class="cal-detail-field">
+            <p class="oc-field-label">@L["Calendars_Color"]</p>
+            <OcColorPicker Value="@s.Color" ValueChanged="SetColor" Label="@L["Calendars_Color"]" />
+        </div>
+        <OcListRow Title="@L["Calendars_Show"]" Subtitle="@L["Calendars_ShowHint"]" Chevron="false">
+            <Trailing><OcToggle Checked="s.Enabled" CheckedChanged="SetEnabled" AriaLabel="@L["Calendars_Show"]" /></Trailing>
+        </OcListRow>
+    </OcListGroup>
+
+    @if (s.Kind == SourceKind.Subscription)
+    {
+        <OcListGroup Header="@L["Calendars_Refresh"]" Footer="@L["Calendars_RefreshHint"]">
+            <div class="cal-detail-field">
+                <OcSegmented TValue="int" Options="_intervals" Value="(int)s.RefreshInterval.TotalHours" ValueChanged="SetInterval" Block Label="@L["Calendars_Refresh"]" />
+            </div>
+        </OcListGroup>
+
+        <OcListGroup Header="@L["Calendars_Link"]" Footer="@L["Calendars_LinkHint"]">
+            <div class="cal-detail-field">
+                <OcTextField Label="@L["Calendars_NewLink"]" Icon="link" Type="url" InputMode="url" Placeholder="https://…" @bind-Value="_newUrl" Error="@_urlError" />
+                <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="ReplaceUrl" Disabled="string.IsNullOrWhiteSpace(_newUrl)">@L["Calendars_ReplaceLink"]</OcButton>
+            </div>
+        </OcListGroup>
+    }
+
+    @if (s.Kind == SourceKind.Manual)
+    {
+        <OcListGroup Header="@L["MyEvents_Header"]" Footer="@L["MyEvents_ExportHint"]">
+            <OcListRow Icon="calendar-add" Title="@L["Editor_NewTitle"]" Href="events/new" />
+            <OcListRow Icon="export" Title="@L["MyEvents_Export"]" Subtitle="@(Store.ManualEvents.Count == 1 ? L["MyEvents_CountOne"] : L["MyEvents_Count", Store.ManualEvents.Count])" OnClick="ExportAsync" />
+        </OcListGroup>
+    }
+
+    <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="() => _confirmDelete = true" Class="cal-detail-delete">@L["Calendars_Delete"]</OcButton>
+
+    <OcSheet @bind-IsOpen="_confirmDelete" Title="@L["Calendars_DeleteTitle"]" FitContent>
+        <div class="cal-detail-confirm">
+            <p>@L["Calendars_DeleteBody", s.Name]</p>
+            <OcButton Variant="ButtonVariant.Danger" Block OnClick="Delete">@L["Calendars_Delete"]</OcButton>
+            <OcButton Variant="ButtonVariant.Ghost" Block OnClick="() => _confirmDelete = false">@L["Common_Cancel"]</OcButton>
+        </div>
+    </OcSheet>
+}
+
+@code {
+    private CalendarSource? _source;
+    private string? _name;
+    private string? _newUrl;
+    private string? _urlError;
+    private bool _confirmDelete;
+    private SegmentOption<int>[] _intervals = [];
+
+    [Parameter] public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _intervals = [new(1, L["Interval_1h"]), new(6, L["Interval_6h"]), new(12, L["Interval_12h"]), new(24, L["Interval_24h"])];
+        Store.Changed += OnChanged;
+        Sync.StateChanged += OnSync;
+        await Store.EnsureLoadedAsync();
+        Load();
+    }
+
+    private void Load()
+    {
+        _source = Store.GetSource(Id);
+        _name ??= _source?.Name;
+    }
+
+    private async Task Update(Func<CalendarSource, CalendarSource> change)
+    {
+        if (Store.GetSource(Id) is { } current)
+        {
+            await Store.SaveSourceAsync(change(current) with { UpdatedAt = Clock.GetUtcNow() });
+        }
+    }
+
+    private Task SaveName() =>
+        string.IsNullOrWhiteSpace(_name) || _name.Trim() == _source?.Name ? Task.CompletedTask : Update(s => s with { Name = _name.Trim() });
+
+    private Task SetColor(string color) => Update(s => s with { Color = color });
+
+    private Task SetEnabled(bool enabled) => Update(s => s with { Enabled = enabled });
+
+    private Task SetInterval(int hours) => Update(s => s with { RefreshInterval = TimeSpan.FromHours(hours) });
+
+    private async Task SyncNow()
+    {
+        var report = await Sync.SyncAsync(Id, force: true);
+        if (report.Outcome == SyncOutcome.Failed)
+        {
+            Toasts.Show(UiFormat.SyncError(report.Error, L), ToastKind.Error);
+        }
+        else
+        {
+            Toasts.Show(L["Sync_Done"], ToastKind.Success);
+        }
+    }
+
+    private async Task ReplaceUrl()
+    {
+        var problem = _source?.Preset == SourcePreset.HogeschoolRotterdam
+            ? SubscriptionUrl.ValidateHr(_newUrl, out var uri)
+            : SubscriptionUrl.TryNormalize(_newUrl, out uri);
+        if (problem != UrlProblem.None)
+        {
+            _urlError = L[$"UrlProblem_{problem}"];
+            return;
+        }
+
+        _urlError = null;
+        _newUrl = null;
+        await Imports.UpdateSubscriptionUrlAsync(Id, uri!);
+        await SyncNow();
+    }
+
+    private async Task ExportAsync()
+    {
+        if (_source is null || Store.ManualEvents.Count == 0)
+        {
+            Toasts.Show(L["MyEvents_NothingToExport"]);
+            return;
+        }
+
+        var ics = Manual.Export(_source.Name);
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string(_source.Name.Select(c => invalid.Contains(c) ? '-' : c).ToArray()).Trim();
+        var ok = await Export.ExportAsync($"{(safe.Length == 0 ? "oncue" : safe)}.ics", "text/calendar", ics, _source.Name);
+        if (!ok)
+        {
+            Toasts.Show(L["MyEvents_ExportFailed"], ToastKind.Error);
+        }
+    }
+
+    private async Task Delete()
+    {
+        _confirmDelete = false;
+        var name = _source?.Name;
+        await Store.DeleteSourceAsync(Id);
+        Toasts.Show(L["Calendars_Deleted", name ?? ""]);
+        Nav.NavigateTo("settings/calendars");
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    private void OnSync(Guid _) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Sync.StateChanged -= OnSync;
+    }
+}

@@ -1,0 +1,52 @@
+@using OnCue.Core.Time
+@implements IDisposable
+@inject TimeProvider Clock
+@* Live "in 7 h 33 min" text. Refreshes faster as the target gets closer. *@
+<span class="oc-countdown tabular @Class" aria-live="@(Live ? "polite" : null)">@Text</span>
+
+@code {
+    private ITimer? _timer;
+
+    [Parameter, EditorRequired] public DateTimeOffset Target { get; set; }
+    /// <summary>Prefix with "in …".</summary>
+    [Parameter] public bool WithPrefix { get; set; } = true;
+    [Parameter] public bool Live { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string Text
+    {
+        get
+        {
+            var parts = CountdownParts.From(Target - Clock.GetUtcNow());
+            if (parts.IsPast)
+            {
+                return L["Duration_Now"];
+            }
+
+            var units = new List<string>(2);
+            if (parts.Days > 0) units.Add(L["Duration_Days", parts.Days]);
+            if (parts.Hours > 0) units.Add(L["Duration_Hours", parts.Hours]);
+            if (parts.Minutes > 0) units.Add(L["Duration_Minutes", parts.Minutes]);
+            if (parts.Seconds > 0) units.Add(L["Duration_Seconds", parts.Seconds]);
+            var value = string.Join(" ", units);
+            return WithPrefix ? L["Duration_In", value] : value;
+        }
+    }
+
+    protected override void OnParametersSet() => Schedule();
+
+    private void Schedule()
+    {
+        _timer?.Dispose();
+        var remaining = Target - Clock.GetUtcNow();
+        if (remaining <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var interval = CountdownParts.RefreshInterval(remaining);
+        _timer = Clock.CreateTimer(_ => InvokeAsync(() => { StateHasChanged(); Schedule(); }), null, interval, Timeout.InfiniteTimeSpan);
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

@@ -1,0 +1,21 @@
+@* Inset grouped list (settings style). Put OcListRow children inside. *@
+<section class="oc-list-group @Class" aria-label="@Header">
+    @if (Header is not null)
+    {
+        <h2 class="oc-list-header">@Header</h2>
+    }
+    <div class="oc-list" role="list">
+        @ChildContent
+    </div>
+    @if (Footer is not null)
+    {
+        <p class="oc-list-footer">@Footer</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string? Header { get; set; }
+    [Parameter] public string? Footer { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,45 @@
+.oc-app {
+  min-height: 100dvh;
+}
+
+.oc-main {
+  --page-gutter: max(var(--space-4), var(--safe-left), var(--safe-right));
+  display: block;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) calc(var(--tabbar-height) + var(--safe-bottom) + var(--fab-size) + var(--space-8));
+  /* Room to scroll a field above the on-screen keyboard. */
+  scroll-padding-bottom: var(--keyboard, 0px);
+  outline: none;
+}
+
+.oc-skip {
+  position: fixed;
+  z-index: calc(var(--z-toast) + 1);
+  top: 0;
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-semibold);
+  opacity: 0;
+  transform: translateY(-120%);
+}
+.oc-skip:focus-visible { opacity: 1; transform: translateY(calc(var(--safe-top) + var(--space-2))); }
+
+@media (min-width: 900px) {
+  .oc-app {
+    padding-left: var(--sidebar-width);
+  }
+
+  .oc-main {
+    --page-gutter: var(--space-8);
+    max-width: calc(var(--page-max) + 2 * var(--space-8));
+    padding-bottom: var(--space-16);
+  }
+
+  .oc-app ::deep .oc-shell-fab {
+    display: none;
+  }
+}

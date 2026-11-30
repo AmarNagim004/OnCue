@@ -1,0 +1,645 @@
+@page "/dev/components"
+@implements IDisposable
+@inject ThemeService Theme
+@inject ToastService Toasts
+@inject TimeProvider Clock
+@inject IHaptics Haptics
+@inject UiInterop Ui
+@*
+    DEBUG-ONLY component gallery: every design-system component in every state.
+    Excluded from Release builds (see OnCue.UI.csproj).
+*@
+<style>
+    /* Gallery-only styles live inline so Release builds drop them together with the page. */
+    .g-toc {
+      position: sticky;
+      top: calc(var(--topbar-height) + var(--safe-top));
+      z-index: 5;
+      display: flex;
+      gap: var(--space-1);
+      overflow-x: auto;
+      margin: 0 calc(-1 * var(--page-gutter)) var(--space-4);
+      padding: var(--space-2) var(--page-gutter);
+      background: var(--color-chrome);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      scrollbar-width: none;
+    }
+    .g-toc::-webkit-scrollbar { display: none; }
+    
+    .g-toc-link {
+      flex: none;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--color-fill);
+      color: var(--color-text-secondary);
+      font-size: var(--text-footnote);
+      font-weight: var(--weight-semibold);
+      text-decoration: none !important;
+    }
+    
+    .g-section {
+      padding-block: var(--space-6);
+      scroll-margin-top: calc(var(--topbar-height) + var(--safe-top) + 56px);
+    }
+    
+    .g-h {
+      font-size: var(--text-title2);
+      margin-bottom: var(--space-4);
+    }
+    
+    .g-sub {
+      margin: var(--space-6) 0 var(--space-3);
+      font-size: var(--text-subhead);
+      font-weight: var(--weight-semibold);
+      color: var(--color-text-secondary);
+    }
+    
+    .g-note {
+      font-size: var(--text-footnote);
+      margin-bottom: var(--space-3);
+    }
+    
+    .g-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+    
+    .g-row--tight { gap: var(--space-2); }
+    
+    .g-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    
+    .g-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: var(--space-3);
+    }
+    
+    .g-center { text-align: center; margin-top: var(--space-2); }
+    
+    .g-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: var(--space-3);
+    }
+    
+    .g-swatch {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: var(--text-caption);
+    }
+    
+    .g-swatch-chip {
+      height: 52px;
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 0 0 1px var(--color-separator);
+    }
+    
+    .g-gradient {
+      display: grid;
+      place-items: end start;
+      width: 120px;
+      height: 80px;
+      padding: var(--space-2);
+      border-radius: var(--radius-md);
+      color: var(--oc-paper);
+      font-size: var(--text-caption);
+      font-weight: var(--weight-semibold);
+    }
+    
+    .g-icons {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: var(--space-2);
+    }
+    
+    .g-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: var(--space-3) var(--space-1);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      font-size: 10px;
+      color: var(--color-text-secondary);
+      text-align: center;
+      word-break: break-all;
+    }
+    
+    .g-fab-demo .g-fab-static {
+      position: static;
+      animation: none;
+    }
+    
+    .g-nextup-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-3);
+    }
+    
+    .g-nextup-title {
+      font-size: var(--text-title2);
+      font-weight: var(--weight-bold);
+      letter-spacing: var(--tracking-tight);
+    }
+    
+    .g-nextup-top .g-nextup-count {
+      font-weight: var(--weight-semibold);
+      color: var(--color-accent-text);
+    }
+    
+    .g-ring-text {
+      font-size: var(--text-title2);
+      font-weight: var(--weight-bold);
+    }
+    
+    .g-ring-text small {
+      font-size: var(--text-footnote);
+      color: var(--color-text-tertiary);
+      font-weight: var(--weight-medium);
+    }
+    
+    .g-shake {
+      display: inline-block;
+      margin-bottom: var(--space-4);
+      padding: var(--space-3) var(--space-5);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      font-size: var(--text-title2);
+      font-weight: var(--weight-bold);
+    }
+    
+    .g-shake.is-shaking {
+      animation: oc-shake 420ms var(--ease-out);
+      box-shadow: inset 0 0 0 2px var(--color-danger);
+    }
+</style>
+
+<PageTitle>Component gallery · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="Components" Eyebrow="Design system" BackHref="settings">
+    <Actions>
+        <OcIconButton Icon="@(Theme.IsDark ? "sun" : "moon")" Label="Toggle theme" OnClick="ToggleTheme" />
+    </Actions>
+</OcPageHeader>
+
+<nav class="g-toc oc-chrome" aria-label="Sections">
+    @foreach (var s in Sections)
+    {
+        <a href="dev/components#@s.ToLowerInvariant()" class="g-toc-link">@s</a>
+    }
+</nav>
+
+@* ---------------------------------------------------------------- Brand *@
+<section id="brand" class="g-section">
+    <h2 class="g-h">Brand</h2>
+    <div class="g-row">
+        <OcLogo Height="96" />
+        <OcLogo Height="48" />
+        <OcLogo Height="24" />
+        <OcLogo Variant="OcLogo.Kind.Horizontal" Height="40" />
+    </div>
+    <h3 class="g-sub">Brand palette</h3>
+    <div class="g-swatches">
+        @foreach (var token in BrandTokens)
+        {
+            <div class="g-swatch">
+                <span class="g-swatch-chip" style="background: var(--oc-@token)"></span>
+                <code>@token</code>
+            </div>
+        }
+    </div>
+    <h3 class="g-sub">Semantic colours</h3>
+    <div class="g-swatches">
+        @foreach (var token in ColorTokens)
+        {
+            <div class="g-swatch">
+                <span class="g-swatch-chip" style="background: var(--color-@token)"></span>
+                <code>@token</code>
+            </div>
+        }
+    </div>
+    <h3 class="g-sub">Event palette</h3>
+    <div class="g-swatches">
+        @foreach (var c in EventColors)
+        {
+            <div class="g-swatch">
+                <span class="g-swatch-chip" style="background: var(--event-@c)"></span>
+                <code>@c</code>
+            </div>
+        }
+    </div>
+    <h3 class="g-sub">Gradients</h3>
+    <div class="g-row">
+        <span class="g-gradient" style="background: var(--gradient-night)">night</span>
+        <span class="g-gradient" style="background: var(--gradient-dawn)">dawn</span>
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Type *@
+<section id="type" class="g-section">
+    <h2 class="g-h">Type</h2>
+    <OcCard>
+        <p style="font-size: var(--text-hero); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1" class="tabular">07:30</p>
+        <p style="font-size: var(--text-display); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.1" class="tabular">08:15</p>
+        <p style="font-size: var(--text-large-title); font-weight: 700; letter-spacing: var(--tracking-display)">Large title</p>
+        <p style="font-size: var(--text-title1); font-weight: 700">Title 1</p>
+        <p style="font-size: var(--text-title2); font-weight: 700">Title 2</p>
+        <p style="font-size: var(--text-title3); font-weight: 600">Title 3</p>
+        <p style="font-size: var(--text-callout)">Callout. Web App. Development in 15 min</p>
+        <p>Body. The quick brown fox jumps over the lazy dog. 0123456789</p>
+        <p class="tabular">Tabular: 11:11 · 08:08 · 10:47</p>
+        <p style="font-size: var(--text-subhead)" class="text-secondary">Subhead secondary</p>
+        <p style="font-size: var(--text-footnote)" class="text-secondary">Footnote secondary</p>
+        <p class="oc-eyebrow">Eyebrow caps</p>
+    </OcCard>
+</section>
+
+@* ---------------------------------------------------------------- Buttons *@
+<section id="buttons" class="g-section">
+    <h2 class="g-h">Buttons</h2>
+    @foreach (var variant in Enum.GetValues<ButtonVariant>())
+    {
+        <div class="g-row">
+            <OcButton Variant="variant" Size="ButtonSize.Lg">@variant</OcButton>
+            <OcButton Variant="variant" Icon="plus">With icon</OcButton>
+            <OcButton Variant="variant" Size="ButtonSize.Sm" IconEnd="chevron-right">Small</OcButton>
+            <OcButton Variant="variant" Disabled>Disabled</OcButton>
+        </div>
+    }
+    <div class="g-row">
+        <OcButton Loading="_loading" OnClick="SimulateLoading">@(_loading ? "Saving…" : "Tap to load")</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" Loading>Loading</OcButton>
+    </div>
+    <OcButton Block Icon="bell-ring">Block button</OcButton>
+
+    <h3 class="g-sub">Icon buttons</h3>
+    <div class="g-row">
+        <OcIconButton Icon="search" Label="Search" />
+        <OcIconButton Icon="more" Label="More" Variant="IconButtonVariant.Tonal" />
+        <OcIconButton Icon="plus" Label="Add" Variant="IconButtonVariant.Filled" />
+        <OcIconButton Icon="close" Label="Close" Variant="IconButtonVariant.Tonal" Small />
+        <OcIconButton Icon="trash" Label="Delete" Disabled />
+    </div>
+
+    <h3 class="g-sub">Floating action button</h3>
+    <p class="text-secondary g-note">Shown live on Today and Calendar (bottom right). Extended variant:</p>
+    <div class="g-row g-fab-demo">
+        <OcFab Label="New event" Extended Class="g-fab-static" />
+        <OcFab Label="New alarm" Icon="alarm" Class="g-fab-static" />
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Icons *@
+<section id="icons" class="g-section">
+    <h2 class="g-h">Icons <span class="text-tertiary">(@(IconData.Sprite.Count + IconData.Fallback.Count))</span></h2>
+    <div class="g-icons">
+        @foreach (var name in IconData.Sprite.Concat(IconData.Fallback.Keys).Order())
+        {
+            <div class="g-icon">
+                <OcIcon Name="@name" Size="24" />
+                <code>@name</code>
+            </div>
+        }
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Cards *@
+<section id="cards" class="g-section">
+    <h2 class="g-h">Cards</h2>
+    <div class="g-grid">
+        <OcCard>
+            <p class="oc-eyebrow">Static</p>
+            <p>Elevated surface with padding.</p>
+        </OcCard>
+        <OcCard OnClick="@(() => Toasts.Show("Card tapped"))">
+            <p class="oc-eyebrow">Interactive</p>
+            <p>Press me: scale + shadow.</p>
+        </OcCard>
+        <OcCard Flat>
+            <p class="oc-eyebrow">Flat</p>
+            <p>Fill background, no shadow.</p>
+        </OcCard>
+    </div>
+
+    <h3 class="g-sub">Next-up card (preview of milestone 2)</h3>
+    <OcCard Class="g-nextup">
+        <div class="g-nextup-top">
+            <OcBadge Tone="Tone.Primary" Solid>Next up</OcBadge>
+            <OcCountdown Target="_nextUp" Class="g-nextup-count" />
+        </div>
+        <p class="g-nextup-title">Web App. Development</p>
+        <p class="text-secondary tabular">09:00 – 10:40 · J. de Vries</p>
+        <div class="g-row g-row--tight">
+            <OcRoomBadge Room="WD.04.002" Floor="4" Large />
+            <OcBadge>INFWAD01</OcBadge>
+        </div>
+    </OcCard>
+</section>
+
+@* ---------------------------------------------------------------- Chips & badges *@
+<section id="chips" class="g-section">
+    <h2 class="g-h">Chips &amp; badges</h2>
+    <h3 class="g-sub">Selectable</h3>
+    <div class="g-row g-row--tight">
+        @foreach (var offset in ReminderOffsets)
+        {
+            var o = offset;
+            <OcChip Label="@o" Tone="Tone.Primary" Selected="_selectedOffsets.Contains(o)" SelectedChanged="on => ToggleOffset(o, on)" />
+        }
+        <OcChip Label="Neutral" Selected="_neutralChip" SelectedChanged="v => _neutralChip = v" />
+        <OcChip Label="Disabled" Disabled SelectedChanged="_ => { }" />
+    </div>
+    <h3 class="g-sub">Static / removable</h3>
+    <div class="g-row g-row--tight">
+        @foreach (var tone in Enum.GetValues<Tone>())
+        {
+            <OcChip Label="@tone.ToString()" Tone="tone" Icon="sparkles" />
+        }
+        @foreach (var tag in _tags)
+        {
+            var t = tag;
+            <OcChip Label="@t" Tone="Tone.Accent" OnRemove="() => _tags.Remove(t)" />
+        }
+    </div>
+    <h3 class="g-sub">Badges</h3>
+    <div class="g-row g-row--tight">
+        @foreach (var tone in Enum.GetValues<Tone>())
+        {
+            <OcBadge Tone="tone">@tone</OcBadge>
+        }
+        <OcBadge Tone="Tone.Danger" Solid Icon="bell-off">Cancelled</OcBadge>
+        <OcBadge Tone="Tone.Success" Icon="sync">Synced 2 min ago</OcBadge>
+    </div>
+    <h3 class="g-sub">Room badges</h3>
+    <div class="g-row g-row--tight">
+        <OcRoomBadge Room="H.3.312" Floor="3" />
+        <OcRoomBadge Room="WN.05.025" Floor="5" />
+        <OcRoomBadge Room="H.0.110" Floor="0" />
+        <OcRoomBadge Room="H.5.314-T60" Floor="5" />
+        <OcRoomBadge Online />
+        <OcRoomBadge Room="Room 12" />
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Controls *@
+<section id="controls" class="g-section">
+    <h2 class="g-h">Controls</h2>
+    <OcCard>
+        <OcToggle @bind-Checked="_toggleA" Label="Wake me for first class" Description="60 min before · 5 alarms, 5 min apart" />
+        <OcToggle @bind-Checked="_toggleB" Label="Quiet hours" />
+        <OcToggle Checked Disabled Label="Disabled (on)" />
+        <OcToggle Disabled Label="Disabled (off)" />
+        <div class="g-row">
+            <span>Bare:</span>
+            <OcToggle @bind-Checked="_toggleA" AriaLabel="Bare toggle" />
+        </div>
+    </OcCard>
+
+    <h3 class="g-sub">Segmented</h3>
+    <div class="g-stack">
+        <OcSegmented TValue="string" Options="_viewOptions" @bind-Value="_view" Label="View" />
+        <OcSegmented TValue="string" Options="_difficultyOptions" @bind-Value="_difficulty" Label="Difficulty" Block />
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Lists *@
+<section id="lists" class="g-section">
+    <h2 class="g-h">Lists</h2>
+    <OcListGroup Header="Calendars" Footer="Subscriptions refresh every 6 hours and when you open the app.">
+        <OcListRow Icon="calendar" Title="Hogeschool Rotterdam" Subtitle="mobile-web.hr.nl ••••" OnClick="@(() => Toasts.Show("Row tapped"))" />
+        <OcListRow Icon="link" IconTone="Tone.Accent" Title="Football club" Value="12 events" Href="dev/components#lists" />
+        <OcListRow Icon="bell" IconTone="Tone.Success" Title="Reminders" Chevron="false">
+            <Trailing><OcToggle @bind-Checked="_toggleB" AriaLabel="Reminders" /></Trailing>
+        </OcListRow>
+        <OcListRow Title="Row without icon" Value="Value" Chevron="false" />
+    </OcListGroup>
+</section>
+
+@* ---------------------------------------------------------------- Inputs *@
+<section id="inputs" class="g-section">
+    <h2 class="g-h">Inputs</h2>
+    <div class="g-stack">
+        <OcTextField Label="Title" Placeholder="Study session" @bind-Value="_text" />
+        <OcTextField Label="Calendar link" Icon="link" Placeholder="https://…" Hint="Paste the link from your school's portal." Type="url" InputMode="url" />
+        <OcTextField Label="Calendar link" Icon="link" Value="https://example.com/cal" Error="That isn't a calendar link (it should end in .ics)." />
+        <OcTextField Label="Disabled" Value="Read-only value" Disabled />
+        <OcTextField Label="Notes" Multiline Placeholder="Bring laptop charger…" />
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Sheets *@
+<section id="sheets" class="g-section">
+    <h2 class="g-h">Bottom sheets</h2>
+    <p class="text-secondary g-note">Drag the grabber, fling down to dismiss, tap the scrim, Escape or Android back.</p>
+    <div class="g-row">
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="() => _sheetSnaps = true">Peek / half / full</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="() => _sheetFit = true">Fit content</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="() => _sheetLocked = true">Not dismissible</OcButton>
+    </div>
+    <p class="text-tertiary g-note">Last snap: @(_lastSnap?.ToString() ?? "–")</p>
+</section>
+
+<OcSheet @bind-IsOpen="_sheetSnaps" Title="Event detail" Snaps="[0.3, 0.6, 1.0]" InitialSnap="1"
+         OnSnapChangedCallback="i => _lastSnap = i">
+    <div class="g-stack">
+        <OcRoomBadge Room="H.1.114" Floor="1" Large />
+        <p class="text-secondary">Three snap points: peek (30%), half (60%) and full. The body only scrolls at full height.</p>
+        @for (var i = 1; i <= 24; i++)
+        {
+            <OcSkeleton Lines="2" />
+        }
+    </div>
+</OcSheet>
+
+<OcSheet @bind-IsOpen="_sheetFit" Title="Snooze" FitContent>
+    <div class="g-stack">
+        <OcButton Block Variant="ButtonVariant.Tonal" OnClick="() => _sheetFit = false">5 minutes</OcButton>
+        <OcButton Block Variant="ButtonVariant.Tonal" OnClick="() => _sheetFit = false">10 minutes</OcButton>
+        <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _sheetFit = false">Cancel</OcButton>
+    </div>
+</OcSheet>
+
+<OcSheet @bind-IsOpen="_sheetLocked" Title="Finish the mission" FitContent Dismissible="false">
+    <div class="g-stack">
+        <p class="text-secondary">This sheet can't be dragged away or dismissed with back. Used where a choice is required.</p>
+        <OcButton Block OnClick="() => _sheetLocked = false">I'm awake</OcButton>
+    </div>
+</OcSheet>
+
+@* ---------------------------------------------------------------- Wheel *@
+<section id="wheel" class="g-section">
+    <h2 class="g-h">Time wheel</h2>
+    <div class="g-grid">
+        <OcCard>
+            <p class="oc-eyebrow">24-hour · 5 min</p>
+            <OcTimeWheel @bind-Value="_time24" Use24Hour="true" Label="Alarm time" />
+            <p class="tabular g-center">@_time24.ToString("HH:mm", CultureInfo.InvariantCulture)</p>
+        </OcCard>
+        <OcCard>
+            <p class="oc-eyebrow">12-hour · 1 min</p>
+            <OcTimeWheel @bind-Value="_time12" Use24Hour="false" MinuteStep="1" Label="Start time" />
+            <p class="tabular g-center">@_time12.ToString("h:mm tt", CultureInfo.InvariantCulture)</p>
+        </OcCard>
+    </div>
+    <div class="g-row">
+        <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="() => _time24 = new TimeOnly(7, 30)">Set 07:30</OcButton>
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Feedback *@
+<section id="feedback" class="g-section">
+    <h2 class="g-h">Feedback</h2>
+    <div class="g-row">
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="@(() => Toasts.Show("Alarm set for 07:30"))">Toast</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="@(() => Toasts.Show("Calendar synced", ToastKind.Success))">Success</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="@(() => Toasts.Show("Couldn't reach the calendar server", ToastKind.Error))">Error</OcButton>
+        <OcButton Variant="ButtonVariant.Secondary" OnClick="ToastWithAction">With action</OcButton>
+    </div>
+
+    <h3 class="g-sub">Countdown</h3>
+    <div class="g-row">
+        <span>Rings <OcCountdown Target="_alarmAt" /></span>
+        <span>· <OcCountdown Target="_soon" Live /></span>
+    </div>
+
+    <h3 class="g-sub">Progress</h3>
+    <div class="g-row">
+        <OcProgressRing Value="_progress" Label="Shake progress">
+            <span class="g-ring-text tabular">@((int)(_progress * 30))<small>/30</small></span>
+        </OcProgressRing>
+        <OcProgressRing Value="0.25" Size="56" Stroke="10" Label="25%" />
+        <OcSpinner />
+        <OcSpinner Size="32" />
+        <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="Shake">Shake +3</OcButton>
+    </div>
+
+    <h3 class="g-sub">Skeletons</h3>
+    <OcCard>
+        <div class="g-row g-row--tight">
+            <OcSkeleton Shape="SkeletonShape.Circle" />
+            <div style="flex: 1"><OcSkeleton Lines="2" /></div>
+        </div>
+        <OcSkeleton Shape="SkeletonShape.Block" />
+    </OcCard>
+
+    <h3 class="g-sub">Empty states</h3>
+    <div class="g-grid">
+        <OcCard><OcEmptyState Icon="calendar" Title="Nothing today" Body="Enjoy the free day." Compact /></OcCard>
+        <OcCard><OcEmptyState Icon="search" Tone="Tone.Neutral" Title="No results" Body="Try a room, course or note." Compact /></OcCard>
+        <OcCard>
+            <OcEmptyState Icon="warning" Tone="Tone.Danger" Title="Couldn't sync" Body="Check your connection." Compact>
+                <Actions><OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Tonal" Icon="sync">Retry</OcButton></Actions>
+            </OcEmptyState>
+        </OcCard>
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Motion *@
+<section id="motion" class="g-section">
+    <h2 class="g-h">Motion &amp; haptics</h2>
+    <div class="g-row">
+        <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="ReplayStagger">Replay stagger</OcButton>
+        <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" OnClick="WrongAnswer">Wrong answer</OcButton>
+        <OcButton Variant="ButtonVariant.Tonal" Size="ButtonSize.Sm" OnClick="() => Haptics.Play(HapticKind.Success)">Success haptic</OcButton>
+    </div>
+    <div class="g-shake" @ref="_shakeTarget">
+        <span class="tabular">12 × 7 = ?</span>
+    </div>
+    <div class="oc-stagger g-stack" @key="_staggerKey">
+        @for (var i = 0; i < 5; i++)
+        {
+            <OcCard style="@($"--i: {i}")" Flat>Item @(i + 1)</OcCard>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Sections = ["Brand", "Type", "Buttons", "Icons", "Cards", "Chips", "Controls", "Lists", "Inputs", "Sheets", "Wheel", "Feedback", "Motion"];
+    private static readonly string[] ColorTokens =
+    [
+        "bg", "surface", "surface-raised", "fill", "text", "text-secondary", "text-tertiary",
+        "primary", "primary-soft", "accent", "accent-soft", "success", "warning", "danger", "now-line",
+    ];
+    private static readonly string[] BrandTokens = ["cue", "cue-strong", "cue-soft", "dawn", "midnight", "paper"];
+    private static readonly string[] EventColors = ["iris", "sky", "teal", "green", "amber", "coral", "rose", "violet"];
+    private static readonly string[] ReminderOffsets = ["5 min", "10 min", "15 min", "30 min", "1 h", "1 day"];
+
+    private readonly HashSet<string> _selectedOffsets = ["15 min"];
+    private readonly List<string> _tags = ["INFWAD01", "Lecture"];
+    private SegmentOption<string>[] _viewOptions = [];
+    private SegmentOption<string>[] _difficultyOptions = [];
+    private string _view = "week";
+    private string _difficulty = "medium";
+    private bool _neutralChip;
+    private bool _toggleA = true;
+    private bool _toggleB;
+    private bool _loading;
+    private string? _text;
+    private bool _sheetSnaps, _sheetFit, _sheetLocked;
+    private int? _lastSnap;
+    private TimeOnly _time24 = new(7, 30);
+    private TimeOnly _time12 = new(14, 15);
+    private DateTimeOffset _nextUp, _alarmAt, _soon;
+    private double _progress = 0.4;
+    private int _staggerKey;
+    private ElementReference _shakeTarget;
+
+    protected override void OnInitialized()
+    {
+        var now = Clock.GetUtcNow();
+        _nextUp = now.AddMinutes(47);
+        _alarmAt = now.AddHours(7).AddMinutes(32).AddSeconds(10);
+        _soon = now.AddSeconds(50);
+        _viewOptions = [new("day", "Day"), new("week", "Week"), new("month", "Month")];
+        _difficultyOptions = [new("easy", "Easy", "sun"), new("medium", "Medium"), new("hard", "Hard", "sparkles")];
+        Theme.Changed += OnThemeChanged;
+    }
+
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
+    private Task ToggleTheme() => Theme.SetAsync(Theme.IsDark ? ThemePreference.Light : ThemePreference.Dark);
+
+    private void ToggleOffset(string offset, bool on)
+    {
+        if (on) _selectedOffsets.Add(offset);
+        else _selectedOffsets.Remove(offset);
+    }
+
+    private async Task SimulateLoading()
+    {
+        _loading = true;
+        await Task.Delay(1500);
+        _loading = false;
+        Toasts.Show("Saved", ToastKind.Success);
+    }
+
+    private void ToastWithAction() =>
+        Toasts.Show("Event hidden", actionLabel: "Undo", action: () => { Toasts.Show("Restored", ToastKind.Success); return Task.CompletedTask; });
+
+    private void Shake()
+    {
+        _progress = _progress >= 1 ? 0 : Math.Min(1, _progress + 0.1);
+        Haptics.Play(_progress >= 1 ? HapticKind.Success : HapticKind.Selection);
+    }
+
+    private void ReplayStagger() => _staggerKey++;
+
+    private async Task WrongAnswer()
+    {
+        Haptics.Play(HapticKind.Error);
+        await Ui.InvokeVoidAsync("replayAnimation", _shakeTarget, "is-shaking");
+    }
+
+    public void Dispose() => Theme.Changed -= OnThemeChanged;
+}

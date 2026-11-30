@@ -1,0 +1,74 @@
+@inject EventSheetService Sheet
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@* Today's hero: the current or next event on a Midnight tile — orange eyebrow with live countdown,
+   big title, and solid Cue Orange room pills (brand "in use" board). *@
+<button type="button" class="oc-nextup @(IsOngoing ? "is-ongoing" : null)" style="--event-color: var(--event-@Color)" @onclick="() => Sheet.Open(Event.Id)">
+    <span class="oc-nextup-glow" aria-hidden="true"></span>
+    <span class="oc-nextup-eyebrow">
+        @if (IsOngoing)
+        {
+            @L["NextUp_Now"] <span aria-hidden="true">·</span> @L["NextUp_EndsIn"] <OcCountdown Target="Event.End" WithPrefix="false" />
+        }
+        else
+        {
+            @L["NextUp_Next"] <span aria-hidden="true">·</span> <OcCountdown Target="Event.Start" />
+        }
+    </span>
+    <span class="oc-nextup-title">@(string.IsNullOrWhiteSpace(Event.Title) ? L["Event_NoTitle"] : Event.Title)</span>
+    <span class="oc-nextup-time oc-time">
+        @if (!IsToday)
+        {
+            <span>@UiFormat.DayTitle(Event.LocalStartDate(Clock.LocalTimeZone), Today, L) ·</span>
+        }
+        @UiFormat.TimeRange(Event, Clock.LocalTimeZone, L)
+        @if (Event.Teachers.Count > 0)
+        {
+            <span aria-hidden="true">·</span>
+            <span>@string.Join(", ", Event.Teachers)</span>
+        }
+    </span>
+    @if (Location.Kind == LocationKind.Rooms)
+    {
+        <span class="oc-nextup-rooms">
+            @foreach (var room in Location.Rooms.Take(3))
+            {
+                <OcRoomBadge Room="@room.Code" Floor="room.Floor" Large />
+            }
+        </span>
+        @if (Location.Rooms.FirstOrDefault(r => r.Address is not null)?.Address is { } address)
+        {
+            <span class="oc-nextup-address"><OcIcon Name="building" Size="14" /> @address</span>
+        }
+    }
+    else if (Location.Kind == LocationKind.Online)
+    {
+        <span class="oc-nextup-rooms"><OcRoomBadge Online Large /></span>
+    }
+    else if (Location.Kind == LocationKind.Text)
+    {
+        <span class="oc-nextup-address"><OcIcon Name="pin" Size="14" /> @Location.Raw</span>
+    }
+    @if (Event.CourseCode is not null)
+    {
+        <span class="oc-nextup-code"><OcBadge>@Event.CourseCode</OcBadge></span>
+    }
+    @if (IsOngoing)
+    {
+        <span class="oc-nextup-progress" aria-hidden="true"><span style="transform: scaleX(@Progress.ToString("0.000", CultureInfo.InvariantCulture))"></span></span>
+    }
+</button>
+
+@code {
+    [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
+    [Parameter] public string Color { get; set; } = EventColors.Default;
+
+    private LocationInfo Location => Store.LocationFor(Event);
+    private DateTimeOffset Now => Clock.GetUtcNow();
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private bool IsToday => Event.LocalStartDate(Clock.LocalTimeZone) == Today;
+    private bool IsOngoing => Event.Start <= Now && Event.End > Now;
+
+    private double Progress =>
+        Event.End <= Event.Start ? 1 : Math.Clamp((Now - Event.Start) / (Event.End - Event.Start), 0, 1);
+}

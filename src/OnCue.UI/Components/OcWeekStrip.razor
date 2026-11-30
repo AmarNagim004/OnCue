@@ -1,0 +1,123 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@* Swipeable week strip with snapping. Swiping to another week keeps the same weekday selected. *@
+<div class="oc-weekstrip oc-chrome @Class" role="tablist" aria-label="@Label" @ref="_pager">
+    @for (var w = 0; w < WeekCount; w++)
+    {
+        var weekStart = _firstWeekStart.AddDays(w * 7);
+        <div class="oc-weekstrip-page">
+            @for (var d = 0; d < 7; d++)
+            {
+                var date = weekStart.AddDays(d);
+                var selected = date == SelectedDate;
+                <button type="button" role="tab" aria-selected="@(selected ? "true" : "false")"
+                        aria-label="@date.ToString("D", CultureInfo.CurrentCulture)"
+                        class="oc-weekstrip-day @(selected ? "is-selected" : null) @(date == Today ? "is-today" : null)"
+                        @onclick="() => Select(date)">
+                    <span class="oc-weekstrip-name">@CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(date.DayOfWeek)[..Math.Min(2, CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(date.DayOfWeek).Length)]</span>
+                    <span class="oc-weekstrip-num tabular">@date.Day</span>
+                    <span class="oc-weekstrip-dots" aria-hidden="true">
+                        @if (BusyDays.TryGetValue(date, out var colors))
+                        {
+                            @foreach (var c in colors)
+                            {
+                                <span style="background: var(--event-@c)"></span>
+                            }
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const int WeeksEachSide = 26;
+    private const int WeekCount = WeeksEachSide * 2 + 1;
+    private ElementReference _pager;
+    private DotNetObjectReference<OcWeekStrip>? _self;
+    private DateOnly _firstWeekStart;
+    private DateOnly _anchor;
+    private int _page = WeeksEachSide;
+    private bool _initialized;
+    private bool _rebuild;
+    private int _sentPage = -1;
+
+    [Parameter] public DateOnly SelectedDate { get; set; }
+    [Parameter] public EventCallback<DateOnly> SelectedDateChanged { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> BusyDays { get; set; } = new Dictionary<DateOnly, IReadOnlyList<string>>();
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    public static DateOnly WeekStart(DateOnly date)
+    {
+        var first = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+        var diff = ((int)date.DayOfWeek - (int)first + 7) % 7;
+        return date.AddDays(-diff);
+    }
+
+    protected override void OnParametersSet()
+    {
+        var week = WeekStart(SelectedDate);
+        if (_firstWeekStart == default || week < _firstWeekStart || week > _firstWeekStart.AddDays((WeekCount - 1) * 7))
+        {
+            // (Re)centre the strip around the selected week.
+            _anchor = week;
+            _firstWeekStart = week.AddDays(-WeeksEachSide * 7);
+            _rebuild = _initialized;
+        }
+
+        _page = (week.DayNumber - _firstWeekStart.DayNumber) / 7;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || _rebuild)
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            if (_rebuild)
+            {
+                await Ui.InvokeVoidAsync("disposePager", _pager);
+            }
+
+            await Ui.InvokeVoidAsync("initPager", _pager, _self, _page);
+            _initialized = true;
+            _rebuild = false;
+        }
+        else if (_page != _sentPage)
+        {
+            await Ui.InvokeVoidAsync("pagerGoTo", _pager, _page, true);
+        }
+
+        _sentPage = _page;
+    }
+
+    private async Task Select(DateOnly date)
+    {
+        if (date == SelectedDate)
+        {
+            return;
+        }
+
+        Haptics.Play(HapticKind.Selection);
+        await SelectedDateChanged.InvokeAsync(date);
+    }
+
+    [JSInvokable]
+    public async Task OnPageChanged(int page)
+    {
+        Haptics.Play(HapticKind.Selection);
+        var offset = SelectedDate.DayNumber - WeekStart(SelectedDate).DayNumber;
+        var date = _firstWeekStart.AddDays(page * 7 + offset);
+        _page = page;
+        await SelectedDateChanged.InvokeAsync(date);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Ui.TryInvokeVoidAsync("disposePager", _pager);
+        _self?.Dispose();
+    }
+}

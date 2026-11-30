@@ -1,0 +1,19 @@
+@page "/calendars/add"
+
+<PageTitle>@L["Calendars_Add"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Calendars_Add"]" BackHref="settings/calendars" Subtitle="@L["Add_Subtitle"]" />
+
+<div class="add-choices oc-stagger">
+    <div style="--i: 0">
+        <OcChoice Icon="building" Title="@L["Hr_Title"]" Description="@L["Hr_Choice"]" Featured Href="calendars/add/hr">
+            <Badge><OcBadge Tone="Tone.Primary">@L["Hr_Preset"]</OcBadge></Badge>
+        </OcChoice>
+    </div>
+    <div style="--i: 1">
+        <OcChoice Icon="link" Tone="Tone.Accent" Title="@L["Add_LinkTitle"]" Description="@L["Add_LinkDesc"]" Href="calendars/add/link" />
+    </div>
+    <div style="--i: 2">
+        <OcChoice Icon="import" Tone="Tone.Success" Title="@L["Add_FileTitle"]" Description="@L["Add_FileDesc"]" Href="calendars/add/file" />
+    </div>
+</div>

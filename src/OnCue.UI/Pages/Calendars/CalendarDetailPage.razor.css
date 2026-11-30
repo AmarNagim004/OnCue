@@ -1,0 +1,53 @@
+.cal-detail-status {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.cal-detail-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.cal-detail-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-subhead);
+}
+
+.cal-detail-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}
+
+.cal-detail-error {
+  display: flex;
+  gap: var(--space-3);
+  color: var(--color-danger-text);
+}
+
+.cal-detail-error > span {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-subhead);
+}
+
+.cal-detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.cal-detail-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

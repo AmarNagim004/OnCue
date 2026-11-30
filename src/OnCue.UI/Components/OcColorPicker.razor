@@ -1,0 +1,29 @@
+@inject IHaptics Haptics
+@* Calendar / event colour swatches (the event palette in brand.css). *@
+<div class="oc-colors @Class" role="radiogroup" aria-label="@Label">
+    @foreach (var key in EventColors.All)
+    {
+        var k = key;
+        <button type="button" role="radio" aria-checked="@(Value == k ? "true" : "false")" aria-label="@k"
+                class="oc-color @(Value == k ? "is-selected" : null)" style="--swatch: var(--event-@k)" @onclick="() => Pick(k)">
+            @if (Value == k)
+            {
+                <OcIcon Name="check" Size="18" StrokeWidth="3" />
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = EventColors.Default;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task Pick(string key)
+    {
+        Haptics.Play(HapticKind.Selection);
+        Value = key;
+        await ValueChanged.InvokeAsync(key);
+    }
+}

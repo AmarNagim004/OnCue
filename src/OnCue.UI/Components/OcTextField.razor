@@ -1,0 +1,66 @@
+@* Labelled text input with hint and error states. Font size ≥16px so iOS never zooms on focus. *@
+<div class="oc-field @(Error is not null ? "has-error" : null) @(Disabled ? "is-disabled" : null) @Class">
+    @if (Label is not null)
+    {
+        <label class="oc-field-label" for="@_id">@Label</label>
+    }
+    <div class="oc-field-control">
+        @if (Icon is not null)
+        {
+            <OcIcon Name="@Icon" Size="18" Class="oc-field-icon" />
+        }
+        @if (Multiline)
+        {
+            <textarea id="@_id" class="oc-field-input" rows="@Rows" placeholder="@Placeholder" disabled="@Disabled"
+                      aria-invalid="@(Error is not null ? "true" : null)" aria-describedby="@DescribedBy"
+                      value="@Value" @oninput="OnInput" @onblur="OnBlur" @attributes="AdditionalAttributes"></textarea>
+        }
+        else
+        {
+            <input id="@_id" class="oc-field-input" type="@Type" placeholder="@Placeholder" disabled="@Disabled"
+                   inputmode="@InputMode" autocomplete="@AutoComplete" enterkeyhint="@EnterKeyHint"
+                   aria-invalid="@(Error is not null ? "true" : null)" aria-describedby="@DescribedBy"
+                   value="@Value" @oninput="OnInput" @onblur="OnBlur" @attributes="AdditionalAttributes" />
+        }
+    </div>
+    @if (Error is not null)
+    {
+        <p id="@(_id)-msg" class="oc-field-msg oc-field-msg--error" role="alert">
+            <OcIcon Name="warning" Size="14" /> @Error
+        </p>
+    }
+    else if (Hint is not null)
+    {
+        <p id="@(_id)-msg" class="oc-field-msg">@Hint</p>
+    }
+</div>
+
+@code {
+    private readonly string _id = $"f{Guid.NewGuid():N}"[..9];
+
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnBlur { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? AutoComplete { get; set; } = "off";
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public bool Multiline { get; set; }
+    [Parameter] public int Rows { get; set; } = 3;
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string? DescribedBy => Error is not null || Hint is not null ? $"{_id}-msg" : null;
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        Value = e.Value?.ToString();
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

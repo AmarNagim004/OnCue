@@ -1,0 +1,110 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.editor-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.editor-dates,
+.editor-where {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.editor-dates.is-range {
+  grid-template-columns: 1fr 1fr;
+}
+
+.editor-where {
+  grid-template-columns: 1fr 6.5rem;
+}
+
+.editor-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.editor-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-time.is-open {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.editor-time-label {
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}
+
+.editor-time-value {
+  font-family: var(--font-display);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-bold);
+}
+
+.editor-duration,
+.editor-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}
+
+.editor-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.editor-every {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editor-interval {
+  width: 4.5rem;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  border: 0;
+  text-align: center;
+}
+
+.editor-unit {
+  flex: 1;
+}
+
+.editor-days,
+.editor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.editor ::deep .editor-delete {
+  align-self: flex-start;
+  color: var(--color-danger-text);
+}

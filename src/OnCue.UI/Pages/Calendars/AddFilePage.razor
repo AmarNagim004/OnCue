@@ -1,0 +1,228 @@
+@page "/calendars/add/file"
+@using OnCue.Core.Calendars.Import
+@inject CalendarImportService Imports
+@inject IncomingImports Incoming
+@inject IHaptics Haptics
+@inject ToastService Toasts
+@inject NavigationManager Nav
+
+<PageTitle>@L["Add_FileTitle"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Add_FileTitle"]" BackHref="calendars/add" Subtitle="@L["Add_FileIntro"]" />
+
+@if (_table is null)
+{
+    <OcCard>
+        <label class="file-drop @(_busy ? "is-busy" : null)">
+            <InputFile OnChange="OnFileChosen" accept=".ics,.ical,.ifb,.icalendar,.vcs,.csv,text/calendar,text/csv,text/x-vcalendar" class="file-input" />
+            <span class="file-drop-icon">
+                @if (_busy)
+                {
+                    <OcSpinner Size="28" />
+                }
+                else
+                {
+                    <OcIcon Name="import" Size="28" />
+                }
+            </span>
+            <span class="file-drop-title">@L["File_Choose"]</span>
+            <span class="file-drop-hint">@L["File_Formats"]</span>
+        </label>
+        @if (_error is not null)
+        {
+            <p class="file-error" role="alert"><OcIcon Name="warning" Size="14" /> @_error</p>
+        }
+    </OcCard>
+}
+else
+{
+    <OcCard>
+        <p class="file-map-intro">@L["Csv_MapIntro", _fileName ?? ""]</p>
+        <div class="file-map">
+            @foreach (var field in Fields)
+            {
+                var f = field;
+                <label class="file-map-row">
+                    <span class="file-map-label">@L[f.LabelKey]@(f.Required ? " *" : "")</span>
+                    <select class="oc-select" value="@_mapping[f.Key]" @onchange="e => SetMapping(f.Key, e)">
+                        <option value="-1">@L["Csv_None"]</option>
+                        @for (var i = 0; i < _table.Headers.Count; i++)
+                        {
+                            <option value="@i">@(string.IsNullOrWhiteSpace(_table.Headers[i]) ? L["Csv_Column", i + 1] : _table.Headers[i])</option>
+                        }
+                    </select>
+                </label>
+            }
+            <label class="file-map-row">
+                <span class="file-map-label">@L["Csv_DateOrder"]</span>
+                <select class="oc-select" @bind="_order">
+                    <option value="@DateOrder.Auto">@L["Csv_OrderAuto"]</option>
+                    <option value="@DateOrder.DayFirst">@L["Csv_OrderDayFirst"]</option>
+                    <option value="@DateOrder.MonthFirst">@L["Csv_OrderMonthFirst"]</option>
+                </select>
+            </label>
+        </div>
+
+        @if (_table.Rows.Count > 0)
+        {
+            <p class="oc-eyebrow file-preview-title">@L["Csv_Preview"]</p>
+            <div class="file-preview">
+                @foreach (var row in _table.Rows.Take(3))
+                {
+                    <div class="file-preview-row">
+                        <strong>@Cell(row, "title")</strong>
+                        <span class="tabular">@Cell(row, "startDate") @Cell(row, "startTime")</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="file-error" role="alert"><OcIcon Name="warning" Size="14" /> @_error</p>
+        }
+
+        <div class="file-actions">
+            <OcButton Variant="ButtonVariant.Ghost" OnClick="Reset">@L["Common_Cancel"]</OcButton>
+            <OcButton Icon="check" Loading="_busy" Disabled="!CanImport" OnClick="ImportMapped">@L["Csv_Import"]</OcButton>
+        </div>
+    </OcCard>
+}
+
+@code {
+    private sealed record Field(string Key, string LabelKey, bool Required = false);
+
+    private static readonly Field[] Fields =
+    [
+        new("title", "Csv_Title", true),
+        new("startDate", "Csv_StartDate", true),
+        new("startTime", "Csv_StartTime"),
+        new("endDate", "Csv_EndDate"),
+        new("endTime", "Csv_EndTime"),
+        new("allDay", "Csv_AllDay"),
+        new("location", "Csv_Location"),
+        new("description", "Csv_Description"),
+    ];
+
+    private readonly Dictionary<string, int> _mapping = Fields.ToDictionary(f => f.Key, _ => -1);
+    private CsvTable? _table;
+    private string? _text;
+    private string? _fileName;
+    private string? _error;
+    private bool _busy;
+    private DateOrder _order = DateOrder.Auto;
+
+    [SupplyParameterFromQuery(Name = "incoming")] public bool FromIncoming { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (FromIncoming && Incoming.TryDequeue(out var item) && item is IncomingImport.File file)
+        {
+            await ImportAsync(file.FileName, file.Text);
+        }
+    }
+
+    private async Task OnFileChosen(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        var file = e.File;
+        if (file.Size > CalendarImportService.MaxFileBytes)
+        {
+            _error = L["File_TooLarge"];
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(CalendarImportService.MaxFileBytes);
+            using var reader = new StreamReader(stream);
+            await ImportAsync(file.Name, await reader.ReadToEndAsync());
+        }
+        catch (IOException)
+        {
+            _error = L["File_ReadError"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ImportAsync(string fileName, string text)
+    {
+        _fileName = fileName;
+        _text = text;
+        var outcome = await Imports.ImportFileAsync(fileName, text);
+        await Handle(outcome);
+    }
+
+    private async Task ImportMapped()
+    {
+        if (_text is null || _fileName is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var mapping = new CsvColumnMapping
+            {
+                Title = _mapping["title"],
+                StartDate = _mapping["startDate"],
+                StartTime = _mapping["startTime"],
+                EndDate = _mapping["endDate"],
+                EndTime = _mapping["endTime"],
+                AllDay = _mapping["allDay"],
+                Location = _mapping["location"],
+                Description = _mapping["description"],
+                DateOrder = _order,
+            };
+            await Handle(await Imports.ImportFileAsync(_fileName, _text, mapping));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task Handle(FileImportOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case FileImportOutcome.Imported imported:
+                Haptics.Play(HapticKind.Success);
+                Toasts.Show(L["Add_Added", imported.EventCount], ToastKind.Success);
+                Nav.NavigateTo($"settings/calendars/{imported.Source.Id}");
+                break;
+            case FileImportOutcome.NeedsMapping needs:
+                _table = needs.Table;
+                break;
+            case FileImportOutcome.Failed failed:
+                Haptics.Play(HapticKind.Error);
+                _error = L[$"FileError_{failed.Error}"];
+                break;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private string Cell(IReadOnlyList<string> row, string key)
+    {
+        var index = _mapping[key];
+        return index >= 0 && index < row.Count ? row[index] : "";
+    }
+
+    private bool CanImport => _mapping["title"] >= 0 && _mapping["startDate"] >= 0;
+
+    private void SetMapping(string key, ChangeEventArgs e) =>
+        _mapping[key] = int.TryParse(e.Value?.ToString(), out var index) ? index : -1;
+
+    private void Reset()
+    {
+        _table = null;
+        _text = null;
+        _error = null;
+    }
+}

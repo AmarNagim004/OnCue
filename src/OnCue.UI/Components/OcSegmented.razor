@@ -1,0 +1,67 @@
+@typeparam TValue
+@* Segmented control with a sliding thumb. Keyboard: arrow keys move the selection (radio-group semantics). *@
+<div class="oc-segmented @(Block ? "oc-segmented--block" : null) @Class" role="radiogroup" aria-label="@Label"
+     style="--count: @Options.Count; --index: @SelectedIndex">
+    <span class="oc-segmented-thumb" aria-hidden="true"></span>
+    @for (var i = 0; i < Options.Count; i++)
+    {
+        var option = Options[i];
+        var index = i;
+        var selected = index == SelectedIndex;
+        <button type="button" role="radio" class="oc-segmented-item @(selected ? "is-selected" : null)"
+                aria-checked="@(selected ? "true" : "false")" tabindex="@(selected ? 0 : -1)"
+                @onclick="() => Select(index)" @onkeydown="e => OnKey(e, index)">
+            @if (option.Icon is not null)
+            {
+                <OcIcon Name="@option.Icon" Size="16" />
+            }
+            <span>@option.Label</span>
+        </button>
+    }
+</div>
+
+@code {
+    [Inject] private IHaptics Haptics { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<SegmentOption<TValue>> Options { get; set; } = [];
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Block { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private int SelectedIndex
+    {
+        get
+        {
+            for (var i = 0; i < Options.Count; i++)
+            {
+                if (EqualityComparer<TValue>.Default.Equals(Options[i].Value, Value))
+                {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+    }
+
+    private async Task Select(int index)
+    {
+        if (index == SelectedIndex && Value is not null)
+        {
+            return;
+        }
+
+        Haptics.Play(HapticKind.Selection);
+        Value = Options[index].Value;
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private Task OnKey(KeyboardEventArgs e, int index) => e.Key switch
+    {
+        "ArrowRight" or "ArrowDown" => Select((index + 1) % Options.Count),
+        "ArrowLeft" or "ArrowUp" => Select((index - 1 + Options.Count) % Options.Count),
+        _ => Task.CompletedTask,
+    };
+}

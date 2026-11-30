@@ -1,0 +1,76 @@
+using OnCue.Core.Calendars.Sync;
+using OnCue.Core.Storage;
+
+namespace OnCue.UI.Services;
+
+/// <summary>
+/// When to refresh subscriptions while the app is open: on start, on resume, and every 15 minutes
+/// (each source still only syncs when its own interval is due). Background refresh is platform code.
+/// </summary>
+public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual, TimeProvider clock) : IDisposable
+{
+    private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
+    private ITimer? _timer;
+    private int _started;
+
+    /// <summary>Loads data and kicks off a due-sync. Safe to call more than once.</summary>
+    public async Task StartAsync()
+    {
+        await store.EnsureLoadedAsync();
+        if (Interlocked.Exchange(ref _started, 1) == 1)
+        {
+            return;
+        }
+
+        _ = RegenerateManualAsync();
+        _ = RunDueAsync();
+        _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
+    }
+
+    /// <summary>App came back to the foreground.</summary>
+    public void OnResumed() => _ = RunDueAsync();
+
+    public Task<IReadOnlyList<SyncReport>> RefreshAllAsync() => sync.SyncDueAsync(force: true);
+
+    private async Task RunDueAsync()
+    {
+        try
+        {
+            await sync.SyncDueAsync();
+        }
+        catch (Exception)
+        {
+            // Sync failures are recorded per source; never crash the app from a timer.
+        }
+    }
+
+    private async Task RegenerateManualAsync()
+    {
+        try
+        {
+            if (OperatingSystem.IsBrowser())
+            {
+                await manual.RegenerateAsync();
+            }
+            else
+            {
+                // Off the UI thread: the first iCalendar pass loads the time-zone database (seconds on a phone).
+                await Task.Run(async () =>
+                {
+                    if (manual.Source is null)
+                    {
+                        OnCue.Core.Calendars.Manual.ManualEventService.WarmUp(clock);
+                    }
+
+                    await manual.RegenerateAsync();
+                });
+            }
+        }
+        catch (Exception)
+        {
+            // Keeps the previous occurrences; the next start tries again.
+        }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

@@ -1,0 +1,167 @@
+@page "/calendar"
+@implements IDisposable
+@inject TimeProvider Clock
+@inject CalendarStore Store
+@inject SyncCoordinator Coordinator
+@inject UiInterop Ui
+@inject NavigationManager Nav
+
+<PageTitle>@L["Nav_Calendar"] · @AppInfo.Name</PageTitle>
+
+<OcPullToRefresh OnRefresh="RefreshAsync" />
+
+<OcPageHeader Title="@MonthTitle">
+    <Actions>
+        <OcIconButton Icon="search" Label="@L["Search_Title"]" OnClick="@(() => Nav.NavigateTo("search"))" />
+        @if (_selected != Today)
+        {
+            <OcButton Variant="ButtonVariant.Tonal" Size="ButtonSize.Sm" OnClick="GoToToday">@L["Day_Today"]</OcButton>
+        }
+        <OcIconButton Icon="@(_monthView ? "calendar-day" : "calendar-month")" Label="@(_monthView ? L["Calendar_DayView"] : L["Calendar_MonthView"])"
+                      Variant="IconButtonVariant.Tonal" OnClick="ToggleView" />
+    </Actions>
+</OcPageHeader>
+
+@if (!Store.IsLoaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" Height="72px" />
+    <OcSkeleton Shape="SkeletonShape.Block" Height="420px" Class="cal-skeleton" />
+}
+else if (Store.Sources.Count == 0)
+{
+    <OcCard>
+        <OcEmptyState Icon="calendar" Title="@L["Calendar_EmptyTitle"]" Body="@L["Calendar_EmptyBody"]">
+            <Actions>
+                <OcButton Icon="plus" OnClick="@(() => Nav.NavigateTo("calendars/add"))">@L["Today_EmptyAction"]</OcButton>
+            </Actions>
+        </OcEmptyState>
+    </OcCard>
+}
+else if (_monthView)
+{
+    <div class="cal-month-nav">
+        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevMonth"]" OnClick="() => ShiftMonth(-1)" />
+        <span class="cal-month-name">@UiFormat.Capitalize(_month.ToString("MMMM yyyy", CultureInfo.CurrentCulture))</span>
+        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextMonth"]" OnClick="() => ShiftMonth(1)" />
+    </div>
+    <OcCard Padded="false">
+        <OcMonthGrid Month="_month" SelectedDate="_selected" Today="Today" BusyDays="_monthBusy" OnPick="OpenDay" />
+    </OcCard>
+}
+else
+{
+    <div class="cal-strip">
+        <OcWeekStrip SelectedDate="_selected" SelectedDateChanged="SelectDay" Today="Today" BusyDays="_stripBusy" Label="@L["Calendar_Week"]" />
+    </div>
+
+    <h2 class="cal-day-title">@UiFormat.DayTitle(_selected, Today, L)</h2>
+
+    @if (_allDay.Count > 0)
+    {
+        <div class="cal-allday">
+            @foreach (var e in _allDay)
+            {
+                <OcEventCard Event="e" Compact />
+            }
+        </div>
+    }
+
+    @if (_timed.Count == 0)
+    {
+        <p class="cal-free"><OcIcon Name="sparkles" Size="16" /> @L["Calendar_DayFree"]</p>
+    }
+
+    <OcDayTimeline Date="_selected" Events="_timed" />
+}
+
+@code {
+    private DateOnly _selected;
+    private DateOnly _month;
+    private bool _monthView;
+    private List<CalendarEvent> _timed = [];
+    private List<CalendarEvent> _allDay = [];
+    private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _stripBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
+    private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _monthBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
+
+    [SupplyParameterFromQuery(Name = "date")] public string? DateQuery { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private string MonthTitle => UiFormat.Capitalize((_monthView ? _month : _selected).ToString("MMMM", CultureInfo.CurrentCulture));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _selected = DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", out var d) ? d : Today;
+        _month = _selected;
+        Store.Changed += OnDataChanged;
+        await Coordinator.StartAsync();
+        Compute();
+    }
+
+    private void Compute()
+    {
+        if (!Store.IsLoaded)
+        {
+            return;
+        }
+
+        var zone = Clock.LocalTimeZone;
+        var events = Store.EventsBetween(CalendarStore.ToInstant(_selected, zone), CalendarStore.ToInstant(_selected.AddDays(1), zone), zone);
+        _allDay = events.Where(e => e.IsAllDay).ToList();
+        _timed = events.Where(e => !e.IsAllDay).ToList();
+
+        var week = OcWeekStrip.WeekStart(_selected);
+        _stripBusy = Store.BusyDays(week.AddDays(-35), week.AddDays(42), zone);
+        var gridStart = OcMonthGrid.GridStart(_month);
+        _monthBusy = Store.BusyDays(gridStart, gridStart.AddDays(41), zone);
+    }
+
+    private void SelectDay(DateOnly date)
+    {
+        _selected = date;
+        _month = date;
+        Compute();
+    }
+
+    private void GoToToday() => SelectDay(Today);
+
+    private void ShiftMonth(int delta)
+    {
+        _month = _month.AddMonths(delta);
+        Compute();
+    }
+
+    private async Task ToggleView()
+    {
+        var animated = await Ui.InvokeAsync<bool>("beginViewTransition");
+        _monthView = !_monthView;
+        _month = _selected;
+        Compute();
+        StateHasChanged();
+        if (animated)
+        {
+            await Task.Yield();
+            await Ui.InvokeVoidAsync("endViewTransition");
+        }
+    }
+
+    /// <summary>Tapping a day in the month view animates into that day's timeline.</summary>
+    private async Task OpenDay(DateOnly date)
+    {
+        var animated = await Ui.InvokeAsync<bool>("beginViewTransition");
+        _monthView = false;
+        SelectDay(date);
+        StateHasChanged();
+        if (animated)
+        {
+            await Task.Yield();
+            await Ui.InvokeVoidAsync("endViewTransition");
+        }
+    }
+
+    private async Task RefreshAsync() => await Coordinator.RefreshAllAsync();
+
+    private void OnDataChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose() => Store.Changed -= OnDataChanged;
+}

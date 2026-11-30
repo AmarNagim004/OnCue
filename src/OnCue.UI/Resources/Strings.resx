@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nav_Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Nav_Calendar" xml:space="preserve"><value>Calendar</value></data>
+  <data name="Nav_Alarms" xml:space="preserve"><value>Alarms</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Nav_Main" xml:space="preserve"><value>Main navigation</value></data>
+  <data name="Nav_NewEvent" xml:space="preserve"><value>New event</value></data>
+  <data name="Nav_SkipToContent" xml:space="preserve"><value>Skip to content</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Common_Loading" xml:space="preserve"><value>Loading</value></data>
+  <data name="Common_ComingSoon" xml:space="preserve"><value>Soon</value></data>
+  <data name="Common_ComingSoonToast" xml:space="preserve"><value>That arrives in a later update.</value></data>
+  <data name="Common_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Error_Unhandled" xml:space="preserve"><value>Something went wrong.</value></data>
+  <data name="Error_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Greeting_Morning" xml:space="preserve"><value>Good morning</value></data>
+  <data name="Greeting_Afternoon" xml:space="preserve"><value>Good afternoon</value></data>
+  <data name="Greeting_Evening" xml:space="preserve"><value>Good evening</value></data>
+  <data name="Greeting_Night" xml:space="preserve"><value>Good night</value></data>
+  <data name="Today_EmptyTitle" xml:space="preserve"><value>Your day starts here</value></data>
+  <data name="Today_EmptyBody" xml:space="preserve"><value>Add your school or work calendar and OnCue shows what&apos;s next, where to go and when to wake up.</value></data>
+  <data name="Today_EmptyAction" xml:space="preserve"><value>Add a calendar</value></data>
+  <data name="Calendar_EmptyTitle" xml:space="preserve"><value>Nothing on the calendar yet</value></data>
+  <data name="Calendar_EmptyBody" xml:space="preserve"><value>Once you add a calendar, your week shows up here.</value></data>
+  <data name="Alarms_EmptyTitle" xml:space="preserve"><value>No alarms yet</value></data>
+  <data name="Alarms_EmptyBody" xml:space="preserve"><value>Set an alarm that won&apos;t let you go back to sleep, or let OnCue wake you for your first class.</value></data>
+  <data name="Alarms_EmptyAction" xml:space="preserve"><value>New alarm</value></data>
+  <data name="Alarms_MobileOnlyTitle" xml:space="preserve"><value>Alarms ring on your phone</value></data>
+  <data name="Alarms_MobileOnlyBody" xml:space="preserve"><value>You can set up alarms here, but they only ring in the OnCue mobile app.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_Calendars" xml:space="preserve"><value>Calendars</value></data>
+  <data name="Settings_CalendarsHint" xml:space="preserve"><value>Subscriptions and imported files</value></data>
+  <data name="Settings_Reminders" xml:space="preserve"><value>Reminder defaults</value></data>
+  <data name="Settings_WakeUp" xml:space="preserve"><value>Wake-up rules</value></data>
+  <data name="Settings_Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>About</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Settings_Licenses" xml:space="preserve"><value>Open-source licences</value></data>
+  <data name="Settings_Developer" xml:space="preserve"><value>Developer</value></data>
+  <data name="Settings_Gallery" xml:space="preserve"><value>Component gallery</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>System</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="QuickAdd_Title" xml:space="preserve"><value>New event</value></data>
+  <data name="QuickAdd_TitleLabel" xml:space="preserve"><value>Title</value></data>
+  <data name="QuickAdd_TitlePlaceholder" xml:space="preserve"><value>Study session</value></data>
+  <data name="QuickAdd_Starts" xml:space="preserve"><value>Starts</value></data>
+  <data name="NotFound_Title" xml:space="preserve"><value>Page not found</value></data>
+  <data name="NotFound_Body" xml:space="preserve"><value>This page doesn&apos;t exist, or it moved.</value></data>
+  <data name="NotFound_Action" xml:space="preserve"><value>Go to Today</value></data>
+  <data name="Duration_Now" xml:space="preserve"><value>now</value></data>
+  <data name="Duration_In" xml:space="preserve"><value>in {0}</value></data>
+  <data name="Duration_Days" xml:space="preserve"><value>{0} d</value></data>
+  <data name="Duration_Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Duration_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Duration_Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Room_Floor" xml:space="preserve"><value>Floor {0}</value></data>
+  <data name="Room_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Room_GroundFloor" xml:space="preserve"><value>Ground floor</value></data>
+  <data name="Wheel_Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Wheel_Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Wheel_Period" xml:space="preserve"><value>AM or PM</value></data>
+  <data name="Sheet_Handle" xml:space="preserve"><value>Drag to resize</value></data>
+  <data name="Add_Added" xml:space="preserve"><value>Calendar added · {0} events</value></data>
+  <data name="Add_AddedWithError" xml:space="preserve"><value>Calendar added, but the first sync failed:</value></data>
+  <data name="Add_FileDesc" xml:space="preserve"><value>.ics, .vcs or .csv from Google, Outlook or any other app</value></data>
+  <data name="Add_FileIntro" xml:space="preserve"><value>Import a one-off calendar file. It won't update by itself.</value></data>
+  <data name="Add_FileTitle" xml:space="preserve"><value>Import a file</value></data>
+  <data name="Add_HelpGoogle" xml:space="preserve"><value>Google Calendar: Settings → your calendar → &quot;Secret address in iCal format&quot;.</value></data>
+  <data name="Add_HelpIcloud" xml:space="preserve"><value>iCloud: Calendar app → share calendar → Public Calendar → copy the link.</value></data>
+  <data name="Add_HelpOutlook" xml:space="preserve"><value>Outlook: Settings → Calendar → Shared calendars → Publish a calendar → ICS link.</value></data>
+  <data name="Add_LinkDesc" xml:space="preserve"><value>Google, Outlook, iCloud, school or work feeds (https or webcal)</value></data>
+  <data name="Add_LinkHint" xml:space="preserve"><value>webcal:// links work too.</value></data>
+  <data name="Add_LinkIntro" xml:space="preserve"><value>Paste a calendar subscription link. OnCue refreshes it every few hours.</value></data>
+  <data name="Add_LinkLabel" xml:space="preserve"><value>Calendar link</value></data>
+  <data name="Add_LinkPrivacy" xml:space="preserve"><value>Subscription links often contain a private key. OnCue stores it securely on this device and only ever shows the website's name.</value></data>
+  <data name="Add_LinkTitle" xml:space="preserve"><value>Subscribe with a link</value></data>
+  <data name="Add_NamePlaceholder" xml:space="preserve"><value>e.g. Football club</value></data>
+  <data name="Add_Subtitle" xml:space="preserve"><value>Bring in your timetable or any other calendar.</value></data>
+  <data name="Add_WhereToFind" xml:space="preserve"><value>Where do I find my link?</value></data>
+  <data name="Ago_Hours" xml:space="preserve"><value>{0} h ago</value></data>
+  <data name="Ago_JustNow" xml:space="preserve"><value>just now</value></data>
+  <data name="Ago_Minutes" xml:space="preserve"><value>{0} min ago</value></data>
+  <data name="Ago_Yesterday" xml:space="preserve"><value>yesterday</value></data>
+  <data name="Calendar_DayFree" xml:space="preserve"><value>Nothing planned. Enjoy the free day.</value></data>
+  <data name="Calendar_DayView" xml:space="preserve"><value>Show day</value></data>
+  <data name="Calendar_MonthView" xml:space="preserve"><value>Show month</value></data>
+  <data name="Calendar_NextMonth" xml:space="preserve"><value>Next month</value></data>
+  <data name="Calendar_PrevMonth" xml:space="preserve"><value>Previous month</value></data>
+  <data name="Calendar_Week" xml:space="preserve"><value>Week</value></data>
+  <data name="Calendars_Add" xml:space="preserve"><value>Add calendar</value></data>
+  <data name="Calendars_Color" xml:space="preserve"><value>Colour</value></data>
+  <data name="Calendars_Delete" xml:space="preserve"><value>Remove calendar</value></data>
+  <data name="Calendars_DeleteBody" xml:space="preserve"><value>&quot;{0}&quot; and its events will be removed from this device. Your notes on its events are removed too.</value></data>
+  <data name="Calendars_DeleteTitle" xml:space="preserve"><value>Remove this calendar?</value></data>
+  <data name="Calendars_Deleted" xml:space="preserve"><value>Removed &quot;{0}&quot;</value></data>
+  <data name="Calendars_EmptyBody" xml:space="preserve"><value>Add your school timetable, a subscription link or a calendar file.</value></data>
+  <data name="Calendars_EmptyTitle" xml:space="preserve"><value>No calendars yet</value></data>
+  <data name="Calendars_ErrorHint" xml:space="preserve"><value>OnCue keeps showing the events from the last successful sync. If your link changed, paste the new one below.</value></data>
+  <data name="Calendars_Footer" xml:space="preserve"><value>Subscriptions refresh in the background and every time you open the app. Pull down to refresh now.</value></data>
+  <data name="Calendars_General" xml:space="preserve"><value>General</value></data>
+  <data name="Calendars_Link" xml:space="preserve"><value>Subscription link</value></data>
+  <data name="Calendars_LinkHint" xml:space="preserve"><value>For your privacy the link is never shown in full. Paste a new one if it changed (for example after you reset your HR token).</value></data>
+  <data name="Calendars_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Calendars_NewLink" xml:space="preserve"><value>New link</value></data>
+  <data name="Calendars_NotFound" xml:space="preserve"><value>This calendar no longer exists.</value></data>
+  <data name="Calendars_Off" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Calendars_Refresh" xml:space="preserve"><value>Refresh every</value></data>
+  <data name="Calendars_RefreshHint" xml:space="preserve"><value>Also refreshes when you open the app and when you pull down on Today.</value></data>
+  <data name="Calendars_ReplaceLink" xml:space="preserve"><value>Replace link</value></data>
+  <data name="Calendars_Show" xml:space="preserve"><value>Show events</value></data>
+  <data name="Calendars_ShowHint" xml:space="preserve"><value>Turn off to hide this calendar everywhere.</value></data>
+  <data name="Calendars_Skipped" xml:space="preserve"><value>{0} unreadable events were skipped</value></data>
+  <data name="Csv_AllDay" xml:space="preserve"><value>All day</value></data>
+  <data name="Csv_Column" xml:space="preserve"><value>Column {0}</value></data>
+  <data name="Csv_DateOrder" xml:space="preserve"><value>Date format</value></data>
+  <data name="Csv_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Csv_EndDate" xml:space="preserve"><value>End date</value></data>
+  <data name="Csv_EndTime" xml:space="preserve"><value>End time</value></data>
+  <data name="Csv_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Csv_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Csv_MapIntro" xml:space="preserve"><value>We don't recognise the columns in &quot;{0}&quot;. Tell OnCue which column is which.</value></data>
+  <data name="Csv_None" xml:space="preserve"><value>Not in this file</value></data>
+  <data name="Csv_OrderAuto" xml:space="preserve"><value>Detect automatically</value></data>
+  <data name="Csv_OrderDayFirst" xml:space="preserve"><value>Day first (31-12-2026)</value></data>
+  <data name="Csv_OrderMonthFirst" xml:space="preserve"><value>Month first (12/31/2026)</value></data>
+  <data name="Csv_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Csv_StartDate" xml:space="preserve"><value>Start date</value></data>
+  <data name="Csv_StartTime" xml:space="preserve"><value>Start time</value></data>
+  <data name="Csv_Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Day_Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Day_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="Day_Yesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="Event_AllDay" xml:space="preserve"><value>All day</value></data>
+  <data name="Event_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Event_CancelledBanner" xml:space="preserve"><value>This event has been cancelled.</value></data>
+  <data name="Event_NoTitle" xml:space="preserve"><value>(No title)</value></data>
+  <data name="Event_Now" xml:space="preserve"><value>Now</value></data>
+  <data name="FileError_Empty" xml:space="preserve"><value>That file is empty.</value></data>
+  <data name="FileError_NoEvents" xml:space="preserve"><value>No upcoming events were found in that file.</value></data>
+  <data name="FileError_TooLarge" xml:space="preserve"><value>That file is too large (max 5 MB).</value></data>
+  <data name="FileError_UnknownFormat" xml:space="preserve"><value>That doesn't look like a calendar file. Use .ics, .vcs or .csv.</value></data>
+  <data name="File_Choose" xml:space="preserve"><value>Choose a file</value></data>
+  <data name="File_Formats" xml:space="preserve"><value>.ics, .ical, .vcs or .csv · up to 5 MB</value></data>
+  <data name="File_ReadError" xml:space="preserve"><value>The file couldn't be read.</value></data>
+  <data name="File_TooLarge" xml:space="preserve"><value>That file is too large (max 5 MB).</value></data>
+  <data name="Hr_Add" xml:space="preserve"><value>Add my timetable</value></data>
+  <data name="Hr_Choice" xml:space="preserve"><value>Your personal timetable, with rooms and floors</value></data>
+  <data name="Hr_ClipboardEmpty" xml:space="preserve"><value>There's no link on your clipboard yet. Copy it first.</value></data>
+  <data name="Hr_DefaultName" xml:space="preserve"><value>HR timetable</value></data>
+  <data name="Hr_Intro" xml:space="preserve"><value>Your personal timetable, synced automatically, with rooms and floors.</value></data>
+  <data name="Hr_LinkLabel" xml:space="preserve"><value>Your personal timetable link</value></data>
+  <data name="Hr_LinkOk" xml:space="preserve"><value>That's a valid HR timetable link.</value></data>
+  <data name="Hr_OpenManual" xml:space="preserve"><value>Open the HR manual</value></data>
+  <data name="Hr_Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Hr_Preset" xml:space="preserve"><value>Preset</value></data>
+  <data name="Hr_Privacy" xml:space="preserve"><value>Your link contains a personal key. OnCue stores it securely on this device and never shows it in full.</value></data>
+  <data name="Hr_Step1" xml:space="preserve"><value>Open HR's &quot;add schedule to your calendar&quot; page and sign in.</value></data>
+  <data name="Hr_Step2" xml:space="preserve"><value>Copy your personal calendar link.</value></data>
+  <data name="Hr_Step2Desc" xml:space="preserve"><value>It starts with https://mobile-web.hr.nl/icalendar/…</value></data>
+  <data name="Hr_Step3" xml:space="preserve"><value>Paste it below.</value></data>
+  <data name="Hr_Title" xml:space="preserve"><value>Hogeschool Rotterdam</value></data>
+  <data name="Interval_12h" xml:space="preserve"><value>12 h</value></data>
+  <data name="Interval_1h" xml:space="preserve"><value>1 h</value></data>
+  <data name="Interval_24h" xml:space="preserve"><value>Daily</value></data>
+  <data name="Interval_6h" xml:space="preserve"><value>6 h</value></data>
+  <data name="NextUp_EndsIn" xml:space="preserve"><value>Ends in</value></data>
+  <data name="NextUp_Next" xml:space="preserve"><value>Next up</value></data>
+  <data name="NextUp_Now" xml:space="preserve"><value>Now</value></data>
+  <data name="Room_Building" xml:space="preserve"><value>Building {0}</value></data>
+  <data name="Room_Or" xml:space="preserve"><value>or</value></data>
+  <data name="Source_Events" xml:space="preserve"><value>{0} events</value></data>
+  <data name="Source_FileStatus" xml:space="preserve"><value>{0} events · imported from {1}</value></data>
+  <data name="SyncError_Blocked" xml:space="preserve"><value>That address isn't allowed.</value></data>
+  <data name="SyncError_MissingSecret" xml:space="preserve"><value>The link is missing. Paste it again.</value></data>
+  <data name="SyncError_NotACalendar" xml:space="preserve"><value>That link doesn't return a calendar.</value></data>
+  <data name="SyncError_NotFound" xml:space="preserve"><value>The calendar wasn't found. The link may have changed.</value></data>
+  <data name="SyncError_Offline" xml:space="preserve"><value>No connection</value></data>
+  <data name="SyncError_ServerError" xml:space="preserve"><value>The calendar server had a problem</value></data>
+  <data name="SyncError_Timeout" xml:space="preserve"><value>The calendar server took too long</value></data>
+  <data name="SyncError_TooLarge" xml:space="preserve"><value>The calendar is too large</value></data>
+  <data name="SyncError_Unauthorized" xml:space="preserve"><value>Access denied. Your link may have expired.</value></data>
+  <data name="SyncError_Unknown" xml:space="preserve"><value>Couldn't sync</value></data>
+  <data name="Sync_Done" xml:space="preserve"><value>Up to date</value></data>
+  <data name="Sync_InProgress" xml:space="preserve"><value>Syncing…</value></data>
+  <data name="Sync_LastOk" xml:space="preserve"><value>last synced {0}</value></data>
+  <data name="Sync_Never" xml:space="preserve"><value>never</value></data>
+  <data name="Sync_Now" xml:space="preserve"><value>Sync now</value></data>
+  <data name="Sync_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Sync_Synced" xml:space="preserve"><value>Synced {0}</value></data>
+  <data name="Today_NoEvents" xml:space="preserve"><value>Nothing on today</value></data>
+  <data name="Today_NoEventsBody" xml:space="preserve"><value>Enjoy the free day.</value></data>
+  <data name="Today_NothingNext" xml:space="preserve"><value>Nothing else coming up today.</value></data>
+  <data name="Today_Schedule" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Today_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="Today_TomorrowFree" xml:space="preserve"><value>Nothing planned tomorrow. Sleep in.</value></data>
+  <data name="Today_TomorrowStarts" xml:space="preserve"><value>Your day starts with</value></data>
+  <data name="Today_WakeUpSoon" xml:space="preserve"><value>Automatic wake-up alarms arrive in a later update.</value></data>
+  <data name="UrlProblem_Empty" xml:space="preserve"><value>Paste a link first.</value></data>
+  <data name="UrlProblem_HasCredentials" xml:space="preserve"><value>Links with a username and password aren't supported.</value></data>
+  <data name="UrlProblem_None" xml:space="preserve"><value>OK</value></data>
+  <data name="UrlProblem_NotAUrl" xml:space="preserve"><value>That isn't a valid link.</value></data>
+  <data name="UrlProblem_NotHrLink" xml:space="preserve"><value>That isn't an HR timetable link. It should start with https://mobile-web.hr.nl/icalendar/calendar.ics?token=</value></data>
+  <data name="UrlProblem_UnsupportedPort" xml:space="preserve"><value>Only standard web ports are supported.</value></data>
+  <data name="UrlProblem_UnsupportedScheme" xml:space="preserve"><value>Use an https:// or webcal:// link.</value></data>
+  <data name="Welcome_AddLead" xml:space="preserve"><value>Start with your school timetable. You can add more calendars later.</value></data>
+  <data name="Welcome_AddTitle" xml:space="preserve"><value>Add your calendar</value></data>
+  <data name="Welcome_DoneLead" xml:space="preserve"><value>Your calendar is in. Today shows what's next and where to go.</value></data>
+  <data name="Welcome_DoneLeadEmpty" xml:space="preserve"><value>You can add a calendar any time from Settings.</value></data>
+  <data name="Welcome_DoneTitle" xml:space="preserve"><value>You're all set</value></data>
+  <data name="Welcome_Feature1" xml:space="preserve"><value>Your timetable and other calendars in one place</value></data>
+  <data name="Welcome_Feature2" xml:space="preserve"><value>Room, floor and building for every class</value></data>
+  <data name="Welcome_Feature3" xml:space="preserve"><value>Alarms that get you up in time for your first class</value></data>
+  <data name="Welcome_Go" xml:space="preserve"><value>Go to Today</value></data>
+  <data name="Welcome_Lead" xml:space="preserve"><value>Know what's next, where to go, and wake up on time.</value></data>
+  <data name="Welcome_OtherWays" xml:space="preserve"><value>Other ways to add a calendar</value></data>
+  <data name="Welcome_Skip" xml:space="preserve"><value>Skip for now</value></data>
+  <data name="Welcome_Start" xml:space="preserve"><value>Get started</value></data>
+  <data name="Welcome_Title" xml:space="preserve"><value>Welcome to {0}</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Common_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Editor_AllDay" xml:space="preserve"><value>All day</value></data>
+  <data name="Editor_Created" xml:space="preserve"><value>Event added</value></data>
+  <data name="Editor_Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Editor_Days" xml:space="preserve"><value>days</value></data>
+  <data name="Editor_Duration" xml:space="preserve"><value>Lasts {0}</value></data>
+  <data name="Editor_EditTitle" xml:space="preserve"><value>Edit event</value></data>
+  <data name="Editor_EndBeforeStart" xml:space="preserve"><value>The last day can't be before the first.</value></data>
+  <data name="Editor_Ends" xml:space="preserve"><value>Ends</value></data>
+  <data name="Editor_EndsRepeat" xml:space="preserve"><value>Stop repeating</value></data>
+  <data name="Editor_Every" xml:space="preserve"><value>Every</value></data>
+  <data name="Editor_From" xml:space="preserve"><value>From</value></data>
+  <data name="Editor_Interval" xml:space="preserve"><value>Repeat interval</value></data>
+  <data name="Editor_LastDate" xml:space="preserve"><value>Last date</value></data>
+  <data name="Editor_Months" xml:space="preserve"><value>months</value></data>
+  <data name="Editor_NewTitle" xml:space="preserve"><value>New event</value></data>
+  <data name="Editor_NextDay" xml:space="preserve"><value>(next day)</value></data>
+  <data name="Editor_NotFound" xml:space="preserve"><value>This event no longer exists.</value></data>
+  <data name="Editor_NotesHint" xml:space="preserve"><value>Notes stay with this event. You can edit them later from the event.</value></data>
+  <data name="Editor_OnDays" xml:space="preserve"><value>On these days</value></data>
+  <data name="Editor_Place" xml:space="preserve"><value>Building or address</value></data>
+  <data name="Editor_PlacePlaceholder" xml:space="preserve"><value>Wijnhaven 107</value></data>
+  <data name="Editor_Repeat" xml:space="preserve"><value>Repeat</value></data>
+  <data name="Editor_Saved" xml:space="preserve"><value>Changes saved</value></data>
+  <data name="Editor_SeriesHint" xml:space="preserve"><value>Changes apply to every repeat.</value></data>
+  <data name="Editor_Times" xml:space="preserve"><value>Number of times</value></data>
+  <data name="Editor_TimesHint" xml:space="preserve"><value>Including the first one.</value></data>
+  <data name="Editor_TitleRequired" xml:space="preserve"><value>Give the event a title.</value></data>
+  <data name="Editor_Unit" xml:space="preserve"><value>Repeat unit</value></data>
+  <data name="Editor_Until" xml:space="preserve"><value>Until</value></data>
+  <data name="Editor_UntilBeforeStart" xml:space="preserve"><value>The last date can't be before the event starts.</value></data>
+  <data name="Editor_Weeks" xml:space="preserve"><value>weeks</value></data>
+  <data name="Event_Color" xml:space="preserve"><value>Colour</value></data>
+  <data name="Event_ColorReset" xml:space="preserve"><value>Use the calendar colour</value></data>
+  <data name="Event_Delete" xml:space="preserve"><value>Delete event</value></data>
+  <data name="Event_DeleteAll" xml:space="preserve"><value>Delete all repeats</value></data>
+  <data name="Event_DeleteConfirm" xml:space="preserve"><value>Delete this event?</value></data>
+  <data name="Event_DeleteConfirmTap" xml:space="preserve"><value>Tap again to delete every repeat</value></data>
+  <data name="Event_DeleteThis" xml:space="preserve"><value>Only this one</value></data>
+  <data name="Event_Deleted" xml:space="preserve"><value>Event deleted</value></data>
+  <data name="Event_DeletedOne" xml:space="preserve"><value>This occurrence was deleted</value></data>
+  <data name="Event_Edit" xml:space="preserve"><value>Edit event</value></data>
+  <data name="Event_Floor" xml:space="preserve"><value>Floor</value></data>
+  <data name="Event_FloorInvalid" xml:space="preserve"><value>Enter a floor number, like 0 or 4.</value></data>
+  <data name="Event_HiddenBanner" xml:space="preserve"><value>Hidden from Today and Calendar.</value></data>
+  <data name="Event_HiddenSeriesToast" xml:space="preserve"><value>Series hidden</value></data>
+  <data name="Event_HiddenToast" xml:space="preserve"><value>Event hidden</value></data>
+  <data name="Event_Hide" xml:space="preserve"><value>Hide event</value></data>
+  <data name="Event_HideSeries" xml:space="preserve"><value>Hide the whole series</value></data>
+  <data name="Event_HideThis" xml:space="preserve"><value>Hide this one</value></data>
+  <data name="Event_NoWake" xml:space="preserve"><value>Don't wake me for this</value></data>
+  <data name="Event_NoWakeHint" xml:space="preserve"><value>Wake-up alarms will plan around it.</value></data>
+  <data name="Event_Options" xml:space="preserve"><value>Options</value></data>
+  <data name="Event_ReadOnlyHint" xml:space="preserve"><value>This event comes from a calendar you subscribed to. Notes, reminders and the options above are yours; the rest updates from the calendar.</value></data>
+  <data name="Event_Repeats" xml:space="preserve"><value>Repeats</value></data>
+  <data name="Event_Room" xml:space="preserve"><value>Room</value></data>
+  <data name="Event_RoomAdd" xml:space="preserve"><value>Add room and floor</value></data>
+  <data name="Event_RoomCorrected" xml:space="preserve"><value>Room corrected by you · Edit</value></data>
+  <data name="Event_RoomFix" xml:space="preserve"><value>Wrong room or floor?</value></data>
+  <data name="Event_RoomReset" xml:space="preserve"><value>Use the calendar's room</value></data>
+  <data name="Event_RoomSaved" xml:space="preserve"><value>Room updated</value></data>
+  <data name="Event_Scope" xml:space="preserve"><value>Applies to</value></data>
+  <data name="Event_ScopeSeries" xml:space="preserve"><value>Whole series</value></data>
+  <data name="Event_ScopeThis" xml:space="preserve"><value>This event</value></data>
+  <data name="Event_Unhide" xml:space="preserve"><value>Show again</value></data>
+  <data name="MyEvents_Count" xml:space="preserve"><value>{0} events</value></data>
+  <data name="MyEvents_CountOne" xml:space="preserve"><value>1 event</value></data>
+  <data name="MyEvents_Export" xml:space="preserve"><value>Export to .ics</value></data>
+  <data name="MyEvents_ExportFailed" xml:space="preserve"><value>Couldn't export the file.</value></data>
+  <data name="MyEvents_ExportHint" xml:space="preserve"><value>The .ics file works with Google Calendar, Outlook and Apple Calendar.</value></data>
+  <data name="MyEvents_Header" xml:space="preserve"><value>Your events</value></data>
+  <data name="MyEvents_Name" xml:space="preserve"><value>My events</value></data>
+  <data name="MyEvents_NothingToExport" xml:space="preserve"><value>There are no events to export yet.</value></data>
+  <data name="Notes_Add" xml:space="preserve"><value>Add a note</value></data>
+  <data name="Notes_Bold" xml:space="preserve"><value>Bold</value></data>
+  <data name="Notes_Checklist" xml:space="preserve"><value>Checklist</value></data>
+  <data name="Notes_Edit" xml:space="preserve"><value>Edit note</value></data>
+  <data name="Notes_Formatting" xml:space="preserve"><value>Formatting</value></data>
+  <data name="Notes_Has" xml:space="preserve"><value>Has notes</value></data>
+  <data name="Notes_List" xml:space="preserve"><value>Bulleted list</value></data>
+  <data name="Notes_Placeholder" xml:space="preserve"><value>What to bring, what to prepare…</value></data>
+  <data name="Notes_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Notes_Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="Notes_Title" xml:space="preserve"><value>Notes</value></data>
+  <data name="QuickAdd_Length" xml:space="preserve"><value>Length</value></data>
+  <data name="QuickAdd_MoreOptions" xml:space="preserve"><value>More options</value></data>
+  <data name="QuickAdd_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="QuickAdd_Saved" xml:space="preserve"><value>Added for {0}</value></data>
+  <data name="Reminder_AtStart" xml:space="preserve"><value>At start</value></data>
+  <data name="Reminder_Before" xml:space="preserve"><value>{0} before</value></data>
+  <data name="Reminders_Soon" xml:space="preserve"><value>Reminder notifications start in the next update.</value></data>
+  <data name="Reminders_Title" xml:space="preserve"><value>Reminders</value></data>
+  <data name="RepeatEnd_After" xml:space="preserve"><value>After</value></data>
+  <data name="RepeatEnd_Never" xml:space="preserve"><value>Never</value></data>
+  <data name="RepeatEnd_OnDate" xml:space="preserve"><value>On date</value></data>
+  <data name="Repeat_Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Repeat_Daily" xml:space="preserve"><value>Daily</value></data>
+  <data name="Repeat_None" xml:space="preserve"><value>Never</value></data>
+  <data name="Repeat_Weekly" xml:space="preserve"><value>Weekly</value></data>
+  <data name="Search_Count" xml:space="preserve"><value>{0} found</value></data>
+  <data name="Search_EmptyBody" xml:space="preserve"><value>Titles, rooms, course codes, teachers and your notes.</value></data>
+  <data name="Search_EmptyTitle" xml:space="preserve"><value>Search your calendars</value></data>
+  <data name="Search_NoResults" xml:space="preserve"><value>No matches</value></data>
+  <data name="Search_NoResultsBody" xml:space="preserve"><value>Nothing matches "{0}". Try fewer words.</value></data>
+  <data name="Search_Past" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Search events, rooms, notes</value></data>
+  <data name="Search_Title" xml:space="preserve"><value>Search</value></data>
+</root>

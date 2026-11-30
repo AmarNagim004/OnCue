@@ -1,0 +1,16 @@
+@* Icon-only button. Always 44×44 touch target; Label is required for screen readers. *@
+<button type="button" class="oc-icon-btn oc-icon-btn--@Variant.ToString().ToLowerInvariant() @(Small ? "oc-icon-btn--sm" : null) @Class"
+        aria-label="@Label" title="@Label" disabled="@Disabled" @onclick="OnClick" @attributes="AdditionalAttributes">
+    <OcIcon Name="@Icon" Size="@(Small ? 18 : 22)" />
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public IconButtonVariant Variant { get; set; } = IconButtonVariant.Plain;
+    [Parameter] public bool Small { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

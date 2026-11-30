@@ -1,0 +1,131 @@
+@using OnCue.Core.Net
+@using OnCue.Core.Calendars.Import
+@inject CalendarImportService Imports
+@inject IClipboard Clipboard
+@inject IHaptics Haptics
+@inject ToastService Toasts
+@*
+    Hogeschool Rotterdam preset: explains where to get the personal timetable link (HR's manual is behind
+    the HR login; we only link to it), takes the link via paste, validates it and adds the calendar with the
+    HR room parser. The link is a secret: it's stored in the secure store and only shown as "host ••••".
+*@
+<div class="hr">
+    <ol class="hr-steps" role="list">
+        <li>
+            <span class="hr-step-num">1</span>
+            <span class="hr-step-text">
+                <span class="hr-step-title">@L["Hr_Step1"]</span>
+                <a class="hr-manual" href="@SubscriptionUrl.HrManualUrl" target="_blank" rel="noopener noreferrer">
+                    <OcIcon Name="external-link" Size="14" /> @L["Hr_OpenManual"]
+                </a>
+            </span>
+        </li>
+        <li>
+            <span class="hr-step-num">2</span>
+            <span class="hr-step-text">
+                <span class="hr-step-title">@L["Hr_Step2"]</span>
+                <span class="hr-step-desc">@L["Hr_Step2Desc"]</span>
+            </span>
+        </li>
+        <li>
+            <span class="hr-step-num">3</span>
+            <span class="hr-step-text"><span class="hr-step-title">@L["Hr_Step3"]</span></span>
+        </li>
+    </ol>
+
+    <div class="hr-paste">
+        <OcTextField Label="@L["Hr_LinkLabel"]" Icon="link" Type="url" InputMode="url" AutoComplete="off"
+                     Placeholder="https://mobile-web.hr.nl/icalendar/calendar.ics?token=…"
+                     Value="@_url" ValueChanged="OnUrlChanged" Error="@_error" Hint="@(_valid ? L["Hr_LinkOk"].Value : null)" />
+        <div class="hr-paste-action">
+        <OcButton Variant="@(_clipboardHasText ? ButtonVariant.Tonal : ButtonVariant.Secondary)" Icon="clipboard-paste" OnClick="PasteAsync">
+            @L["Hr_Paste"]
+        </OcButton>
+        </div>
+    </div>
+
+    <p class="hr-privacy"><OcIcon Name="info" Size="14" /> @L["Hr_Privacy"]</p>
+
+    <OcButton Block Size="ButtonSize.Lg" Icon="plus" Loading="_busy" Disabled="!_valid" OnClick="AddAsync">@L["Hr_Add"]</OcButton>
+</div>
+
+@code {
+    private string? _url;
+    private string? _error;
+    private bool _valid;
+    private bool _busy;
+    private bool _clipboardHasText;
+
+    [Parameter] public EventCallback<CalendarSource> OnAdded { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Checking (not reading) the clipboard doesn't trigger iOS's paste prompt.
+            _clipboardHasText = await Clipboard.HasTextAsync();
+        }
+        catch (Exception)
+        {
+            _clipboardHasText = false;
+        }
+    }
+
+    private void OnUrlChanged(string? value)
+    {
+        _url = value;
+        Validate(showError: false);
+    }
+
+    private void Validate(bool showError)
+    {
+        var problem = SubscriptionUrl.ValidateHr(_url, out _);
+        _valid = problem == UrlProblem.None;
+        _error = _valid || (!showError && string.IsNullOrWhiteSpace(_url)) ? null : L[$"UrlProblem_{problem}"].Value;
+    }
+
+    private async Task PasteAsync()
+    {
+        var text = await Clipboard.GetTextAsync();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _error = L["Hr_ClipboardEmpty"];
+            return;
+        }
+
+        _url = text.Trim();
+        Validate(showError: true);
+        Haptics.Play(_valid ? HapticKind.Success : HapticKind.Error);
+    }
+
+    private async Task AddAsync()
+    {
+        Validate(showError: true);
+        if (!_valid || SubscriptionUrl.ValidateHr(_url, out var uri) != UrlProblem.None)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var (source, report) = await Imports.AddSubscriptionAsync(L["Hr_DefaultName"], uri!, SourcePreset.HogeschoolRotterdam);
+            if (report.Outcome == SyncOutcome.Failed)
+            {
+                Toasts.Show($"{L["Add_AddedWithError"]} {UiFormat.SyncError(report.Error, L)}", ToastKind.Error);
+            }
+            else
+            {
+                Haptics.Play(HapticKind.Success);
+                Toasts.Show(L["Add_Added", source.EventCount], ToastKind.Success);
+            }
+
+            _url = null;
+            await OnAdded.InvokeAsync(source);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- .NET MAUI Blazor Hybrid head for Android + iOS. Hosts the shared UI (OnCue.UI) in a BlazorWebView
+       and provides the native platform services (haptics, system chrome; later notifications, alarms, storage). -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OnCue</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+    <!-- App name comes from Directory.Build.props (single source). -->
+    <ApplicationTitle>$(OnCueAppName)</ApplicationTitle>
+    <!-- Placeholder: change before the first store upload (can't be changed afterwards). -->
+    <ApplicationId>com.oncue.app</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">17.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- App icon + splash from the brand kit (see BRANDING.md). The tile colour (Midnight) comes from brand.css. -->
+    <!-- Android: foreground kept inside the adaptive-icon safe zone. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="$(BrandIconColor)"
+              Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'ios'" />
+    <!-- iOS: rounded-square mask, so the mark can be larger. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg-ios.svg" Color="$(BrandIconColor)"
+              Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="$(BrandIconColor)" BaseSize="128,128" />
+    <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Native window background behind the WebView (no white flash), read at runtime via BrandColors. -->
+    <AssemblyMetadata Include="OnCue.BrandSurfaceLight" Value="$(BrandSurfaceLight)" />
+    <AssemblyMetadata Include="OnCue.BrandSurfaceDark" Value="$(BrandSurfaceDark)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <PackageReference Include="sqlite-net-pcl" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OnCue.UI\OnCue.UI.csproj" />
+  </ItemGroup>
+
+</Project>

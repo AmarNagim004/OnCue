@@ -1,0 +1,185 @@
+# Decisions
+
+Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
+Everything here is decided and can be revisited. Entries marked **(M1)** / **(M2)** were added or changed while building that milestone.
+
+Last updated: 2026-11-30 (Milestone 2: import & sync, brand kit applied)
+
+---
+
+## 1. Platform and tooling
+
+| Decision | Why |
+|---|---|
+| Stay on **.NET 10 (LTS)**, SDK 10.0.401. | .NET 11 shipped this month, but the brief says don't upgrade without asking, and .NET 10 is LTS until Nov 2028. Packages are pinned to lines that ship `net10.0` builds (for example CommunityToolkit.Maui 16.x, not 17.x, which needs net11). |
+| MAUI heads: **`net10.0-android` and `net10.0-ios` only**. No Windows or Mac Catalyst heads. | The product is phone plus web. The web app is the desktop experience *and* the fast dev loop on Windows. Fewer heads means fewer platform-service implementations to maintain. |
+| Minimum OS: **Android 8.0 (API 26)**, target SDK 36. **iOS 17.0**. | API 26 has notification channels and covers ~97% of active devices. iOS 17 keeps the WebKit fallbacks small (CSS `linear()` needs 17.2; older builds get a cubic-bezier fallback). AlarmKit is used on iOS 26+ behind a runtime check. |
+| App ID placeholder **`com.oncue.app`**. | Must be changed before the first store upload, because it can't be changed afterwards. Lives in one place (`src/OnCue.App/OnCue.App.csproj`). |
+| **Central Package Management** (`Directory.Packages.props`) plus `Directory.Build.props` (nullable, implicit usings, `LangVersion`, warnings as errors in `OnCue.Core`). | One place to see and bump every dependency version. |
+| Toolchain verified on this Windows machine (smoke build of the `maui-blazor-web` template, 2026-11-30): **Android ✅, web ✅, iOS: C# compiles but no `.app` bundle is produced.** Native linking and signing need a Mac. | It tells us what "builds for iOS" can mean per milestone without a Mac (see the open question in the M0 report). |
+| **(M1)** ASP.NET Core packages pinned to **10.0.15**, while this machine's runtime is 10.0.12. | 10.0.12 of `Components.WebAssembly.Server` has two published high-severity advisories (NuGet audit flags them). Packages run fine on the older runtime, but **installing the latest .NET 10 SDK** is recommended so the runtime matches. |
+| **(M1)** Tests use **Microsoft.Testing.Platform** (`global.json` → `"test": { "runner": … }`). Run with `dotnet test --project tests/OnCue.Core.Tests`. | The .NET 10 SDK no longer supports VSTest mode with xUnit v3 / MTP. |
+| **(M1)** The MAUI head keeps the root namespace `OnCue` (project `OnCue.App`). | A namespace `OnCue.App` would clash with the `App` class, and `OnCue.Platform` would shadow MAUI's `Platform` helper. |
+| No commits unless asked. Suggested branch per milestone (`m1-foundation`, `m2-import-sync`, …). | Keeps review per milestone easy. |
+
+## 2. Solution structure (approved, built in M1)
+
+The current repo holds a single stock *Blazor Web App* template project (`OnCue/`), with Interactive Server render mode and the sample Counter and Weather pages. It has no shared UI library, no MAUI head, no tests and no backend or database. It can't serve one shared UI to three platforms as it stands.
+
+Proposed layout (the shape of the official `maui-blazor-web` template, plus Core and tests):
+
+```
+OnCue.slnx
+Directory.Build.props / Directory.Packages.props
+src/
+  OnCue.Core/                 net10.0 class library. No MAUI/browser refs.
+                              Models, ICS/vCal/CSV import, location parsers, sync diff + overlay,
+                              reminder planner, notification budget allocator, wake-up rule engine,
+                              platform service interfaces (ICalendarFetcher, IEventStore, ISecureStore,
+                              INotificationScheduler, IAlarmScheduler, ISensorService, IHaptics, IFileImport, …)
+  OnCue.UI/                   Razor Class Library. All pages, components, design tokens, CSS, JS interop, .resx.
+  OnCue.App/                  .NET MAUI Blazor Hybrid (android + ios). Platform services: SQLite, SecureStorage,
+                              notifications, native alarms, sensors, haptics, file/URL handlers, background refresh.
+  OnCue.Web/                  Blazor Web App host (the existing project, moved + renamed). Serves the WASM app,
+                              PWA manifest/service worker, and the ICS proxy endpoint.
+  OnCue.Web.Client/           Blazor WebAssembly. Web platform services: IndexedDB, Notifications API, "mobile only" stubs.
+native/
+  OnCue.AlarmKit/             (Milestone 5) Swift framework wrapping AlarmKit + slim binding project.
+branding/                     (M2) Brand-kit guide, boards, store icons and extras not wired into the build yet.
+tests/
+  OnCue.Core.Tests/           xUnit v3.
+  fixtures/                   Anonymised HR-style .ics and other sample feeds.
+```
+
+Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platform services are registered by each head; UI only sees interfaces.
+
+## 3. Web render mode and hosting (approved, built in M1)
+
+- **Global `InteractiveWebAssembly`, prerendering off** for the app. `App.razor` ships a static, styled skeleton (logo + shimmer) that shows instantly while the runtime boots.
+  *Why:* v1 is local-first, and on the web the data lives in the browser (IndexedDB). In Server mode every IndexedDB call would round-trip over SignalR, the app would die without a live connection, and a PWA or service-worker notifications wouldn't be possible. *Cost:* first visit downloads the .NET runtime (compressed, then cached). Prerendering would only flash an empty state, because the server can't see the user's data.
+- **There is no existing backend.** The web host serves the app, the PWA assets and the ICS proxy, and nothing else. The data layer is designed so a sync backend can be added later (see §6).
+
+## 4. Design system and UI
+
+- **Bootstrap and the template's sample pages are removed.** Our own components live in `OnCue.UI`, prefixed `Oc` (`OcButton`, `OcSheet`, `OcToggle`, …).
+- **(M1) One global component stylesheet** (`css/components.css`, classes `.oc-*`) instead of CSS isolation per component. Blazor's isolation doesn't reach into child components, which made composed pieces (an icon inside a button inside a card) awkward. Layout and pages still use isolation.
+- **Tokens** in `OnCue.UI/wwwroot/css/tokens.css` (spacing, radii, shadows, typography, motion, semantic colours). Semantic colours map to **brand tokens in `brand.css`**, the only file with raw colour values.
+- **Theme:** `data-theme` on `<html>` (`light`/`dark`/`system`), persisted in preferences and applied before first paint (no flash).
+- **(M2) Fonts from the brand kit:** Outfit for headings and big numbers (`--font-display`), Inter for UI text with tabular figures for times. Both are served as woff2 latin/latin-ext subsets (~0.18 MB) instead of the kit's full TTFs (~1 MB).
+- **(M2) Icons from the brand kit:** `OcIcon` renders the kit's 55-icon sprite. The sprite is **inlined once into the page** (`IconSprite`) and referenced as `#oc-{name}`, because external `<use href="file.svg#id">` didn't render inside the Android BlazorWebView. Seven icons the kit lacks fall back to Lucide paths.
+- **Motion:** duration and easing tokens; springs via CSS `linear()` with a `cubic-bezier` fallback through `@supports`. Only `transform` and `opacity` are animated. View Transitions API where supported (Chromium/Android WebView, Safari 18+), plain transitions otherwise. Everything collapses under `prefers-reduced-motion`.
+- **Navigation:** phone has a bottom tab bar (Today · Calendar · Alarms · Settings) with a floating "+" in thumb reach. At ≥ 900 px it becomes a sidebar, week view and detail side panel.
+- **Bottom sheets** are custom (pointer events, snap points peek/half/full, velocity-based fling). On Android, back closes the top sheet first (back-stack service shared by MAUI and web). **(M3)** BlazorWebView registers its own back callback (WebView history) that runs before `Page.OnBackButtonPressed`, so the MAUI head also registers an `OnBackPressedCallback` *after* the web view's (callbacks run last-added-first). It asks the back stack first and otherwise passes the press on.
+- **(M3) On-screen keyboard:** `--keyboard` (px of the layout viewport covered) comes from `visualViewport` on the web/iOS and from Android IME insets (the window is edge-to-edge, so the WebView isn't resized). Sheets sit above it (`bottom: var(--keyboard)`), a focused field expands its sheet to full height and is scrolled into view, and the tab bar and "+" hide while typing.
+- **Haptics (M1):** in Blazor Hybrid the .NET code runs natively, so components call `IHaptics` directly (no JS round-trip). Android uses `View.PerformHapticFeedback` (segment tick, context click, confirm, reject, with fallbacks), which respects the user's system haptics setting. iOS uses the `UIFeedbackGenerator` family. No-op on the web.
+- **View Transitions (M1):** the page wrapper gets `view-transition-name` only while a transition runs. A permanent name creates a stacking context that trapped bottom sheets under the tab bar.
+- **Android edge-to-edge (M1):** target SDK 36 forces edge-to-edge, and Android WebView doesn't report system bars through `env(safe-area-inset-*)`. The MAUI head measures how far the status and navigation bars overlap the WebView and passes that to CSS as `--native-inset-*`. Tokens use `max(env(…), var(--native-inset-…))`, so iOS and web are unaffected.
+- **Native chrome (M1):** the window background behind the WebView matches the theme, so there's no white flash. Status/navigation bar icons follow the system theme until the web UI reports the user's choice, then follow that.
+- **Localisation:** `IStringLocalizer` + `Resources/Strings.resx` in the RCL. English now, `Strings.nl.resx` later. No user-facing literals in markup.
+- **`/dev/components` gallery:** compiled only in `DEBUG` builds. Release drops `Pages/Dev/**` from compilation, which was checked against the Release DLL. Its styles are inline in the page, so they go with it.
+
+## 5. Branding: the OnCue brand kit (M2)
+
+- **(M2) The brand kit is the source of truth** for colours, fonts, logo, icons and app icons. Its guide is in `branding/BRAND-GUIDE.md`, and `BRANDING.md` maps each kit file to where it lives in the solution. The M1 placeholder logo, palette and `tools/OnCue.BrandGen` are gone: the kit ships finished web icons and MAUI icon/splash sources.
+- **`brand.css` is the kit file**, unchanged apart from woff2 font sources. `css/tokens.css` maps the kit's `--oc-*` tokens onto the app's semantic `--color-*` tokens, so components never reference raw brand values.
+- **Applied brand rules** (from the kit's guide and boards):
+  - Cue Orange is the single accent, with **Midnight text on orange**. White on orange fails contrast at 3.3:1.
+  - The "Next up" card is a Midnight tile with orange room pills.
+  - Selected days use an inverse (Midnight) pill.
+  - The active tab icon is orange.
+  - The logo is never given shadows or glows, so the onboarding glow was removed.
+- **App name** stays in `<OnCueAppName>` (`Directory.Build.props`), plus the kit's `site.webmanifest`.
+- **Native colours** (icon and splash tile, window background) are still read from `brand.css` by MSBuild property functions: `--oc-midnight`, `--oc-paper`, `--oc-n-950`.
+- **Not wired yet:** the Android themed-icon layer and the iOS dark/tinted icons. MAUI's resizetizer doesn't generate them. The assets are in `branding/` for milestone 7.
+
+## 6. Data
+
+- **(M2) One generic document store per platform instead of five typed stores.** Each platform implements only `IKeyValueStore` (collection + id → JSON, with atomic batch writes): SQLite on MAUI (`sqlite-net-pcl`, one `docs` table) and IndexedDB on the web (`wwwroot/js/storage.js`). Typed access, caching and queries live once in Core (`CalendarStore`), with source-generated JSON (`CoreJson`, trim-safe for WebAssembly). This means less platform code and a single tested code path. A timetable is at most a few thousand occurrences, so they're kept in memory and written through.
+- **Sync-ready:** every record has a stable id and `UpdatedAt` (UTC), so a backend can be added later.
+- **Secrets (subscription URLs with tokens):** the source record stores only a `SecretRef` plus a masked display value (`host ••••`). The real URL goes in `ISecureStore`:
+  - MAUI: `SecureStorage` (Keychain / Android Keystore). **(M2)** Android `allowBackup` is off, because restored keystore data doesn't decrypt on a new device.
+  - Web: browsers have no secure enclave. The URL is encrypted with AES-GCM under a **non-extractable WebCrypto key** kept in IndexedDB. This protects against casual disk and backup reads, not against XSS.
+  - **(M2)** Incoming `webcal://` links travel through an in-memory queue (`IncomingImports`), never through a page URL or query string, so the token can't end up in navigation history.
+- **Time:** all scheduling code takes a `TimeProvider`, so tests are deterministic (`FakeTimeProvider`). Times are stored as UTC instants plus the source TZID. Display uses the device zone.
+
+## 7. Import and sync
+
+- **RFC 5545:** Ical.Net 5.2.4 (latest stable; uses NodaTime).
+- **Leniency:** parse the whole calendar first. If that throws, **(M2)** split the file into UID groups (a series and its `RECURRENCE-ID` overrides stay together), re-wrap each with the file's `VTIMEZONE`s, parse each group, and skip only the broken ones. A new `BEGIN:VEVENT` always starts a new block, so an unterminated sub-component can't swallow later events. Warnings hold a UID hash and a reason, never content or URLs.
+- **HR quirk** `DTSTART;TZID=…;VALUE=DATE`: **(M2)** Ical.Net 5 already parses it as an all-day date, so no pre-normalisation is needed (covered by tests).
+- **vCalendar 1.0 (.vcs):** a small converter to iCalendar 2.0 (QUOTED-PRINTABLE, CHARSET, the v1 RRULE subset `D/W/MD/MP/YM/YD` with `#count` or an end date; v1 alarms dropped).
+- **CSV:** own RFC 4180 parser (`,` `;` and tab), with header presets for Google, Outlook and Dutch Outlook. Day-first or month-first dates are detected from the data. Unknown headers open a column-mapping step.
+- **(M2) File imports detect the HR room format** from their LOCATION values, so an HR export imported as a file still gets rooms and floors.
+- **Recurrences** are expanded into stored occurrences for a window (−30 days to +400 days; files keep one extra year of history).
+- **(M2) HR UID check: the HR feed regenerates every UID on every fetch.** Two fetches minutes apart shared 0 of 60 UIDs; everything except `DTSTAMP` and `UID` was byte-identical; title + start was unique for all events. The feed also sends no ETag or Last-Modified. Consequences:
+  - HR sources use the **composite key** `title + start + course code`.
+  - Any source switches to the composite key automatically when a re-sync shares no event ids with the previous sync but ≥ 80% of title + start pairs (`SyncDiff.ShouldSwitchToComposite`).
+  - The content hash ignores `DTSTAMP` and `UID` lines, so an unchanged timetable isn't re-imported.
+- **Overlay** (notes, colour, reminder overrides, hidden, wake-up exclusions, room/floor override) lives in its own collection keyed by event id and is never overwritten by sync.
+  - When an event disappears its overlay is orphaned, kept 30 days, restored if the event returns, then purged.
+  - **(M2)** When an event moves within the same day (so its composite key changes), the overlay follows it if exactly one new event has the same title and course code that day. If it's ambiguous, the overlay is orphaned rather than guessed.
+- **HTTP:** conditional GET (`If-None-Match` / `If-Modified-Since`) where servers support it, plus the content hash. `webcal://` becomes `https://`.
+- **Refresh:** on app open and resume, every 15 min while open (each source only when its interval is due; default 6 h), pull-to-refresh, and in the background:
+  - **(M2) Android uses the platform `JobScheduler`** (periodic 1 h, needs network, persisted across reboots) instead of WorkManager. `Xamarin.AndroidX.Work.Runtime` pulls in AndroidX Lifecycle versions that conflict with the ones MAUI 10 pins (NU1608). WorkManager runs on JobScheduler on API 23+ anyway.
+  - iOS: `BGAppRefreshTask`, best effort.
+- **File handlers:** Android intent filters for `text/calendar`, `text/x-vcalendar`, `application/ics` and the `webcal`/`webcals` schemes (view and share). iOS uses `CFBundleDocumentTypes` (`com.apple.ical.ics`, `public.calendar-event`, `.vcs`) and the `webcal` URL scheme. **(M2)** Android "open with" was tested on the emulator with a `webcal://` link; iOS is compiled only.
+
+## 8. Web ICS proxy (in `OnCue.Web`)
+
+- `POST /api/ics/fetch` with a JSON body `{ "url": "…" }`. **POST, so the token never lands in a URL, access log or browser history.** It requires a custom header (`X-OnCue-Proxy: 1`) and sends no CORS headers, so other sites can't use it as an open proxy (the header forces a preflight that fails).
+- **SSRF:** only http/https on ports 80/443. The host is resolved and *every* address is checked against loopback, private (RFC 1918), link-local, CGNAT, multicast, unspecified and IPv6 ULA/link-local ranges. The socket connects to the **validated IP** via `SocketsHttpHandler.ConnectCallback`, which closes the DNS-rebinding gap. Redirects are followed by hand (max 3) and re-validated at each hop.
+- **Limits:** 10 s total timeout, 5 MB streamed cap (aborts once exceeded), rate limit per client IP (30/min). Conditional headers pass through and `ETag`/`Last-Modified` are returned.
+- **Logging:** the proxy uses its own `HttpClient` (not `IHttpClientFactory`, whose default logging writes full request URIs). We log only host, status and byte count. **(M2)** Checked: the server log shows `ICS proxy calendar.google.com → 200` and no paths or tokens.
+- **(M2) Verified behaviour:** a public feed returns 200. Loopback, `localhost`, the cloud metadata IP (169.254.169.254) and non-http schemes return 400 `Blocked`. A request without the custom header returns 403. Errors carry a JSON body so the status-code-pages middleware doesn't rewrite them.
+- **(M2) Behind a reverse proxy** the rate limiter would see one client IP. Configure forwarded headers when deploying.
+- The SSRF rules live in Core (`AddressPolicy`, `SubscriptionUrl`) and have unit tests.
+
+## 9. Reminders
+
+- **`Plugin.LocalNotification` 14.x** (it ships `net10.0-android`/`-ios` builds and supports action buttons and channels). Shiny isn't needed: its hosting model is heavier and we use no other Shiny features.
+- A **notification budget allocator** in Core: iOS allows 64 pending notifications in total. Alarms (including their follow-up chains) are reserved first, then reminders in time order. The window is recomputed after every sync, app open, edit, rule change and background refresh. Android uses the same planner with a larger cap.
+- Channels: `reminders` (default importance) and `alarms` (high, alarm sound). Quiet hours suppress reminder sound/vibration, never alarms.
+- Web: Notifications API from the service worker while the site or PWA is open, with a clear note that reliable reminders need the mobile app.
+
+## 10. Alarms (decisions now, built in Milestone 5)
+
+- **Android:** written against the native APIs (not the notification plugin). `AlarmManager.setAlarmClock` → receiver → foreground service that plays audio with `USAGE_ALARM` attributes, plus a full-screen-intent notification.
+  - FGS type `systemExempted` is allowed for apps holding the exact-alarm permission; `mediaPlayback` is the fallback.
+  - **Cold-start budget (~2 s):** sound starts from the service, independent of the UI. The ringing activity shows a native clock-and-gradient view immediately and swaps to the Blazor mission screen once the WebView is ready. Measured on a mid-range device.
+- **iOS: AlarmKit isn't bound in the .NET iOS SDK (26.5).** Checked: `Microsoft.iOS.dll` has no `AlarmKit` or `AppIntents` types. Plan: a Swift xcframework wrapper plus a .NET MAUI Native Library Interop slim binding. **This needs a Mac with Xcode 26.x.**
+  - **Mission enforcement baseline:** when an alarm is scheduled, a chain of follow-up alarms is pre-scheduled one minute apart (default 15). The rest are cancelled when the mission is completed in the app. This doesn't depend on App Intents.
+  - **Enhancement:** AlarmKit `stopIntent`/`secondaryIntent` (App Intents) to re-arm dynamically and open the mission. Whether App Intents metadata can be produced for a .NET-built app is uncertain, so this gets a time-boxed spike at the start of the iOS part of Milestone 5.
+  - **iOS < 26:** a chain of time-sensitive notifications with a ≤ 30 s bundled sound, every minute, counted against the 64-notification budget. Time-sensitive delivery needs the matching entitlement, which requires a paid Apple Developer account.
+- **Missions** are `IMission` plugins (Math, Shake, Steps; QR, typing and memory later). Steps falls back to Math with an explanation if the sensor is missing or permission is denied.
+
+## 11. Testing
+
+- **xUnit v3** in `tests/OnCue.Core.Tests`, covering everything listed in §12 of the brief. Core logic is pure and time-injected, so it can all be tested without devices.
+- **Fixture:** `tests/fixtures/hr-sample.ics` is hand-written and anonymised (fake names, UIDs, tokens) and mirrors the real feed's structure, including every LOCATION format.
+- **Live HR feed:** read only from the `HR_ICS_URL` environment variable, by an opt-in check that is skipped when the variable is unset. It is never written to disk, logged, committed or copied into fixtures.
+- After each milestone: `dotnet test`, Android build, web build, iOS build (see open question), `CHANGELOG.md` entry and a physical-device test checklist in `docs/test-checklists/`.
+
+## 12. Security and privacy
+
+- No accounts, no analytics, no telemetry in v1.
+- A `SafeUrl.Mask()` helper is the only way a source URL reaches a log or the UI.
+- `.gitignore` already covers `*.env` and user files. `HR_ICS_URL` lives only in the environment.
+
+## 13. Milestone scope notes
+
+- Milestone 1 also does the restructure, removes Bootstrap and the sample pages, and sets up CPM, BrandGen and the gallery.
+- The **time-wheel picker** and **bottom sheet** are built in Milestone 1 as gallery components (they're the riskiest UI pieces), and wired up in Milestone 3.
+- **Risk spikes:** iOS AlarmKit binding and App Intents (start of the iOS part of Milestone 5); Android cold-start ringing time (start of Milestone 5).
+
+## 14. Events and notes (M3)
+
+- **Manual events go through the iCalendar pipeline.** A definition (`ManualEvent`: wall-clock start/end + IANA zone, room/floor/place, colour, repeat rule, reminders, skipped dates) is serialised to RFC 5545. It is then expanded by the same `IcsImporter` and diffed by the same `SyncDiff` as subscriptions. So recurrence, DST, exceptions, overlays and orphan handling are all the tested code paths, and export is the same serialiser. Occurrences are regenerated after every change and on app start (the window moves forward). Identity is the definition id (+ recurrence date), so notes stay on an occurrence when its title or time changes, and on the first occurrence when a single event becomes a series.
+- **Repeat options** are a deliberate subset of RRULE: daily, weekly (optionally on chosen weekdays), monthly, with an interval, ending never, on a date (`UNTIL` as a floating end of day) or after a count. "Delete only this one" adds an `EXDATE`. Editing applies to the whole series. Per-occurrence edits (`RECURRENCE-ID` overrides) are out of scope until someone needs them.
+- **Notes format: a small markdown subset stored as plain text:** `**bold**`, `- ` bullets, `- [ ] ` / `- [x] ` checkboxes. Rendering is done by `NoteDocument` in Core into typed blocks and spans, and Razor renders those as text nodes, never as markup. So there's no HTML to sanitise, notes stay readable in exports and search, and checkbox toggling is a line edit. A `contenteditable` rich-text editor was rejected: inconsistent across WebViews and hard to keep safe. The editor is a textarea with a formatting bar and list continuation on Enter.
+- **Autosave:** debounced 600 ms, plus flush on blur, "Done", switching events, and disposal (closing the sheet mid-typing).
+- **Personal settings on events:** imported events are read-only except for the overlay. That covers notes, colour, hidden, reminders, "don't wake me", and the room/floor override. For manual events, colour and reminders are saved on the definition so they apply to all repeats.
+- **Series settings** live in their own `SeriesOverlay` collection keyed by source + series key ("hide the whole series", "don't wake me for this series"). Turning a setting on for one scope clears the other, so the toggle always reflects one place. For HR (composite identity) the series key is title + course code, and for UID feeds it's the UID.
+- **Room/floor override:** stored only when it differs from the feed, so a later fix in the feed isn't masked. A room override is parsed with the HR room parser (so `H.5.314` implies floor 5); a floor override alone corrects the floor of a single-room event. `EventPresentation.Location` applies it everywhere (cards, Next up, timeline, sheet, search).
+- **Search** is in-memory over all stored occurrences of enabled calendars (a timetable is a few thousand at most). It's accent- and case-insensitive (Unicode decomposition), every term must match, upcoming results come first, then past ones.
+- **Export:** `IFileExport` per platform: a Blob download on the web, `Share.RequestAsync` with a cache file on MAUI. Reminders are exported as `VALARM DISPLAY` triggers.
+- **Warm-up on phones:** the first Ical.Net/NodaTime pass loads the time-zone database (several seconds on Android). The MAUI head runs one throwaway expansion plus the regeneration on a background thread at start-up. On the web (single-threaded WASM) it runs inline, where it is fast.

@@ -1,0 +1,204 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@*
+    Notes on an event: a light markdown subset (**bold**, "- " bullets, "- [ ] " checkboxes).
+    Read mode renders the note with tappable checkboxes; tap the text (or "Add a note") to edit.
+    Edit mode is a plain textarea with a formatting bar; lists continue on Enter. Changes autosave
+    (debounced) through OnSave and are flushed on blur and when the component goes away.
+*@
+<div class="oc-note @(_editing ? "is-editing" : null) @Class">
+    @if (_editing)
+    {
+        <div class="oc-note-toolbar oc-no-drag" role="toolbar" aria-label="@L["Notes_Formatting"]">
+            <button type="button" class="oc-note-tool" aria-label="@L["Notes_Bold"]" title="@L["Notes_Bold"]"
+                    @onpointerdown:preventDefault="true" @onclick="@(() => FormatAsync("bold"))"><OcIcon Name="bold" Size="18" /></button>
+            <button type="button" class="oc-note-tool" aria-label="@L["Notes_List"]" title="@L["Notes_List"]"
+                    @onpointerdown:preventDefault="true" @onclick="@(() => FormatAsync("bullet"))"><OcIcon Name="list" Size="18" /></button>
+            <button type="button" class="oc-note-tool" aria-label="@L["Notes_Checklist"]" title="@L["Notes_Checklist"]"
+                    @onpointerdown:preventDefault="true" @onclick="@(() => FormatAsync("check"))"><OcIcon Name="list-checks" Size="18" /></button>
+            <span class="oc-note-status" aria-live="polite">@(_dirty ? L["Notes_Saving"].Value : _savedOnce ? L["Notes_Saved"].Value : null)</span>
+            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="DoneAsync">@L["Common_Done"]</OcButton>
+        </div>
+        <textarea class="oc-note-input" @ref="_input" rows="5" placeholder="@L["Notes_Placeholder"]" aria-label="@L["Notes_Title"]"
+                  value="@_text" @oninput="OnInput" @onblur="FlushAsync"></textarea>
+    }
+    else if (NoteDocument.HasContent(_text))
+    {
+        <div class="oc-note-view" role="button" tabindex="0" aria-label="@L["Notes_Edit"]"
+             @onclick="StartEditAsync" @onkeydown="OnViewKey">
+            @foreach (var block in NoteDocument.Parse(_text))
+            {
+                var line = block.Line;
+                switch (block.Kind)
+                {
+                    case NoteBlockKind.Check:
+                        <div class="oc-note-check @(block.Checked ? "is-checked" : null)">
+                            <button type="button" role="checkbox" aria-checked="@(block.Checked ? "true" : "false")"
+                                    aria-label="@string.Concat(block.Spans.Select(s => s.Text))"
+                                    class="oc-note-box" @onclick="() => ToggleAsync(line)" @onclick:stopPropagation="true">
+                                @if (block.Checked)
+                                {
+                                    <OcIcon Name="check" Size="14" StrokeWidth="3" />
+                                }
+                            </button>
+                            <span>@Spans(block)</span>
+                        </div>
+                        break;
+                    case NoteBlockKind.Bullet:
+                        <div class="oc-note-bullet">@Spans(block)</div>
+                        break;
+                    default:
+                        <p class="oc-note-p">@Spans(block)</p>
+                        break;
+                }
+            }
+        </div>
+    }
+    else
+    {
+        <button type="button" class="oc-note-add" @onclick="StartEditAsync">
+            <OcIcon Name="notes" Size="18" /> <span>@L["Notes_Add"]</span>
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(600);
+    private ElementReference _input;
+    private string? _text;
+    private string? _loadedFor;
+    private bool _editing;
+    private bool _dirty;
+    private bool _savedOnce;
+    private bool _focusAfterRender;
+    private bool _disposed;
+    private CancellationTokenSource? _debounce;
+
+    /// <summary>Identifies the note (e.g. the event id): when it changes the text is reloaded from <see cref="Value"/>.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> OnSave { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor != Key)
+        {
+            await FlushAsync(); // a different event: save what was typed for the previous one first
+            _loadedFor = Key;
+            _text = Value;
+            _editing = false;
+            _savedOnce = false;
+        }
+        else if (!_editing && !_dirty)
+        {
+            _text = Value;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterRender)
+        {
+            _focusAfterRender = false;
+            await Ui.InvokeVoidAsync("initNoteInput", _input);
+        }
+    }
+
+    private RenderFragment Spans(NoteBlock block) => __builder =>
+    {
+        foreach (var span in block.Spans)
+        {
+            if (span.Bold)
+            {
+                <strong>@span.Text</strong>
+            }
+            else
+            {
+                @span.Text
+            }
+        }
+    };
+
+    private Task StartEditAsync()
+    {
+        _editing = true;
+        _focusAfterRender = true;
+        return Task.CompletedTask;
+    }
+
+    private Task OnViewKey(KeyboardEventArgs e) => e.Key is "Enter" or " " ? StartEditAsync() : Task.CompletedTask;
+
+    private async Task DoneAsync()
+    {
+        await FlushAsync();
+        _editing = false;
+    }
+
+    private async Task ToggleAsync(int line)
+    {
+        Haptics.Play(HapticKind.Selection);
+        _text = NoteDocument.ToggleCheck(_text ?? "", line);
+        await SaveNowAsync();
+    }
+
+    private async Task FormatAsync(string kind) => await Ui.InvokeVoidAsync("noteFormat", _input, kind);
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _text = e.Value?.ToString();
+        _dirty = true;
+        CancelPendingSave();
+        _debounce = new CancellationTokenSource();
+        var token = _debounce.Token;
+        _ = Task.Delay(SaveDelay, token).ContinueWith(
+            t => { if (!t.IsCanceled) { _ = InvokeAsync(FlushAsync); } },
+            CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    private void CancelPendingSave()
+    {
+        var pending = _debounce;
+        _debounce = null;
+        pending?.Cancel();
+        pending?.Dispose();
+    }
+
+    /// <summary>Saves pending changes right away (blur, Done, closing the sheet). Safe after disposal (no-op).</summary>
+    public async Task FlushAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        CancelPendingSave();
+        if (!_dirty)
+        {
+            return;
+        }
+
+        await SaveNowAsync();
+        StateHasChanged();
+    }
+
+    private async Task SaveNowAsync()
+    {
+        _dirty = false;
+        _savedOnce = true;
+        var text = NoteDocument.HasContent(_text) ? _text!.TrimEnd() : null;
+        await OnSave.InvokeAsync(text);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        CancelPendingSave();
+        if (_dirty)
+        {
+            await SaveNowAsync(); // closing the sheet mid-typing still keeps the text
+        }
+
+        _disposed = true;
+    }
+}

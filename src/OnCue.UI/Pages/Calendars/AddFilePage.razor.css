@@ -1,0 +1,106 @@
+.file-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--color-border);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+
+.file-drop:hover {
+  border-color: var(--color-primary);
+}
+
+.file-drop:active {
+  transform: scale(0.98);
+}
+
+.file-drop ::deep .file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.file-drop-title {
+  font-weight: var(--weight-semibold);
+}
+
+.file-drop-hint {
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}
+
+.file-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--color-danger-text);
+  font-size: var(--text-subhead);
+}
+
+.file-map-intro {
+  margin-bottom: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.file-map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.file-map-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 40%) 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.file-map-label {
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-medium);
+}
+
+.file-preview-title {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.file-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.file-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-fill);
+  font-size: var(--text-subhead);
+}
+
+.file-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}

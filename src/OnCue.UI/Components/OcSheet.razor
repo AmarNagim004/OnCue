@@ -1,0 +1,151 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject BackNavigation Back
+@inject IHaptics Haptics
+@*
+    Draggable bottom sheet with snap points (fractions of the sheet's full height, ascending).
+    Drag the grabber/header, or the body when it's scrolled to the top. Fling down, tap the scrim,
+    press Escape or Android back to dismiss. Dragging runs in JS (oncue.js); .NET hears snaps and dismissals.
+*@
+@if (_rendered)
+{
+    <div class="oc-sheet-root @(FitContent ? "oc-sheet-root--fit" : null) @Class" @ref="_root">
+        <div class="oc-sheet-scrim" @onclick="RequestDismiss"></div>
+        <section class="oc-sheet" role="dialog" aria-modal="true" aria-labelledby="@_titleId">
+            <div class="oc-sheet-grabber" aria-hidden="true" title="@L["Sheet_Handle"]"><span></span></div>
+            <header class="oc-sheet-header oc-chrome">
+                <div class="oc-sheet-header-start">@HeaderStart</div>
+                <h2 id="@_titleId" class="oc-sheet-title" tabindex="-1">@Title</h2>
+                <div class="oc-sheet-header-end">
+                    @if (HeaderEnd is not null)
+                    {
+                        @HeaderEnd
+                    }
+                    else if (Dismissible)
+                    {
+                        <OcIconButton Icon="close" Label="@L["Common_Close"]" Variant="IconButtonVariant.Tonal" Small OnClick="RequestDismiss" />
+                    }
+                </div>
+            </header>
+            <div class="oc-sheet-body">
+                @ChildContent
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private readonly string _titleId = $"s{Guid.NewGuid():N}"[..9];
+    private ElementReference _root;
+    private DotNetObjectReference<OcSheet>? _self;
+    private IDisposable? _backRegistration;
+    private bool _rendered;
+    private bool _needsInit;
+    private bool _closing;
+    private bool _closeAfterRender;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public double[] Snaps { get; set; } = [0.55, 1.0];
+    [Parameter] public int InitialSnap { get; set; }
+    [Parameter] public bool Dismissible { get; set; } = true;
+    /// <summary>Height follows the content (up to full height) instead of filling the screen.</summary>
+    [Parameter] public bool FitContent { get; set; }
+    [Parameter] public RenderFragment? HeaderStart { get; set; }
+    [Parameter] public RenderFragment? HeaderEnd { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback<int> OnSnapChangedCallback { get; set; }
+    [Parameter] public EventCallback OnClosedCallback { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_rendered)
+        {
+            _rendered = true;
+            _needsInit = true;
+            _closing = false;
+        }
+        else if (!IsOpen && _rendered && !_closing)
+        {
+            _closing = true;
+            _closeAfterRender = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_needsInit)
+        {
+            _needsInit = false;
+            _self ??= DotNetObjectReference.Create(this);
+            _backRegistration = Back.Register(() =>
+            {
+                _ = InvokeAsync(RequestDismiss);
+                return true;
+            });
+            await Ui.InvokeVoidAsync("initSheet", _root, _self, new
+            {
+                snaps = FitContent ? new[] { 1.0 } : Snaps,
+                initial = FitContent ? 0 : InitialSnap,
+                dismissible = Dismissible,
+            });
+        }
+
+        if (_closeAfterRender)
+        {
+            _closeAfterRender = false;
+            await Ui.TryInvokeVoidAsync("sheetClose", _root);
+        }
+    }
+
+    /// <summary>Animate to a snap point (index into <see cref="Snaps"/>).</summary>
+    public ValueTask SnapToAsync(int index) => Ui.InvokeVoidAsync("sheetSnapTo", _root, index);
+
+    public async Task RequestDismiss()
+    {
+        if (!Dismissible || _closing || !_rendered)
+        {
+            return;
+        }
+
+        _closing = true;
+        IsOpen = false;
+        await IsOpenChanged.InvokeAsync(false);
+        await Ui.TryInvokeVoidAsync("sheetClose", _root);
+    }
+
+    [JSInvokable]
+    public async Task OnSnapChanged(int index)
+    {
+        Haptics.Play(HapticKind.Impact);
+        await OnSnapChangedCallback.InvokeAsync(index);
+    }
+
+    [JSInvokable]
+    public Task OnDismissRequested() => RequestDismiss();
+
+    [JSInvokable]
+    public async Task OnClosed()
+    {
+        _backRegistration?.Dispose();
+        _backRegistration = null;
+        await Ui.TryInvokeVoidAsync("disposeSheet", _root);
+        _rendered = false;
+        _closing = false;
+        StateHasChanged();
+        await OnClosedCallback.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _backRegistration?.Dispose();
+        if (_rendered)
+        {
+            await Ui.TryInvokeVoidAsync("disposeSheet", _root);
+        }
+
+        _self?.Dispose();
+    }
+}

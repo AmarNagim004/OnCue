@@ -1,0 +1,19 @@
+@* Inlines the brand-kit icon sprite (wwwroot/brand/icons/oncue-icons.svg) once into the page, so every
+   OcIcon can reference "#oc-{name}" locally. Works in browsers and in Android/iOS WebViews alike
+   (external <use href="file.svg#id"> doesn't render inside BlazorWebView). Rendered by AppShell. *@
+@((MarkupString)Sprite.Value)
+
+@code {
+    private static readonly Lazy<string> Sprite = new(() =>
+    {
+        using var stream = typeof(IconSprite).Assembly.GetManifestResourceStream("oncue-icons.svg");
+        if (stream is null)
+        {
+            return string.Empty;
+        }
+
+        using var reader = new StreamReader(stream);
+        // The kit file is already a hidden (display:none) container of <symbol>s.
+        return reader.ReadToEnd().Replace("<svg ", "<svg aria-hidden=\"true\" ", StringComparison.Ordinal);
+    });
+}

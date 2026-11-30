@@ -1,0 +1,246 @@
+@page "/"
+@implements IDisposable
+@inject TimeProvider Clock
+@inject CalendarStore Store
+@inject CalendarSyncService Sync
+@inject SyncCoordinator Coordinator
+@inject ToastService Toasts
+@inject NavigationManager Nav
+
+<PageTitle>@L["Nav_Today"] · @AppInfo.Name</PageTitle>
+
+<OcPullToRefresh OnRefresh="RefreshAsync" />
+
+<OcPageHeader Title="@Greeting" Eyebrow="@DateLine">
+    <Actions>
+        <OcIconButton Icon="search" Label="@L["Search_Title"]" OnClick="@(() => Nav.NavigateTo("search"))" />
+        @if (HasSubscriptions)
+        {
+            <OcIconButton Icon="sync" Label="@L["Sync_Refresh"]" OnClick="RefreshAsync" Disabled="Sync.IsAnySyncing"
+                          Class="@(Sync.IsAnySyncing ? "is-spinning" : null)" />
+        }
+    </Actions>
+</OcPageHeader>
+
+@if (!Store.IsLoaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" Height="190px" />
+    <div class="today-skeleton">
+        <OcSkeleton Lines="2" />
+        <OcSkeleton Lines="2" />
+        <OcSkeleton Lines="2" />
+    </div>
+}
+else if (Store.Sources.Count == 0)
+{
+    <OcCard>
+        <OcEmptyState Icon="sunrise" Tone="Tone.Accent" Title="@L["Today_EmptyTitle"]" Body="@L["Today_EmptyBody"]">
+            <Actions>
+                <OcButton Icon="plus" OnClick="@(() => Nav.NavigateTo("calendars/add"))">@L["Today_EmptyAction"]</OcButton>
+            </Actions>
+        </OcEmptyState>
+    </OcCard>
+}
+else
+{
+    @if (_nextUp is not null)
+    {
+        <OcNextUpCard Event="_nextUp" Color="@Store.ColorFor(_nextUp)" />
+    }
+    else
+    {
+        <OcCard Flat>
+            <div class="today-free">
+                <span class="today-free-icon"><OcIcon Name="sparkles" Size="20" /></span>
+                <span>@L["Today_NothingNext"]</span>
+            </div>
+        </OcCard>
+    }
+
+    @if (_allDay.Count > 0)
+    {
+        <div class="today-allday">
+            @foreach (var e in _allDay)
+            {
+                <OcEventCard Event="e" Compact />
+            }
+        </div>
+    }
+
+    <OcSectionHeader Title="@L["Today_Schedule"]">
+        <Action><span class="today-count">@L["Source_Events", _today.Count]</span></Action>
+    </OcSectionHeader>
+
+    @if (_today.Count == 0)
+    {
+        <OcCard Flat>
+            <OcEmptyState Icon="calendar" Title="@L["Today_NoEvents"]" Body="@L["Today_NoEventsBody"]" Compact />
+        </OcCard>
+    }
+    else
+    {
+        <div class="today-agenda oc-stagger" role="list">
+            @for (var i = 0; i < _today.Count; i++)
+            {
+                var e = _today[i];
+                @if (i == _nowIndex)
+                {
+                    <div class="today-now" role="presentation"><span class="tabular">@UiFormat.Time(Clock.GetUtcNow(), Clock.LocalTimeZone)</span></div>
+                }
+                <div role="listitem" style="--i: @i"><OcEventCard Event="e" /></div>
+            }
+            @if (_nowIndex == _today.Count && _isWithinDay)
+            {
+                <div class="today-now" role="presentation"><span class="tabular">@UiFormat.Time(Clock.GetUtcNow(), Clock.LocalTimeZone)</span></div>
+            }
+        </div>
+    }
+
+    <OcSectionHeader Title="@L["Today_Tomorrow"]" />
+    @if (_tomorrowFirst is null)
+    {
+        <OcCard Flat>
+            <div class="today-tomorrow-free"><OcIcon Name="moon" Size="18" /> @L["Today_TomorrowFree"]</div>
+        </OcCard>
+    }
+    else
+    {
+        <OcCard Flat Class="today-tomorrow" Style="background: var(--color-accent-soft)" OnClick="@(() => Nav.NavigateTo("calendar"))">
+            <div class="today-tomorrow-row">
+                <span class="today-tomorrow-time tabular">@UiFormat.Time(_tomorrowFirst.Start, Clock.LocalTimeZone)</span>
+                <span class="today-tomorrow-text">
+                    <span class="today-tomorrow-label">@L["Today_TomorrowStarts"]</span>
+                    <span class="today-tomorrow-title">@_tomorrowFirst.Title</span>
+                    @if (Store.LocationFor(_tomorrowFirst).Kind != LocationKind.None)
+                    {
+                        <span class="today-tomorrow-where">@UiFormat.Where(Store.LocationFor(_tomorrowFirst), L)</span>
+                    }
+                </span>
+            </div>
+            <div class="today-tomorrow-alarm">
+                <OcIcon Name="alarm" Size="16" />
+                <span>@L["Today_WakeUpSoon"]</span>
+            </div>
+        </OcCard>
+    }
+
+    <p class="today-status">
+        @if (Sync.IsAnySyncing)
+        {
+            <OcSpinner Size="12" /> @L["Sync_InProgress"]
+        }
+        else if (_failing is not null)
+        {
+            <a href="settings/calendars/@_failing.Id" class="today-status-error"><OcIcon Name="warning" Size="14" /> @_failing.Name: @UiFormat.SyncError(_failing.LastError, L)</a>
+        }
+        else if (_lastSync is not null)
+        {
+            @L["Sync_Synced", UiFormat.Ago(_lastSync, Clock.GetUtcNow(), L)]
+        }
+    </p>
+}
+
+@code {
+    private ITimer? _timer;
+    private CalendarEvent? _nextUp;
+    private CalendarEvent? _tomorrowFirst;
+    private List<CalendarEvent> _today = [];
+    private List<CalendarEvent> _allDay = [];
+    private int _nowIndex = -1;
+    private bool _isWithinDay;
+    private DateTimeOffset? _lastSync;
+    private CalendarSource? _failing;
+
+    private DateTimeOffset LocalNow => Clock.GetLocalNow();
+    private string DateLine => UiFormat.Capitalize(LocalNow.ToString("dddd d MMMM", CultureInfo.CurrentCulture));
+    private bool HasSubscriptions => Store.Sources.Any(s => s.Kind == SourceKind.Subscription);
+
+    private string Greeting => LocalNow.Hour switch
+    {
+        < 5 => L["Greeting_Night"],
+        < 12 => L["Greeting_Morning"],
+        < 18 => L["Greeting_Afternoon"],
+        _ => L["Greeting_Evening"],
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Store.Changed += OnDataChanged;
+        Sync.StateChanged += OnSyncState;
+        Compute();
+        await Coordinator.StartAsync();
+        Compute();
+        _timer = Clock.CreateTimer(_ => InvokeAsync(() => { Compute(); StateHasChanged(); }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    }
+
+    private void Compute()
+    {
+        if (!Store.IsLoaded)
+        {
+            return;
+        }
+
+        var zone = Clock.LocalTimeZone;
+        var now = Clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(LocalNow.DateTime);
+        var dayStart = CalendarStore.ToInstant(today, zone);
+        var dayEnd = CalendarStore.ToInstant(today.AddDays(1), zone);
+        var tomorrowEnd = CalendarStore.ToInstant(today.AddDays(2), zone);
+
+        var events = Store.EventsBetween(dayStart, tomorrowEnd, zone);
+        var todays = events.Where(e => e.Overlaps(dayStart, dayEnd, zone)).ToList();
+        _allDay = todays.Where(e => e.IsAllDay).ToList();
+        _today = todays.Where(e => !e.IsAllDay).ToList();
+        _isWithinDay = now >= dayStart && now < dayEnd;
+        _nowIndex = _isWithinDay ? _today.FindIndex(e => e.Start > now) : -1;
+        if (_isWithinDay && _nowIndex < 0)
+        {
+            _nowIndex = _today.Count;
+        }
+
+        // Next up: ongoing or next upcoming within the next ~24 h (skip cancelled and placeholder blocks).
+        _nextUp = events
+            .Where(e => !e.IsAllDay && e.Status != EventStatus.Cancelled && e.End > now && IsMeaningful(e))
+            .OrderBy(e => e.Start)
+            .FirstOrDefault(e => e.Start < now.AddHours(24));
+
+        var tomorrowStart = dayEnd;
+        _tomorrowFirst = events
+            .Where(e => !e.IsAllDay && e.Status != EventStatus.Cancelled && e.Start >= tomorrowStart && e.Start < tomorrowEnd && IsMeaningful(e))
+            .OrderBy(e => e.Start)
+            .FirstOrDefault();
+
+        var subscriptions = Store.Sources.Where(s => s.Kind == SourceKind.Subscription && s.Enabled).ToList();
+        _failing = subscriptions.FirstOrDefault(s => s.LastOutcome == SyncOutcome.Failed);
+        _lastSync = subscriptions.Count == 0 ? null : subscriptions.Min(s => s.LastSuccessAt);
+    }
+
+    /// <summary>HR placeholder reservations have location "n.v.t." (no location): not worth a hero card.</summary>
+    private bool IsMeaningful(CalendarEvent e) =>
+        !(Store.GetSource(e.SourceId)?.Preset == SourcePreset.HogeschoolRotterdam && e.Location.Kind == LocationKind.None);
+
+    private async Task RefreshAsync()
+    {
+        var reports = await Coordinator.RefreshAllAsync();
+        var failed = reports.FirstOrDefault(r => r.Outcome == SyncOutcome.Failed);
+        if (failed is not null)
+        {
+            Toasts.Show(UiFormat.SyncError(failed.Error, L), ToastKind.Error);
+        }
+        else if (reports.Count > 0)
+        {
+            Toasts.Show(L["Sync_Done"], ToastKind.Success);
+        }
+    }
+
+    private void OnDataChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    private void OnSyncState(Guid _) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnDataChanged;
+        Sync.StateChanged -= OnSyncState;
+        _timer?.Dispose();
+    }
+}

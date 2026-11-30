@@ -1,0 +1,78 @@
+.hr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.hr-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hr-steps li {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.hr-step-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-bold);
+}
+
+.hr-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 3px;
+}
+
+.hr-step-title {
+  font-weight: var(--weight-semibold);
+}
+
+.hr-step-desc {
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}
+
+.hr-manual {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-semibold);
+}
+
+.hr-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hr-paste-action {
+  display: flex;
+}
+
+.hr-privacy {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}
+
+.hr-privacy ::deep .oc-icon {
+  margin-top: 2px;
+}

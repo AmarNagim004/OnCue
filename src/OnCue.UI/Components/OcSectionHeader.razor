@@ -1,0 +1,10 @@
+<div class="oc-section-header @Class">
+    <h2 class="oc-section-title">@Title</h2>
+    @Action
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? Action { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

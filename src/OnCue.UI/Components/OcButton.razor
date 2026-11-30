@@ -1,0 +1,47 @@
+@* Primary action button. Variants: Primary · Tonal · Secondary · Ghost · Danger. *@
+<button type="@Type" class="oc-btn oc-btn--@Variant.ToString().ToLowerInvariant() oc-btn--@Size.ToString().ToLowerInvariant() @(Block ? "oc-btn--block" : null) @(Loading ? "is-loading" : null) @Class"
+        disabled="@(Disabled || Loading)" aria-busy="@(Loading ? "true" : null)" @onclick="HandleClick" @attributes="AdditionalAttributes">
+    @if (Loading)
+    {
+        <span class="oc-btn-spinner" aria-hidden="true"></span>
+    }
+    else if (Icon is not null)
+    {
+        <OcIcon Name="@Icon" Size="@(Size == ButtonSize.Sm ? 16 : 20)" />
+    }
+    @if (ChildContent is not null)
+    {
+        <span class="oc-btn-label">@ChildContent</span>
+    }
+    @if (IconEnd is not null && !Loading)
+    {
+        <OcIcon Name="@IconEnd" Size="@(Size == ButtonSize.Sm ? 16 : 20)" />
+    }
+</button>
+
+@code {
+    [Inject] private IHaptics Haptics { get; set; } = default!;
+
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
+    [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Md;
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? IconEnd { get; set; }
+    [Parameter] public bool Block { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string Type { get; set; } = "button";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private async Task HandleClick(MouseEventArgs e)
+    {
+        if (Variant is ButtonVariant.Primary or ButtonVariant.Danger)
+        {
+            Haptics.Play(HapticKind.Impact);
+        }
+
+        await OnClick.InvokeAsync(e);
+    }
+}

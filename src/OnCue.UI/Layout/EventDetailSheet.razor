@@ -1,0 +1,474 @@
+@implements IDisposable
+@inject EventSheetService Sheet
+@inject CalendarStore Store
+@inject EventActions Actions
+@inject ToastService Toasts
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@*
+    Event detail as a draggable sheet (peek / half / full): when and where (with the user's room fix),
+    notes, reminders and per-event options. Imported events are read-only apart from these overlay settings;
+    the user's own events can also be edited and deleted.
+*@
+<OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@SourceName" Snaps="[0.32, 0.62, 1.0]" InitialSnap="1"
+         OnClosedCallback="OnClosed">
+    <HeaderEnd>
+        @if (_event is { } he && Actions.IsManual(he))
+        {
+            <OcIconButton Icon="edit" Label="@L["Event_Edit"]" Variant="IconButtonVariant.Tonal" Small OnClick="EditAsync" />
+        }
+        <OcIconButton Icon="close" Label="@L["Common_Close"]" Variant="IconButtonVariant.Tonal" Small OnClick="() => OnOpenChanged(false)" />
+    </HeaderEnd>
+    <ChildContent>
+    @if (_event is { } e)
+    {
+        var location = Store.LocationFor(e);
+        var overlay = Store.GetOverlay(e.Id);
+        <div class="detail" style="--event-color: var(--event-@Store.ColorFor(e))">
+            @if (e.Status == EventStatus.Cancelled)
+            {
+                <div class="detail-cancelled"><OcIcon Name="bell-off" Size="16" /> @L["Event_CancelledBanner"]</div>
+            }
+            @if (Store.IsHidden(e))
+            {
+                <div class="detail-hidden"><OcIcon Name="eye-off" Size="16" /> @L["Event_HiddenBanner"]</div>
+            }
+
+            <h3 class="detail-title">@(string.IsNullOrWhiteSpace(e.Title) ? L["Event_NoTitle"] : e.Title)</h3>
+            <p class="detail-when tabular">
+                <OcIcon Name="clock" Size="16" />
+                <span>@UiFormat.DayTitle(e.LocalStartDate(Clock.LocalTimeZone), Today, L) · @UiFormat.TimeRange(e, Clock.LocalTimeZone, L)</span>
+                @if (e.IsRecurring)
+                {
+                    <OcIcon Name="repeat" Size="16" Label="@L["Event_Repeats"]" />
+                }
+            </p>
+
+            @* ---- Where ---- *@
+            @if (location.Kind == LocationKind.Rooms)
+            {
+                <div class="detail-rooms">
+                    @foreach (var room in location.Rooms)
+                    {
+                        <div class="detail-room">
+                            <span class="detail-room-code tabular">@room.Code</span>
+                            <span class="detail-room-meta">
+                                @if (room.Floor is not null)
+                                {
+                                    <span class="detail-floor"><OcIcon Name="floor" Size="14" /> @UiFormat.Floor(room.Floor, L)</span>
+                                }
+                                @if (room.Building is not null)
+                                {
+                                    <span><OcIcon Name="building" Size="14" /> @L["Room_Building", room.Building]@(room.Address is null ? "" : $" · {room.Address}")</span>
+                                }
+                                else if (room.Address is not null)
+                                {
+                                    <span><OcIcon Name="building" Size="14" /> @room.Address</span>
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+            else if (location.Kind == LocationKind.Online)
+            {
+                <div class="detail-rooms"><OcRoomBadge Online Large /></div>
+            }
+            else if (location.Kind == LocationKind.Text)
+            {
+                <p class="detail-line"><OcIcon Name="pin" Size="16" /> <span>@location.Raw</span></p>
+            }
+
+            @if (_editingRoom)
+            {
+                <div class="detail-roomfix">
+                    <div class="detail-roomfix-fields">
+                        <OcTextField Label="@L["Event_Room"]" @bind-Value="_roomInput" Placeholder="H.5.314" AutoComplete="off" EnterKeyHint="next" />
+                        <OcTextField Label="@L["Event_Floor"]" @bind-Value="_floorInput" InputMode="numeric" Type="text" Placeholder="@FloorHint"
+                                     Error="@_floorError" EnterKeyHint="done" />
+                    </div>
+                    <div class="detail-actions">
+                        @if (overlay?.RoomOverride is not null || overlay?.FloorOverride is not null)
+                        {
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ResetRoomAsync">@L["Event_RoomReset"]</OcButton>
+                        }
+                        <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="() => _editingRoom = false">@L["Common_Cancel"]</OcButton>
+                        <OcButton Size="ButtonSize.Sm" OnClick="SaveRoomAsync">@L["Common_Save"]</OcButton>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="detail-link" @onclick="StartRoomEdit">
+                    <OcIcon Name="room" Size="14" />
+                    @(overlay?.RoomOverride is not null || overlay?.FloorOverride is not null ? L["Event_RoomCorrected"] : location.Kind == LocationKind.None ? L["Event_RoomAdd"] : L["Event_RoomFix"])
+                </button>
+            }
+
+            @if (e.CourseCode is not null || e.CourseName is not null)
+            {
+                <p class="detail-line">
+                    <OcIcon Name="notes" Size="16" />
+                    <span>
+                        @if (e.CourseCode is not null)
+                        {
+                            <OcBadge Tone="Tone.Primary">@e.CourseCode</OcBadge>
+                        }
+                        @e.CourseName
+                    </span>
+                </p>
+            }
+
+            @if (e.Teachers.Count > 0)
+            {
+                <p class="detail-line"><OcIcon Name="info" Size="16" /> <span>@string.Join(", ", e.Teachers)</span></p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(e.Description) && !Actions.IsManual(e) && Store.GetSource(e.SourceId)?.Preset != SourcePreset.HogeschoolRotterdam)
+            {
+                <div class="detail-description">@e.Description</div>
+            }
+
+            @* ---- Notes ---- *@
+            <section class="detail-section" aria-labelledby="detail-notes-h">
+                <h4 id="detail-notes-h" class="detail-section-title">@L["Notes_Title"]</h4>
+                <OcNoteEditor @ref="_notes" Key="@e.Id" Value="@overlay?.Note" OnSave="SaveNoteAsync" />
+            </section>
+
+            @* ---- Reminders ---- *@
+            <section class="detail-section" aria-labelledby="detail-rem-h">
+                <h4 id="detail-rem-h" class="detail-section-title">@L["Reminders_Title"]</h4>
+                <div class="detail-chips oc-no-drag">
+                    @foreach (var minutes in EventActions.ReminderChoices)
+                    {
+                        var m = minutes;
+                        <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="Reminders.Contains(m)" SelectedChanged="on => ToggleReminderAsync(m, on)" />
+                    }
+                </div>
+                <p class="detail-hint">@L["Reminders_Soon"]</p>
+            </section>
+
+            @* ---- Options ---- *@
+            <section class="detail-section" aria-labelledby="detail-opt-h">
+                <h4 id="detail-opt-h" class="detail-section-title">@L["Event_Options"]</h4>
+                <div class="detail-options">
+                    <div class="detail-option">
+                        <OcToggle Label="@L["Event_NoWake"]" Description="@L["Event_NoWakeHint"]" Checked="_noWake" CheckedChanged="SetNoWakeAsync" />
+                        @if (_noWake && HasSeries)
+                        {
+                            <OcSegmented TValue="bool" Options="ScopeOptions" Value="_noWakeSeries" ValueChanged="SetNoWakeScopeAsync" Block Label="@L["Event_Scope"]" />
+                        }
+                    </div>
+                    <div class="detail-option">
+                        <p class="detail-option-label">@L["Event_Color"]</p>
+                        <OcColorPicker Value="@Store.ColorFor(e)" ValueChanged="SetColorAsync" Label="@L["Event_Color"]" />
+                        @if (overlay?.Color is not null)
+                        {
+                            <button type="button" class="detail-link" @onclick="() => SetColorAsync(null)">@L["Event_ColorReset"]</button>
+                        }
+                    </div>
+                    <div class="detail-option">
+                        @if (HasSeries)
+                        {
+                            <div class="detail-actions detail-actions--start">
+                                <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="eye-off" OnClick="() => HideAsync(false)">@(Store.IsHidden(e) ? L["Event_Unhide"] : L["Event_HideThis"])</OcButton>
+                                @if (!Store.IsHidden(e))
+                                {
+                                    <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="() => HideAsync(true)">@L["Event_HideSeries"]</OcButton>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="eye-off" OnClick="() => HideAsync(false)">@(Store.IsHidden(e) ? L["Event_Unhide"] : L["Event_Hide"])</OcButton>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            @if (Actions.IsManual(e))
+            {
+                <section class="detail-section">
+                    @if (_confirmDelete)
+                    {
+                        <div class="detail-confirm" role="alertdialog" aria-label="@L["Event_DeleteConfirm"]">
+                            <p>@L["Event_DeleteConfirm"]</p>
+                            <div class="detail-actions">
+                                <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="() => _confirmDelete = false">@L["Common_Cancel"]</OcButton>
+                                @if (e.IsRecurring)
+                                {
+                                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" OnClick="() => DeleteAsync(true)">@L["Event_DeleteThis"]</OcButton>
+                                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" OnClick="() => DeleteAsync(false)">@L["Event_DeleteAll"]</OcButton>
+                                }
+                                else
+                                {
+                                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" OnClick="() => DeleteAsync(false)">@L["Common_Delete"]</OcButton>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <OcButton Variant="ButtonVariant.Ghost" Icon="trash" Class="detail-delete" OnClick="() => _confirmDelete = true">@L["Event_Delete"]</OcButton>
+                    }
+                </section>
+            }
+            else
+            {
+                <p class="detail-hint"><OcIcon Name="info" Size="14" /> @L["Event_ReadOnlyHint"]</p>
+            }
+        </div>
+    }
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private bool _open;
+    private CalendarEvent? _event;
+    private OcNoteEditor? _notes;
+    private bool _editingRoom;
+    private string? _roomInput;
+    private string? _floorInput;
+    private string? _floorError;
+    private bool _noWake;
+    private bool _noWakeSeries;
+    private bool _confirmDelete;
+    private IReadOnlyList<SegmentOption<bool>> ScopeOptions = [];
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private string? SourceName => _event is null ? null : Store.GetSource(_event.SourceId)?.Name;
+
+    private IReadOnlyList<int> Reminders => _event is null ? [] : Actions.RemindersFor(_event);
+
+    /// <summary>The floor the room code implies, shown as the floor field's placeholder (blank field = use it).</summary>
+    private string? FloorHint =>
+        _event is null ? null
+        : EventPresentation.Location(_event, new EventOverlay { Id = _event.Id, SourceId = _event.SourceId, RoomOverride = string.IsNullOrWhiteSpace(_roomInput) ? null : _roomInput.Trim() })
+            .Rooms.FirstOrDefault()?.Floor?.ToString(CultureInfo.CurrentCulture);
+
+    private bool HasSeries => _event is not null && (_event.IsRecurring || Actions.SeriesCount(_event) > 1);
+
+    protected override void OnInitialized()
+    {
+        ScopeOptions = [new(false, L["Event_ScopeThis"]), new(true, L["Event_ScopeSeries"])];
+        Sheet.Changed += OnSheetChanged;
+        Store.Changed += OnStoreChanged;
+    }
+
+    private void OnSheetChanged() => InvokeAsync(async () =>
+    {
+        if (Sheet.OpenEventId is { } id && Store.GetEvent(id) is { } e)
+        {
+            if (_notes is not null)
+            {
+                await _notes.FlushAsync();
+            }
+
+            Load(e);
+            _open = true;
+        }
+        else
+        {
+            _open = false;
+        }
+
+        StateHasChanged();
+    });
+
+    /// <summary>Manual edits regenerate occurrences: pick up the fresh copy (or close when it's gone).</summary>
+    private void OnStoreChanged() => InvokeAsync(() =>
+    {
+        if (_event is null || !_open)
+        {
+            return;
+        }
+
+        if (Store.GetEvent(_event.Id) is { } fresh)
+        {
+            _event = fresh;
+        }
+        else
+        {
+            _open = false;
+            Sheet.Close();
+        }
+
+        StateHasChanged();
+    });
+
+    private void Load(CalendarEvent e)
+    {
+        _event = e;
+        _editingRoom = false;
+        _confirmDelete = false;
+        _noWake = Actions.IsExcludedFromWakeUp(e, out _noWakeSeries);
+    }
+
+    private async Task OnOpenChanged(bool open)
+    {
+        if (!open && _notes is not null)
+        {
+            await _notes.FlushAsync();
+        }
+
+        _open = open;
+        if (!open)
+        {
+            Sheet.Close();
+        }
+    }
+
+    private void OnClosed() => _event = _open ? _event : null;
+
+    private Task SaveNoteAsync(string? note) => _event is null ? Task.CompletedTask : Actions.SaveNoteAsync(_event, note);
+
+    private Task ToggleReminderAsync(int minutes, bool on)
+    {
+        if (_event is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var current = Reminders.ToList();
+        if (on)
+        {
+            current.Add(minutes);
+        }
+        else
+        {
+            current.Remove(minutes);
+        }
+
+        return Actions.SetRemindersAsync(_event, current);
+    }
+
+    private async Task SetNoWakeAsync(bool on)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _noWake = on;
+        await Actions.SetWakeExclusionAsync(_event, on, on && _noWakeSeries && HasSeries);
+    }
+
+    private async Task SetNoWakeScopeAsync(bool series)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _noWakeSeries = series;
+        await Actions.SetWakeExclusionAsync(_event, true, series);
+    }
+
+    private Task SetColorAsync(string? color) => _event is null ? Task.CompletedTask : Actions.SetColorAsync(_event, color);
+
+    private void StartRoomEdit()
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        var overlay = Store.GetOverlay(_event.Id);
+        var location = Store.LocationFor(_event);
+        _roomInput = overlay?.RoomOverride ?? (location.Kind == LocationKind.Rooms ? location.Rooms[0].Code : null);
+        _floorInput = overlay?.FloorOverride?.ToString(CultureInfo.CurrentCulture); // blank = from the room code
+        _floorError = null;
+        _editingRoom = true;
+    }
+
+    private async Task SaveRoomAsync()
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        int? floor = null;
+        if (!string.IsNullOrWhiteSpace(_floorInput))
+        {
+            if (!int.TryParse(_floorInput.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var f) || f is < -5 or > 99)
+            {
+                _floorError = L["Event_FloorInvalid"];
+                return;
+            }
+
+            floor = f;
+        }
+
+        // Only store what differs from the feed, so a later feed fix isn't masked by an identical override.
+        var feed = EventPresentation.Location(_event, null);
+        var feedRoom = feed.Kind == LocationKind.Rooms ? feed.Rooms[0] : null;
+        var room = string.Equals(_roomInput?.Trim(), feedRoom?.Code, StringComparison.OrdinalIgnoreCase) ? null : _roomInput;
+        if (room is null && floor == feedRoom?.Floor)
+        {
+            floor = null;
+        }
+
+        await Actions.SetRoomOverrideAsync(_event, room, floor);
+        _editingRoom = false;
+        Toasts.Show(L["Event_RoomSaved"], ToastKind.Success);
+    }
+
+    private async Task ResetRoomAsync()
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        await Actions.SetRoomOverrideAsync(_event, null, null);
+        _editingRoom = false;
+    }
+
+    private async Task HideAsync(bool series)
+    {
+        if (_event is not { } e)
+        {
+            return;
+        }
+
+        var hiding = !Store.IsHidden(e);
+        await Actions.SetHiddenAsync(e, hiding, series);
+        if (hiding)
+        {
+            await OnOpenChanged(false);
+            Toasts.Show(series ? L["Event_HiddenSeriesToast"] : L["Event_HiddenToast"], ToastKind.Neutral, L["Common_Undo"],
+                () => Actions.SetHiddenAsync(e, false, series));
+        }
+    }
+
+    private async Task DeleteAsync(bool onlyThis)
+    {
+        if (_event is not { } e)
+        {
+            return;
+        }
+
+        await OnOpenChanged(false);
+        await Actions.DeleteManualAsync(e, onlyThis);
+        Toasts.Show(onlyThis ? L["Event_DeletedOne"] : L["Event_Deleted"], ToastKind.Success);
+    }
+
+    private async Task EditAsync()
+    {
+        if (_event?.ManualId is not { } id)
+        {
+            return;
+        }
+
+        await OnOpenChanged(false);
+        Nav.NavigateTo($"events/{id:N}/edit");
+    }
+
+    public void Dispose()
+    {
+        Sheet.Changed -= OnSheetChanged;
+        Store.Changed -= OnStoreChanged;
+    }
+}
