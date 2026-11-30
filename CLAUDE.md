@@ -1,0 +1,59 @@
+# OnCue: working notes for Claude
+
+Mobile-first calendar + alarm app (iOS, Android, web) on .NET 10 Blazor: a shared Razor Class Library UI,
+a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
+
+## Read first
+1. `docs/SPEC.md`: the product brief (features, milestones, test expectations).
+2. `DECISIONS.md`: how and why things were decided. Wins over the spec where they differ; add to it when you decide something.
+3. `CHANGELOG.md`: what each milestone delivered, what was verified, and what wasn't.
+4. `docs/test-checklists/`: per-milestone device checklists.
+
+## Where things stand
+- Milestones 1 (Foundation), 2 (Import & sync + brand kit) and 3 (Events & notes) are done.
+- **Next: Milestone 4, Reminders** (spec §5; plan in DECISIONS §9: Plugin.LocalNotification, notification budget planner, channels, quiet hours). Reminder offsets are already stored: `EventOverlay.ReminderOffsets`, `CalendarEvent.ReminderOffsets` (manual events), chips in the event sheet. `EventActions.RemindersFor(e)` gives the effective list.
+- Open from M3: the full on-screen keyboard behaviour still needs checking on a real phone (see the M3 checklist). iOS is compiled only (no Mac).
+
+## Working rules (from the user)
+- **Stop after each milestone for review.** At the end of a milestone:
+  - build Android, iOS and web;
+  - `dotnet test` passes;
+  - add a CHANGELOG entry;
+  - write a device checklist in `docs/test-checklists/`.
+- **Don't upgrade .NET or swap templates without asking.** ASP.NET packages are pinned to 10.0.15 (security advisories on 10.0.12).
+- Ask only questions that truly block you; decide the rest and record it in DECISIONS.md.
+
+## Security (non-negotiable)
+- The user's HR feed URL contains a personal token. Read it only from the `HR_ICS_URL` environment variable when a live check is needed. **Never commit, log, hard-code, or put it in tests or docs.** Tests use `tests/fixtures/hr-sample.ics` (anonymised).
+- Subscription URLs live in the secure store only; the UI shows `host ••••` (`SafeUrl.Mask`). The web proxy logs the host only.
+
+## Branding
+- The OnCue brand kit is the source of truth for colours, fonts, logo, icons and app icons. Its files are in `branding/` (guide, boards, store assets) and `src/OnCue.UI/wwwroot/brand/` (`brand.css`, sprite, logos).
+- `brand.css` is the only place with raw colour values. `css/tokens.css` maps them to semantic tokens.
+- Primary is Cue Orange with **Midnight text on it (never white)**. Fonts are Outfit (display) and Inter.
+
+## Code conventions
+- Core (`src/OnCue.Core`) stays platform-free and unit-tested. Time comes from `TimeProvider`, and tests use `FakeTimeProvider`.
+- Platform features go behind interfaces in `OnCue.Core.Abstractions`, with MAUI and web implementations; `AddOnCueUi()` registers the shared services.
+- UI components are `Oc*` in `src/OnCue.UI/Components`. Shared styles are global classes in `wwwroot/css/components.css`, because scoped CSS doesn't reach child components (use `::deep` under a scoped ancestor, or wrapper divs).
+- Every user-facing string goes through `L["Key"]` in `Resources/Strings.resx`. No literals in markup.
+- JS interop lives in `wwwroot/js/oncue.js` (sheets, wheel, keyboard, notes editor, downloads).
+- Storage is generic `IKeyValueStore` documents via `CalendarStore` (in-memory cache, write-through). JSON is source-generated in `CoreJson`; register new types there.
+- Manual events are serialised to iCalendar and expanded by the same importer and diff as subscriptions (DECISIONS §14).
+
+## Build, run, test
+```powershell
+dotnet test --project tests/OnCue.Core.Tests
+dotnet run --project src/OnCue.Web --launch-profile http        # web at http://localhost:5016
+dotnet build src/OnCue.App -t:Run -f net10.0-android -c Release  # deploy to emulator/phone (Debug -t:Run skips the deploy)
+dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check without a Mac
+```
+
+## Gotchas learned the hard way
+- Android: BlazorWebView's own back callback runs before `Page.OnBackButtonPressed`. `MainPage` registers an `OnBackPressedCallback` after it so sheets close first.
+- Android target SDK 36 is edge-to-edge: system-bar and IME overlap reach CSS via `--native-inset-*` and `--keyboard` from `MauiSystemChrome`.
+- External SVG `<use href="file.svg#id">` doesn't render in the Android WebView, so the icon sprite is inlined (`IconSprite`).
+- SQLite `PRAGMA journal_mode` must be read with `ExecuteScalarAsync<string>`.
+- `autofocus` doesn't work after in-app navigation; use `focusSelector` from oncue.js.
+- Directive attributes like `@onkeydown` / `@onfocusout` can't go on components; add an `EventCallback` parameter instead.
+- The first Ical.Net/NodaTime pass is slow on phones; it's warmed up off the UI thread at start-up (`SyncCoordinator`).
