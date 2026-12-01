@@ -7,6 +7,8 @@
 @inject CalendarStore Store
 @inject SyncCoordinator Coordinator
 @inject IncomingImports Incoming
+@inject OnCue.Core.Reminders.ReminderService Reminders
+@inject EventSheetService Sheet
 @*
     App frame: sidebar (≥900px) or tab bar (phone), the page, the floating "new event" button,
     quick-add and event-detail sheets and toasts. Page changes run as a View Transition where supported.
@@ -62,6 +64,7 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         Incoming.Arrived += OnIncoming;
+        Reminders.OpenRequested += OnReminderOpen;
         _locationChanging = Nav.RegisterLocationChangingHandler(async _ =>
         {
             // Capture the old page before the router swaps it (no-op without View Transitions).
@@ -85,6 +88,7 @@
             }
 
             OnIncoming();
+            OnReminderOpen(null); // a tapped reminder that launched the app
         }
 
         if (_transitionPending)
@@ -106,6 +110,22 @@
         Nav.NavigateTo(item is IncomingImport.Link ? "calendars/add/link?incoming=true" : "calendars/add/file?incoming=true");
     });
 
+    /// <summary>A reminder was tapped: show its event (on Today when we're on a page without the sheet's context).</summary>
+    private void OnReminderOpen(string? _) => InvokeAsync(() =>
+    {
+        if (Reminders.TakePendingOpen() is not { } eventId || Store.GetEvent(eventId) is null)
+        {
+            return;
+        }
+
+        if (IsImmersive)
+        {
+            Nav.NavigateTo("", replace: true);
+        }
+
+        Sheet.Open(eventId);
+    });
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
 
     private void OnInsetsChanged() => _ = InvokeAsync(ApplyInsetsAsync);
@@ -125,6 +145,7 @@
         Nav.LocationChanged -= OnLocationChanged;
         Chrome.InsetsChanged -= OnInsetsChanged;
         Incoming.Arrived -= OnIncoming;
+        Reminders.OpenRequested -= OnReminderOpen;
         _locationChanging?.Dispose();
     }
 }

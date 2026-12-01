@@ -30,6 +30,7 @@ public sealed class ManualEventService(CalendarStore store, TimeProvider clock)
             Name = name,
             Kind = SourceKind.Manual,
             Color = EventColors.NextUnused(store.Sources.Select(s => s.Color)),
+            DefaultReminders = store.Settings.Reminders.NewCalendarDefaults,
             LastOutcome = SyncOutcome.Success,
             CreatedAt = now,
             UpdatedAt = now,

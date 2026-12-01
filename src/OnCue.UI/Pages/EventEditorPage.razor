@@ -139,9 +139,13 @@ else
                     @foreach (var minutes in EventActions.ReminderChoices)
                     {
                         var m = minutes;
-                        <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="_reminders.Contains(m)" SelectedChanged="on => ToggleReminder(m, on)" />
+                        <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="ShownReminders.Contains(m)" SelectedChanged="on => ToggleReminder(m, on)" />
                     }
                 </div>
+                @if (_remindersFollowDefault)
+                {
+                    <p class="editor-hint">@(_allDay ? L["Reminders_AllDayHint"] : L["Reminders_FromCalendar"])</p>
+                }
                 <p class="oc-field-label">@L["Event_Color"]</p>
                 <OcColorPicker @bind-Value="_color" Label="@L["Event_Color"]" />
             </div>
@@ -203,6 +207,8 @@ else
     private DateOnly _until;
     private int _count = 10;
     private List<int> _reminders = [];
+    /// <summary>No reminders chosen on the event: the My events calendar default applies (saved as null).</summary>
+    private bool _remindersFollowDefault = true;
     private string? _note;
 
     private string? _titleError;
@@ -282,7 +288,7 @@ else
             _endDate = _date;
             _until = _date.AddMonths(3);
             _color = Manual.Source?.Color ?? EventColors.Default;
-            _reminders = [15];
+            _remindersFollowDefault = true;
         }
 
         _loaded = true;
@@ -317,6 +323,7 @@ else
         _place = m.Place;
         _color = m.Color ?? Manual.Source?.Color ?? EventColors.Default;
         _reminders = [.. m.ReminderOffsets ?? []];
+        _remindersFollowDefault = m.ReminderOffsets is null;
         var r = m.Repeat;
         _repeat = r.Frequency switch
         {
@@ -419,8 +426,20 @@ else
         }
     }
 
+    /// <summary>What the chips show: the event's own choice, or the calendar default it follows (none for all-day).</summary>
+    private IReadOnlyList<int> ShownReminders => !_remindersFollowDefault ? _reminders
+        : _allDay ? []
+        : Manual.Source is { } source ? source.DefaultReminders ?? [] // must match what ReminderService schedules
+        : Store.Settings.Reminders.NewCalendarDefaults;                // the calendar is created with these
+
     private void ToggleReminder(int minutes, bool on)
     {
+        if (_remindersFollowDefault)
+        {
+            _reminders = [.. ShownReminders];
+            _remindersFollowDefault = false;
+        }
+
         if (on)
         {
             _reminders.Add(minutes);
@@ -497,7 +516,7 @@ else
                 Place = string.IsNullOrWhiteSpace(_place) ? null : _place.Trim(),
                 Color = _color,
                 Repeat = BuildRepeat(),
-                ReminderOffsets = [.. _reminders.Distinct().Order()],
+                ReminderOffsets = _remindersFollowDefault ? null : [.. _reminders.Distinct().Order()],
             };
 
             await Manual.SaveAsync(definition, Actions.MyEventsName);

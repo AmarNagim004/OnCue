@@ -14,4 +14,5 @@ namespace OnCue.Core.Storage;
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(OnCue.Core.Calendars.Manual.ManualEvent))]
 [JsonSerializable(typeof(SeriesOverlay))]
+[JsonSerializable(typeof(OnCue.Core.Reminders.ReminderState))]
 public sealed partial class CoreJson : JsonSerializerContext;

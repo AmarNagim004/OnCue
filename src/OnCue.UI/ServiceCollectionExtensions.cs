@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Localization;
+using OnCue.UI.Resources;
 using OnCue.Core.Calendars.Import;
 using OnCue.Core.Calendars.Sync;
 using OnCue.Core.Storage;
@@ -12,7 +14,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the shared UI and Core services. Each head must also register its platform services:
     /// <c>IHaptics</c>, <c>IPlatformInfo</c>, <c>ISystemChrome</c>, <c>IClipboard</c>, <c>IKeyValueStore</c>,
-    /// <c>ISecureStore</c> and <c>ICalendarFetcher</c>.
+    /// <c>ISecureStore</c>, <c>ICalendarFetcher</c> and <c>INotificationScheduler</c>.
     /// </summary>
     public static IServiceCollection AddOnCueUi(this IServiceCollection services)
     {
@@ -26,6 +28,14 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<SyncCoordinator>();
         services.TryAddSingleton<IncomingImports>();
         services.TryAddSingleton<OnCue.Core.Calendars.Manual.ManualEventService>();
+        services.TryAddSingleton(sp => new OnCue.Core.Reminders.ReminderService(
+            sp.GetRequiredService<CalendarStore>(),
+            sp.GetRequiredService<OnCue.Core.Abstractions.INotificationScheduler>(),
+            sp.GetRequiredService<IKeyValueStore>(),
+            sp.GetRequiredService<TimeProvider>())
+        {
+            Strings = ReminderTexts.From(sp.GetRequiredService<IStringLocalizer<Strings>>()),
+        });
 
         // UI
         services.TryAddScoped<UiInterop>();

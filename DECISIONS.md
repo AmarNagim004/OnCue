@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)** / **(M2)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M4)** were added or changed while building that milestone.
 
-Last updated: 2026-11-30 (Milestone 2: import & sync, brand kit applied)
+Last updated: 2026-12-01 (Milestone 4: reminders)
 
 ---
 
@@ -136,10 +136,24 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 
 ## 9. Reminders
 
-- **`Plugin.LocalNotification` 14.x** (it ships `net10.0-android`/`-ios` builds and supports action buttons and channels). Shiny isn't needed: its hosting model is heavier and we use no other Shiny features.
+- **`Plugin.LocalNotification` 14.2.0** (it ships `net10.0-android`/`-ios` builds and supports action buttons and channels). Shiny isn't needed: its hosting model is heavier and we use no other Shiny features. **(M4)** The plugin also re-registers pending notifications after a reboot or app update (its own boot receiver), and hooks the activity's `OnCreate`/`OnNewIntent` for taps, so the head needs no extra Android code for that.
 - A **notification budget allocator** in Core: iOS allows 64 pending notifications in total. Alarms (including their follow-up chains) are reserved first, then reminders in time order. The window is recomputed after every sync, app open, edit, rule change and background refresh. Android uses the same planner with a larger cap.
-- Channels: `reminders` (default importance) and `alarms` (high, alarm sound). Quiet hours suppress reminder sound/vibration, never alarms.
+- Channels: `reminders` and `alarms` (high, alarm sound). Quiet hours suppress reminder sound/vibration, never alarms. **(M4)** Reminders ended up on high importance plus a separate quiet channel; see below.
 - Web: Notifications API from the service worker while the site or PWA is open, with a clear note that reliable reminders need the mobile app.
+
+**(M4) As built:**
+- **Pure planner, thin service.** `ReminderPlanner` (Core) turns events + offsets + state into the exact set of notifications for a rolling **14-day** window, sorted by fire time and cut where the budget runs out (`ReminderBudget(capacity, reservedForAlarms)`). When it is cut short, the last slot becomes a quiet **"Keep your reminders coming"** nudge one minute after the last scheduled reminder. `ReminderService` runs it and sends the platform **only the differences**, compared against what the platform reports as pending plus a fingerprint (time, text, silent) of what it last sent. A lost pending list (OS cleared it, reinstall) is repaired on the next run.
+- **Capacities:** iOS 64; Android 250 (no OS limit, but each pending notification is an AlarmManager entry, 500 per app, and alarms need room in M5); web 100. `ReminderService.ReservedForAlarms` is 0 until M5.
+- **When it reschedules:** debounced 1.5 s after any `CalendarStore` change (sync, edits, settings), on start, on resume, on every 15-minute foreground tick, after a Snooze/Got it, and at the end of the Android JobScheduler job and the iOS `BGAppRefreshTask` (even when the sync itself failed).
+- **Which reminders apply:** the event's own choice (overlay, or the definition for own events) wins, then the calendar default (`CalendarSource.DefaultReminders`). **All-day events never get calendar defaults** (a 15-min-before-midnight reminder is noise); reminders set on them count back from **09:00** on their first day. Calendars added before M4 have no default; new calendars get `ReminderPreferences.NewCalendarDefaults` (15 min, or what the onboarding step chose). Cancelled and hidden events and disabled calendars get nothing.
+- **Notification text** lives in Core (`ReminderText`) with localisable templates (`ReminderStrings`, filled from `Strings.resx` by the UI). Title counts down up to 2 h ("in 15 min", "in 1 h 30 min"), then names the time ("at 14:00", "tomorrow at 09:00", "Fri at 09:00"); repeats after the start say "started 5 min ago". The body is the location exactly as the UI shows it (`UiFormat.Where` now delegates to the same code), or the time range when there is no location.
+- **Repeat until Got it** is one app-wide setting (off / every 2, 5 or 10 min × 2, 3 or 5). Repeats are pre-scheduled notifications (no background process needed), and a chain stops before the event's next reminder or at the event's end. **Swiping away does not stop repeats; only Got it does.**
+- **Snooze / Got it / Open** act on a reminder key (`{eventId}|{offset}`), persisted in a small `ReminderState` document so every later reschedule honours them. Snooze acknowledges the chain and adds one notification 5 minutes later; Got it and Open acknowledge it. Delivered notifications of the chain are cleared from the shade. Acknowledgements are forgotten when the event ends.
+- **Notification ids:** reminders use a stable FNV hash of their identity in `[0x1000_0000, int.Max)`; ids below that range are left for alarms (M5), so a reminder reschedule never touches them. The test notification and the nudge have fixed ids.
+- **Android channels:** `reminders` uses **high** importance (heads-up: a reminder that only lands in the shade is easy to miss), and quiet hours post to a separate **`reminders_quiet`** channel (low importance, no sound or vibration), because Android fixes sound per channel. The `alarms` channel is created in M5 together with its sound. Exact timing: `USE_EXACT_ALARM` (API 33+, allowed for alarm-clock apps, which OnCue is from M5) and `SCHEDULE_EXACT_ALARM` up to API 32; schedule mode `ExactAllowWhileIdle`.
+- **iOS:** permission status is read from `UNUserNotificationCenter` (not-determined / denied / authorised). "Open settings" uses the notification-settings URL on iOS 16+. Reminders use the normal "active" interruption level; time-sensitive needs a paid-account entitlement and is left for alarms (M5).
+- **Permission flow:** never prompted at launch. The onboarding step (sample notification, lead-time choice) asks only after **Allow notifications** is tapped; Settings → Reminders offers it again, or "Open settings" after a refusal. Nothing is scheduled without permission, but the plan is still computed so Settings can show what would arrive.
+- **Web:** timers in the page (`notify.js`), notifications shown through a minimal service worker (`/sw.js`: no fetch handler, no caching) so Chrome shows **Snooze** and **Got it** buttons; the worker relays clicks to the open tab. A timer that fires more than 5 minutes late (laptop asleep) is dropped rather than shown late. Event ids are never put in a URL.
 
 ## 10. Alarms (decisions now, built in Milestone 5)
 

@@ -5,6 +5,8 @@ using OnCue.Core.Calendars.Sync;
 using OnCue.Core.Storage;
 using OnCue.Services;
 using OnCue.UI;
+using Plugin.LocalNotification;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace OnCue;
 
@@ -28,6 +30,9 @@ public static class MauiProgram
 #endif
         });
 
+        // Reminder notifications: category actions (Snooze, Got it, Open) and Android channels.
+        builder.UseLocalNotification(MauiNotificationScheduler.Configure);
+
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddOnCueUi();
 
@@ -40,6 +45,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<OnCue.Core.Abstractions.IFileExport, MauiFileExport>();
         builder.Services.AddSingleton<IKeyValueStore, SqliteKeyValueStore>();
         builder.Services.AddSingleton<ISecureStore, MauiSecureStore>();
+        builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IMauiInitializeService, NotificationBridge>());
         builder.Services.AddSingleton<ICalendarFetcher>(_ => new HttpCalendarFetcher(new HttpClient()));
         builder.Services.AddSingleton<MainPage>();
 
@@ -50,4 +57,14 @@ public static class MauiProgram
 
         return builder.Build();
     }
+}
+
+/// <summary>
+/// Subscribes to notification taps while the app is being built, so actions tapped while the app wasn't running
+/// (Android starts the process for the action receiver) still reach the reminder service.
+/// </summary>
+internal sealed class NotificationBridge : IMauiInitializeService
+{
+    public void Initialize(IServiceProvider services) =>
+        LocalNotificationCenter.Current.NotificationActionTapped += e => MauiNotificationScheduler.OnActionTapped(services, e);
 }

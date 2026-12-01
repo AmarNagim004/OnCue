@@ -18,25 +18,10 @@ public static class UiFormat
     public static string Floor(int? floor, IStringLocalizer<Strings> L) =>
         floor is null ? string.Empty : floor == 0 ? L["Room_GroundFloor"] : L["Room_Floor", floor.Value];
 
-    /// <summary>"WD.04.002 · Floor 4 · Wijnhaven 103", "H.1.114 (floor 1) or WD.04.002 (floor 4)", "Online".</summary>
-    public static string Where(LocationInfo location, IStringLocalizer<Strings> L)
-    {
-        switch (location.Kind)
-        {
-            case LocationKind.Online:
-                return L["Room_Online"];
-            case LocationKind.Text:
-                return location.Raw ?? string.Empty;
-            case LocationKind.Rooms when location.Rooms.Count == 1:
-                var r = location.Rooms[0];
-                return string.Join(" · ", new[] { r.Code, Floor(r.Floor, L), r.Address ?? "" }.Where(s => s.Length > 0));
-            case LocationKind.Rooms:
-                return string.Join($" {L["Room_Or"]} ", location.Rooms.Select(room =>
-                    room.Floor is null ? room.Code : $"{room.Code} ({Floor(room.Floor, L).ToLower(CultureInfo.CurrentCulture)})"));
-            default:
-                return string.Empty;
-        }
-    }
+    /// <summary>"WD.04.002 · Floor 4 · Wijnhaven 103", "H.1.114 (floor 1) or WD.04.002 (floor 4)", "Online".
+    /// Same text as in reminder notifications (one implementation, in Core).</summary>
+    public static string Where(LocationInfo location, IStringLocalizer<Strings> L) =>
+        OnCue.Core.Reminders.ReminderText.Where(location, ReminderTexts.From(L));
 
     public static string Countdown(TimeSpan remaining, IStringLocalizer<Strings> L)
     {
@@ -111,6 +96,10 @@ public static class UiFormat
         if (date == today.AddDays(-1)) return L["Day_Yesterday"];
         return Capitalize(date.ToString("dddd d MMMM", CultureInfo.CurrentCulture));
     }
+
+    /// <summary>"15 min before" or "15 min, 1 h before"; "None" when empty.</summary>
+    public static string ReminderSummary(IReadOnlyList<int> offsets, IStringLocalizer<Strings> L) =>
+        offsets.Count == 0 ? L["Reminders_None"] : string.Join(", ", offsets.Order().Select(m => ReminderLabel(m, L)));
 
     /// <summary>"At start", "10 min before", "1 h before", "1 day before".</summary>
     public static string ReminderLabel(int minutes, IStringLocalizer<Strings> L) => minutes switch

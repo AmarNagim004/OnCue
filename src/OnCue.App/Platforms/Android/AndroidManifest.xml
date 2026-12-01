@@ -6,4 +6,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Keeps the periodic calendar-refresh job scheduled across reboots. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Reminders (M4). Android 13+ asks the user; we show our own explainer first. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Exact reminder times. OnCue is an alarm-clock app (M5), which Play allows USE_EXACT_ALARM for (API 33+);
+         SCHEDULE_EXACT_ALARM covers API 31-32, where it is granted at install. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 </manifest>

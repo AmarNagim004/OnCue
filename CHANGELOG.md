@@ -1,5 +1,49 @@
 # Changelog
 
+## Milestone 4: Reminders (2026-12-01)
+
+### Reminders on the phone
+- **Local notifications** before your events (Plugin.LocalNotification 14.2), with where to go in the text:
+  title "Web App. Development in 15 min", body "WD.04.002 · Floor 4 · Wijnhaven 103". Several rooms: "H.1.114 (floor 1) or WD.04.002 (floor 4)". Online: "Online". Room corrections are used. Without a location the body shows the time.
+  Longer lead times name the time instead ("tomorrow at 09:00").
+- **Actions:** Snooze 5 min, Got it, Open (and tapping opens the event's sheet, also from a cold start).
+- **Repeat until Got it:** every 2, 5 or 10 min, 2, 3 or 5 times. A chain stops when the event's next reminder takes over or the event ends. Swiping away doesn't stop it; Got it does.
+- **Quiet hours:** reminders in the window arrive without sound or vibration (Android: a separate "Reminders during quiet hours" channel). Alarms will always ring.
+- **Rolling window:** a planner in Core keeps the soonest reminders pending within the platform budget (iOS 64; Android 250; slots can be reserved for alarms in M5), over the next 14 days. If the window is full, a quiet "Keep your reminders coming" notification is the last one.
+- **Rescheduled** after every sync, edit and settings change (debounced), on app start and resume, every 15 min while open, after Snooze/Got it, and from Android's background job and iOS background refresh. Only differences are sent to the OS, checked against what is actually pending (a reboot or a cleared list is repaired).
+- Android: `POST_NOTIFICATIONS`, exact timing (`USE_EXACT_ALARM` / `SCHEDULE_EXACT_ALARM` ≤ API 32), heads-up channel. The plugin restores pending reminders after a reboot.
+
+### Defaults and per-event choices
+- **Default reminders per calendar** (Settings → Calendars → a calendar → Reminders). New calendars get 15 min (or the onboarding choice). Calendars added before this update start with none.
+- The event sheet's chips now show what applies: "From the calendar's default reminders", or "Set for this event" with **Use calendar default**.
+- All-day events only get reminders set on them, counted from 09:00.
+- Hidden or cancelled events and hidden calendars get no reminders.
+
+### Screens
+- **Onboarding step** "Know where to go, on time": a sample notification, a lead-time choice and our own explainer **before** the system prompt ("Allow notifications" / "Not now").
+- **Settings → Reminders** (replaces "coming soon"): permission state (allow / open system settings after a refusal), what's scheduled and when the next one fires, master switch, defaults per calendar, repeat, quiet hours with time wheels, and **Send a test reminder**.
+
+### Web
+- Notifications API through a minimal service worker (`/sw.js`), with Snooze / Got it buttons in Chrome and Edge. Reminders only arrive while OnCue is open in a tab, and the app says so. Late timers (laptop asleep) are dropped rather than shown late.
+
+### Fixes found while building
+- iOS background refresh disposed its cancellation token while the work was still running, so cancelling on expiry would have thrown.
+- Web: passing the list of reminders to JavaScript spread it into separate arguments (`params object[]`), so nothing was scheduled.
+- Own events got a hard-coded 15-min reminder (quick add and new events in the editor), so they never followed the calendar default. They now follow it until you pick chips on the event; the editor says so.
+
+### Verified
+- **Android emulator (API 36, Release build):**
+  - onboarding explainer, then the system prompt only after **Allow notifications**; a refusal shows "Notifications are turned off", and **Open settings** opens OnCue's notification settings; turning them on there flips the card to "Reminders are on" on return;
+  - an exact alarm is registered (`USE_EXACT_ALARM`, window 0) and the reminder arrived **on time with the app process killed**: "Web App. Development in 15 min", the time as body, Snooze 5 min / Got it / Open, on the high-importance `reminders` channel;
+  - **Snooze** from the shade without the UI running: the notification cleared and came back 5 min later as "in 10 min";
+  - **Open** after killing the app: cold start straight onto the event's sheet, notification cleared.
+- **Web** (permission stubbed, because the preview browser auto-denies notifications): onboarding step, the service worker registers, Settings → Reminders states (denied, on, summary, test reminder), calendar default chips, event-sheet override and **Use calendar default**, Got it cancelling a reminder plus its repeats, Snooze rescheduling, and the snoozed reminder firing from the page timer with Snooze / Got it buttons.
+- **Not verified:** real phones (timing under Doze, sounds, heads-up), quiet hours on a device, reboot restore, iOS (compiles only; no Mac), Chrome's real permission prompt and notification UI.
+- **Seen, not changed:** Today's schedule header still says "1 events"; the plugin also creates its own "General" channel next to ours.
+
+### Tests
+- 269 unit tests (+39): notification text (countdown, named times, all-day, every room format incl. the HR fixture), planner (past and "now" skipped, cancelled, disabled, repeats and their limits, Got it, snooze, 64-limit with nudge, alarm reservation, snooze priority, horizon, quiet hours across midnight, all-day 09:00 anchor, DST, stable ids, which offsets apply) and the service end to end with a fake scheduler (only differences sent, repair after a lost list, window moving, no permission, Got it, dismiss, snooze surviving a restart, open, hidden/disabled, test reminder).
+
 ## Milestone 3: Events & notes (2026-11-30)
 
 ### Your own events ("My events")

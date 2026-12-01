@@ -3,9 +3,11 @@
 @inject TimeProvider Clock
 @inject NavigationManager Nav
 @inject IHaptics Haptics
+@inject OnCue.Core.Reminders.ReminderService Reminders
+@inject IPlatformInfo Platform
 @*
-    Onboarding: welcome → add a calendar (HR preset first) → done.
-    The permissions step (our own explainer before the system prompts) is added with reminders in milestone 4.
+    Onboarding: welcome → add a calendar (HR preset first) → reminders (our own explainer before the
+    system permission prompt) → done.
 *@
 <PageTitle>@AppInfo.Name</PageTitle>
 
@@ -74,8 +76,42 @@
             </section>
             break;
 
-        default:
+        case 2:
             <section class="welcome-step" @key="2">
+                <div class="welcome-hero welcome-hero--notif">
+                    <div class="welcome-notif" aria-hidden="true">
+                        <span class="welcome-notif-icon"><OcLogo Height="22" Decorative /></span>
+                        <span class="welcome-notif-text">
+                            <strong>@L["RemText_TestTitle"]</strong>
+                            <span>@L["RemText_TestBody"]</span>
+                        </span>
+                        <span class="welcome-notif-time">@L["Welcome_NotifNow"]</span>
+                    </div>
+                </div>
+                <h1 class="welcome-title welcome-title--sm" tabindex="-1">@L["Welcome_RemTitle"]</h1>
+                <p class="welcome-lead">@L["Welcome_RemLead", AppInfo.Name]</p>
+
+                <div class="welcome-rem-choice">
+                    <p class="oc-field-label">@L["Welcome_RemDefault"]</p>
+                    <OcSegmented TValue="int" Options="_leadOptions" Value="_lead" ValueChanged="v => _lead = v" Block Label="@L["Welcome_RemDefault"]" />
+                </div>
+
+                @if (!Platform.HasReliableNotifications)
+                {
+                    <p class="welcome-note"><OcIcon Name="smartphone" Size="16" /> @L["Reminders_WebNote", AppInfo.Name]</p>
+                }
+
+                <div class="welcome-actions">
+                    <OcButton Block Size="ButtonSize.Lg" Icon="bell" Loading="_asking" OnClick="AllowRemindersAsync">
+                        @(_access == NotificationAccess.Granted ? L["Welcome_Continue"] : L["Reminders_Allow"])
+                    </OcButton>
+                    <OcButton Variant="ButtonVariant.Ghost" Block OnClick="SkipRemindersAsync">@L["Welcome_NotNow"]</OcButton>
+                </div>
+            </section>
+            break;
+
+        default:
+            <section class="welcome-step" @key="3">
                 <div class="welcome-hero welcome-hero--done">
                     <span class="welcome-check"><OcIcon Name="check" Size="44" StrokeWidth="3" /></span>
                 </div>
@@ -90,11 +126,63 @@
 </div>
 
 @code {
-    private const int StepCount = 3;
+    private const int StepCount = 4;
     private int _step;
     private bool _showHr;
+    private bool _asking;
+    private int _lead = 15;
+    private NotificationAccess _access = NotificationAccess.NotAsked;
+    private SegmentOption<int>[] _leadOptions = [];
 
-    protected override async Task OnInitializedAsync() => await Store.EnsureLoadedAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _leadOptions = [new(0, L["Reminders_RepeatOff"]), new(5, L["Duration_Minutes", 5]), new(15, L["Duration_Minutes", 15]), new(30, L["Duration_Minutes", 30])];
+        await Store.EnsureLoadedAsync();
+        _lead = Store.Settings.Reminders.NewCalendarDefaults.FirstOrDefault(15);
+        _access = await Reminders.GetAccessAsync();
+    }
+
+    /// <summary>Our explainer first; the system prompt only after the user taps Allow.</summary>
+    private async Task AllowRemindersAsync()
+    {
+        await ApplyLeadAsync();
+        if (_access != NotificationAccess.Granted)
+        {
+            _asking = true;
+            try
+            {
+                _access = await Reminders.RequestAccessAsync();
+            }
+            finally
+            {
+                _asking = false;
+            }
+        }
+
+        Next();
+    }
+
+    private async Task SkipRemindersAsync()
+    {
+        await ApplyLeadAsync();
+        Next();
+    }
+
+    /// <summary>The chosen lead time becomes the default for the calendars added so far and for new ones.</summary>
+    private async Task ApplyLeadAsync()
+    {
+        IReadOnlyList<int> offsets = _lead > 0 ? [_lead] : [];
+        var now = Clock.GetUtcNow();
+        await Store.SaveSettingsAsync(Store.Settings with
+        {
+            Reminders = Store.Settings.Reminders with { NewCalendarDefaults = offsets },
+            UpdatedAt = now,
+        });
+        foreach (var source in Store.Sources)
+        {
+            await Store.SaveSourceAsync(source with { DefaultReminders = offsets, UpdatedAt = now });
+        }
+    }
 
     private void Next()
     {

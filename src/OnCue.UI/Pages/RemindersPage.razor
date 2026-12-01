@@ -1,0 +1,220 @@
+@page "/settings/reminders"
+@implements IDisposable
+@using OnCue.Core.Reminders
+@inject CalendarStore Store
+@inject ReminderService Reminders
+@inject IPlatformInfo Platform
+@inject TimeProvider Clock
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@*
+    Reminder settings: notification permission (with our own explainer before the system prompt),
+    the master switch, per-calendar defaults, repeating reminders, quiet hours and a test reminder.
+*@
+<PageTitle>@L["Settings_Reminders"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Settings_Reminders"]" BackHref="settings" />
+
+@if (!Platform.HasReliableNotifications)
+{
+    <OcCard Flat Class="rem-banner">
+        <OcIcon Name="smartphone" Size="20" />
+        <span>@L["Reminders_WebNote", AppInfo.Name]</span>
+    </OcCard>
+}
+
+<OcCard Class="rem-status">
+    @switch (_access)
+    {
+        case NotificationAccess.Granted:
+            <div class="rem-status-row">
+                <span class="rem-status-icon oc-tone--success"><OcIcon Name="bell" Size="22" /></span>
+                <span class="rem-status-text">
+                    <strong>@(Prefs.Enabled ? L["Reminders_On"] : L["Reminders_Paused"])</strong>
+                    <span>@Summary</span>
+                </span>
+            </div>
+            break;
+        case NotificationAccess.Denied:
+            <div class="rem-status-row">
+                <span class="rem-status-icon oc-tone--danger"><OcIcon Name="bell-off" Size="22" /></span>
+                <span class="rem-status-text">
+                    <strong>@L["Reminders_Blocked"]</strong>
+                    <span>@(Platform.IsNative ? L["Reminders_BlockedHint"] : L["Reminders_BlockedHintWeb"])</span>
+                </span>
+            </div>
+            @if (Platform.IsNative)
+            {
+                <OcButton Variant="ButtonVariant.Tonal" Block Icon="settings" OnClick="OpenSystemSettings">@L["Reminders_OpenSettings"]</OcButton>
+            }
+            break;
+        case NotificationAccess.Unsupported:
+            <div class="rem-status-row">
+                <span class="rem-status-icon oc-tone--neutral"><OcIcon Name="bell-off" Size="22" /></span>
+                <span class="rem-status-text"><strong>@L["Reminders_Unsupported"]</strong></span>
+            </div>
+            break;
+        default:
+            <div class="rem-status-row">
+                <span class="rem-status-icon oc-tone--accent"><OcIcon Name="bell" Size="22" /></span>
+                <span class="rem-status-text">
+                    <strong>@L["Reminders_AskTitle"]</strong>
+                    <span>@L["Reminders_AskBody"]</span>
+                </span>
+            </div>
+            <OcButton Block Icon="bell" Loading="_asking" OnClick="AskAsync">@L["Reminders_Allow"]</OcButton>
+            break;
+    }
+</OcCard>
+
+<OcListGroup>
+    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Reminders_Master"]" Subtitle="@L["Reminders_MasterHint"]" Chevron="false">
+        <Trailing><OcToggle Checked="Prefs.Enabled" CheckedChanged="v => SaveAsync(p => p with { Enabled = v })" AriaLabel="@L["Reminders_Master"]" /></Trailing>
+    </OcListRow>
+</OcListGroup>
+
+<OcListGroup Header="@L["Reminders_Calendars"]" Footer="@L["Reminders_CalendarsHint"]">
+    @if (Store.Sources.Count == 0)
+    {
+        <OcListRow Icon="calendar-add" Title="@L["Calendars_Add"]" Href="calendars/add" />
+    }
+    @foreach (var s in Store.Sources)
+    {
+        <OcListRow Dot="@s.Color" Title="@s.Name" Value="@UiFormat.ReminderSummary(s.DefaultReminders ?? [], L)" Href="@($"settings/calendars/{s.Id}#reminders")" />
+    }
+</OcListGroup>
+
+<OcListGroup Header="@L["Reminders_Repeat"]" Footer="@L["Reminders_RepeatHint"]">
+    <div class="rem-field">
+        <OcSegmented TValue="int" Options="_repeatEvery" Value="Prefs.RepeatEveryMinutes" ValueChanged="v => SaveAsync(p => p with { RepeatEveryMinutes = v })"
+                     Block Label="@L["Reminders_Repeat"]" />
+        @if (Prefs.RepeatEveryMinutes > 0)
+        {
+            <OcSegmented TValue="int" Options="_repeatCount" Value="Prefs.RepeatCount" ValueChanged="v => SaveAsync(p => p with { RepeatCount = v })"
+                         Block Label="@L["Reminders_RepeatTimes"]" />
+        }
+    </div>
+</OcListGroup>
+
+<OcListGroup Header="@L["Reminders_Quiet"]" Footer="@L["Reminders_QuietHint"]">
+    <OcListRow Icon="moon" IconTone="Tone.Neutral" Title="@L["Reminders_QuietToggle"]" Chevron="false">
+        <Trailing><OcToggle Checked="Prefs.QuietHoursEnabled" CheckedChanged="v => SaveAsync(p => p with { QuietHoursEnabled = v })" AriaLabel="@L["Reminders_QuietToggle"]" /></Trailing>
+    </OcListRow>
+    @if (Prefs.QuietHoursEnabled)
+    {
+        <OcListRow Title="@L["Reminders_QuietFrom"]" Value="@Time(Prefs.QuietStart)" OnClick="@(() => _wheel = "start")" />
+        <OcListRow Title="@L["Reminders_QuietUntil"]" Value="@Time(Prefs.QuietEnd)" OnClick="@(() => _wheel = "end")" />
+    }
+</OcListGroup>
+
+<OcButton Variant="ButtonVariant.Secondary" Block Icon="bell-ring" OnClick="TestAsync" Class="rem-test">@L["Reminders_Test"]</OcButton>
+
+<OcSheet IsOpen="_wheel is not null" IsOpenChanged="open => _wheel = open ? _wheel : null" FitContent
+         Title="@(_wheel == "start" ? L["Reminders_QuietFrom"] : L["Reminders_QuietUntil"])">
+    <div class="rem-wheel">
+        @if (_wheel is not null)
+        {
+            <OcTimeWheel Value="@(_wheel == "start" ? Prefs.QuietStart : Prefs.QuietEnd)" ValueChanged="SetQuietTime" MinuteStep="15"
+                         Label="@(_wheel == "start" ? L["Reminders_QuietFrom"] : L["Reminders_QuietUntil"])" />
+        }
+        <OcButton Block OnClick="() => _wheel = null">@L["Common_Done"]</OcButton>
+    </div>
+</OcSheet>
+
+@code {
+    private NotificationAccess _access = NotificationAccess.NotAsked;
+    private bool _asking;
+    private string? _wheel;
+    private SegmentOption<int>[] _repeatEvery = [];
+    private SegmentOption<int>[] _repeatCount = [];
+
+    private ReminderPreferences Prefs => Store.Settings.Reminders;
+
+    private string Summary
+    {
+        get
+        {
+            var plan = Reminders.LastPlan;
+            var count = plan.Items.Count(i => i.Kind != ReminderKind.Nudge);
+            if (!Prefs.Enabled || count == 0 || plan.Next is not { } next)
+            {
+                return L["Reminders_NoneScheduled"];
+            }
+
+            var zone = Clock.LocalTimeZone;
+            var when = $"{UiFormat.DayTitle(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(next.FireAt, zone).DateTime), DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), zone).DateTime), L)} {UiFormat.Time(next.FireAt, zone)}";
+            var text = count == 1 ? L["Reminders_ScheduledOne", when] : L["Reminders_Scheduled", count, when];
+            return plan.Truncated && plan.CoveredUntil is { } until
+                ? $"{text} {L["Reminders_Window", UiFormat.Time(until, zone), TimeZoneInfo.ConvertTime(until, zone).ToString("d MMM", CultureInfo.CurrentCulture)]}"
+                : text;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _repeatEvery = [new(0, L["Reminders_RepeatOff"]), new(2, L["Duration_Minutes", 2]), new(5, L["Duration_Minutes", 5]), new(10, L["Duration_Minutes", 10])];
+        _repeatCount = [new(2, L["Reminders_Times", 2]), new(3, L["Reminders_Times", 3]), new(5, L["Reminders_Times", 5])];
+        Store.Changed += OnChanged;
+        Reminders.Changed += OnChanged;
+        await Store.EnsureLoadedAsync();
+        _access = await Reminders.GetAccessAsync();
+        await Reminders.RescheduleAsync(); // fresh summary
+    }
+
+    private string Time(TimeOnly t) => t.ToString("t", CultureInfo.CurrentCulture);
+
+    private Task SaveAsync(Func<ReminderPreferences, ReminderPreferences> change) =>
+        Store.SaveSettingsAsync(Store.Settings with { Reminders = change(Prefs), UpdatedAt = Clock.GetUtcNow() });
+
+    private Task SetQuietTime(TimeOnly t) =>
+        _wheel == "start" ? SaveAsync(p => p with { QuietStart = t }) : SaveAsync(p => p with { QuietEnd = t });
+
+    private async Task AskAsync()
+    {
+        _asking = true;
+        try
+        {
+            _access = await Reminders.RequestAccessAsync();
+            Haptics.Play(_access == NotificationAccess.Granted ? HapticKind.Success : HapticKind.Error);
+        }
+        finally
+        {
+            _asking = false;
+        }
+    }
+
+    private async Task OpenSystemSettings()
+    {
+        if (!await Reminders.OpenSettingsAsync())
+        {
+            Toasts.Show(L["Reminders_BlockedHint"], ToastKind.Error);
+        }
+    }
+
+    private async Task TestAsync()
+    {
+        var access = await Reminders.SendTestAsync();
+        if (access != NotificationAccess.Granted)
+        {
+            _access = access;
+            Toasts.Show(L["Reminders_TestNeedsAccess"], ToastKind.Error);
+            return;
+        }
+
+        Haptics.Play(HapticKind.Success);
+        Toasts.Show(L["Reminders_TestSent"]);
+    }
+
+    /// <summary>Back from the system settings: the permission may have changed.</summary>
+    private void OnChanged() => InvokeAsync(async () =>
+    {
+        _access = await Reminders.GetAccessAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+        Reminders.Changed -= OnChanged;
+    }
+}

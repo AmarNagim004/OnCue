@@ -47,6 +47,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="sqlite-net-pcl" />
+    <PackageReference Include="Plugin.LocalNotification" />
   </ItemGroup>
 
   <ItemGroup>

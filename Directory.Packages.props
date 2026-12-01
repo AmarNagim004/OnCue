@@ -23,6 +23,7 @@
   <ItemGroup Label="MAUI">
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiPackageVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiPackageVersion)" />
+    <PackageVersion Include="Plugin.LocalNotification" Version="14.2.0" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">

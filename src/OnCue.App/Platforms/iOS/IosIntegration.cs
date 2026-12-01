@@ -36,7 +36,8 @@ internal static class IosIntegration
             return;
         }
 
-        using var cancel = new CancellationTokenSource();
+        // Not `using`: the work below outlives this method, so the source is disposed when it finishes.
+        var cancel = new CancellationTokenSource();
         task.ExpirationHandler = cancel.Cancel;
         _ = Task.Run(async () =>
         {
@@ -50,6 +51,22 @@ internal static class IosIntegration
                 ok = false;
             }
 
+            try
+            {
+                // Roll the 64-notification window forward even if the sync failed.
+                var reminders = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Reminders.ReminderService>();
+                if (reminders is not null)
+                {
+                    await reminders.RescheduleAsync(cancel.Token);
+                }
+            }
+            catch (Exception)
+            {
+                ok = false;
+            }
+
+            task.ExpirationHandler = null;
+            cancel.Dispose();
             task.SetTaskCompleted(ok);
         });
     }

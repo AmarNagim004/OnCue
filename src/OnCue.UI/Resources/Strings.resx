@@ -39,7 +39,7 @@
   <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="Settings_Calendars" xml:space="preserve"><value>Calendars</value></data>
   <data name="Settings_CalendarsHint" xml:space="preserve"><value>Subscriptions and imported files</value></data>
-  <data name="Settings_Reminders" xml:space="preserve"><value>Reminder defaults</value></data>
+  <data name="Settings_Reminders" xml:space="preserve"><value>Reminders</value></data>
   <data name="Settings_WakeUp" xml:space="preserve"><value>Wake-up rules</value></data>
   <data name="Settings_Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Settings_Theme" xml:space="preserve"><value>Theme</value></data>
@@ -318,7 +318,6 @@
   <data name="QuickAdd_Saved" xml:space="preserve"><value>Added for {0}</value></data>
   <data name="Reminder_AtStart" xml:space="preserve"><value>At start</value></data>
   <data name="Reminder_Before" xml:space="preserve"><value>{0} before</value></data>
-  <data name="Reminders_Soon" xml:space="preserve"><value>Reminder notifications start in the next update.</value></data>
   <data name="Reminders_Title" xml:space="preserve"><value>Reminders</value></data>
   <data name="RepeatEnd_After" xml:space="preserve"><value>After</value></data>
   <data name="RepeatEnd_Never" xml:space="preserve"><value>Never</value></data>
@@ -335,4 +334,70 @@
   <data name="Search_Past" xml:space="preserve"><value>Earlier</value></data>
   <data name="Search_Placeholder" xml:space="preserve"><value>Search events, rooms, notes</value></data>
   <data name="Search_Title" xml:space="preserve"><value>Search</value></data>
+  <data name="Settings_RemindersHint" xml:space="preserve"><value>Defaults, repeat, quiet hours</value></data>
+  <data name="Notify_Snooze" xml:space="preserve"><value>Snooze 5 min</value></data>
+  <data name="Notify_GotIt" xml:space="preserve"><value>Got it</value></data>
+  <data name="Notify_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Channel_Reminders" xml:space="preserve"><value>Reminders</value></data>
+  <data name="Channel_RemindersHint" xml:space="preserve"><value>Before your classes and events, with room and floor</value></data>
+  <data name="Channel_Quiet" xml:space="preserve"><value>Reminders during quiet hours</value></data>
+  <data name="Channel_QuietHint" xml:space="preserve"><value>Delivered without sound or vibration</value></data>
+  <data name="RemText_Now" xml:space="preserve"><value>{0} now</value></data>
+  <data name="RemText_In" xml:space="preserve"><value>{0} in {1}</value></data>
+  <data name="RemText_Started" xml:space="preserve"><value>{0} started {1} ago</value></data>
+  <data name="RemText_At" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="RemText_TomorrowAt" xml:space="preserve"><value>{0} tomorrow at {1}</value></data>
+  <data name="RemText_DayAt" xml:space="preserve"><value>{0} {1} at {2}</value></data>
+  <data name="RemText_Today" xml:space="preserve"><value>{0} today</value></data>
+  <data name="RemText_Tomorrow" xml:space="preserve"><value>{0} tomorrow</value></data>
+  <data name="RemText_OnDay" xml:space="preserve"><value>{0} on {1}</value></data>
+  <data name="RemText_NudgeTitle" xml:space="preserve"><value>Keep your reminders coming</value></data>
+  <data name="RemText_NudgeBody" xml:space="preserve"><value>Open {0} so it can schedule your next reminders.</value></data>
+  <data name="RemText_TestTitle" xml:space="preserve"><value>Web App. Development in 15 min</value></data>
+  <data name="RemText_TestBody" xml:space="preserve"><value>WD.04.002 · Floor 4 · Wijnhaven 103</value></data>
+  <data name="Reminders_None" xml:space="preserve"><value>None</value></data>
+  <data name="Reminders_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Reminders_FromCalendar" xml:space="preserve"><value>From the calendar's default reminders.</value></data>
+  <data name="Reminders_AllDayHint" xml:space="preserve"><value>All-day events only get reminders you set here (counted from 09:00).</value></data>
+  <data name="Reminders_Custom" xml:space="preserve"><value>Set for this event.</value></data>
+  <data name="Reminders_UseDefault" xml:space="preserve"><value>Use calendar default</value></data>
+  <data name="Reminders_WebNote" xml:space="preserve"><value>On the web, reminders only arrive while {0} is open in a tab. Use the mobile app for reliable reminders.</value></data>
+  <data name="Reminders_On" xml:space="preserve"><value>Reminders are on</value></data>
+  <data name="Reminders_Paused" xml:space="preserve"><value>Reminders are paused</value></data>
+  <data name="Reminders_Blocked" xml:space="preserve"><value>Notifications are turned off</value></data>
+  <data name="Reminders_BlockedHint" xml:space="preserve"><value>Turn on notifications for OnCue in your device settings to get reminders.</value></data>
+  <data name="Reminders_OpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="Reminders_Unsupported" xml:space="preserve"><value>This browser can't show notifications.</value></data>
+  <data name="Reminders_AskTitle" xml:space="preserve"><value>Get a nudge before class</value></data>
+  <data name="Reminders_AskBody" xml:space="preserve"><value>Allow notifications so reminders can tell you where to go: room, floor and address.</value></data>
+  <data name="Reminders_Allow" xml:space="preserve"><value>Allow notifications</value></data>
+  <data name="Reminders_Master" xml:space="preserve"><value>Reminders</value></data>
+  <data name="Reminders_MasterHint" xml:space="preserve"><value>Turn off to pause all reminders. Your choices are kept.</value></data>
+  <data name="Reminders_Calendars" xml:space="preserve"><value>Default per calendar</value></data>
+  <data name="Reminders_CalendarsHint" xml:space="preserve"><value>Used for events without reminders of their own. Change them per event in the event sheet.</value></data>
+  <data name="Reminders_Repeat" xml:space="preserve"><value>Repeat until Got it</value></data>
+  <data name="Reminders_RepeatTimes" xml:space="preserve"><value>How many times</value></data>
+  <data name="Reminders_RepeatOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Reminders_Times" xml:space="preserve"><value>{0}×</value></data>
+  <data name="Reminders_RepeatHint" xml:space="preserve"><value>A reminder keeps coming back until you tap Got it. It stops when the next reminder or the event's end comes.</value></data>
+  <data name="Reminders_Quiet" xml:space="preserve"><value>Quiet hours</value></data>
+  <data name="Reminders_QuietToggle" xml:space="preserve"><value>Quiet hours</value></data>
+  <data name="Reminders_QuietFrom" xml:space="preserve"><value>From</value></data>
+  <data name="Reminders_QuietUntil" xml:space="preserve"><value>Until</value></data>
+  <data name="Reminders_QuietHint" xml:space="preserve"><value>Reminders still arrive, without sound or vibration. Alarms always ring.</value></data>
+  <data name="Reminders_Test" xml:space="preserve"><value>Send a test reminder</value></data>
+  <data name="Reminders_TestSent" xml:space="preserve"><value>Test reminder sent</value></data>
+  <data name="Reminders_TestNeedsAccess" xml:space="preserve"><value>Allow notifications first</value></data>
+  <data name="Reminders_NoneScheduled" xml:space="preserve"><value>Nothing scheduled right now.</value></data>
+  <data name="Reminders_Scheduled" xml:space="preserve"><value>{0} reminders scheduled · next {1}</value></data>
+  <data name="Reminders_ScheduledOne" xml:space="preserve"><value>1 reminder scheduled · {0}</value></data>
+  <data name="Reminders_Window" xml:space="preserve"><value>Scheduled up to {0}, {1}; more follow when you open the app.</value></data>
+  <data name="Calendars_RemindersHint" xml:space="preserve"><value>For this calendar's timed events that have no reminders of their own.</value></data>
+  <data name="Welcome_RemTitle" xml:space="preserve"><value>Know where to go, on time</value></data>
+  <data name="Welcome_RemLead" xml:space="preserve"><value>{0} reminds you before each class with the room, floor and address.</value></data>
+  <data name="Welcome_RemDefault" xml:space="preserve"><value>Remind me before</value></data>
+  <data name="Welcome_NotifNow" xml:space="preserve"><value>now</value></data>
+  <data name="Welcome_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Welcome_NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="Reminders_BlockedHintWeb" xml:space="preserve"><value>Allow notifications for this site in your browser (the icon next to the address).</value></data>
 </root>

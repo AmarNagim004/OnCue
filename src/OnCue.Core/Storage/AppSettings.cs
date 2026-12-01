@@ -7,5 +7,7 @@ public sealed record AppSettings
 
     public bool OnboardingCompleted { get; init; }
 
+    public Reminders.ReminderPreferences Reminders { get; init; } = new();
+
     public DateTimeOffset UpdatedAt { get; init; }
 }

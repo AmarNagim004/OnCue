@@ -79,6 +79,12 @@ public sealed record CalendarSource
 
     public TimeSpan RefreshInterval { get; init; } = TimeSpan.FromHours(6);
 
+    /// <summary>
+    /// Reminder offsets (minutes before start) for this calendar's timed events that have no reminders of their own.
+    /// Null = none (calendars added before reminders existed).
+    /// </summary>
+    public IReadOnlyList<int>? DefaultReminders { get; init; }
+
     // ---- Sync state ----
     public SyncOutcome LastOutcome { get; init; } = SyncOutcome.Never;
 

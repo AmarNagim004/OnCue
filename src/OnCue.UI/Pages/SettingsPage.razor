@@ -11,9 +11,8 @@
 <OcListGroup>
     <OcListRow Icon="calendar" Title="@L["Settings_Calendars"]" Subtitle="@L["Settings_CalendarsHint"]" Href="settings/calendars"
                Value="@(Store.Sources.Count > 0 ? Store.Sources.Count.ToString(CultureInfo.CurrentCulture) : null)" />
-    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Settings_Reminders"]" Chevron="false">
-        <Trailing><OcBadge>@L["Common_ComingSoon"]</OcBadge></Trailing>
-    </OcListRow>
+    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Settings_Reminders"]" Subtitle="@L["Settings_RemindersHint"]" Href="settings/reminders"
+               Value="@(Store.Settings.Reminders.Enabled ? null : L["Reminders_Off"].Value)" />
     <OcListRow Icon="sunrise" IconTone="Tone.Warning" Title="@L["Settings_WakeUp"]" Chevron="false">
         <Trailing><OcBadge>@L["Common_ComingSoon"]</OcBadge></Trailing>
     </OcListRow>

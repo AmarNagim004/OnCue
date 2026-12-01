@@ -228,3 +228,10 @@
   align-self: flex-start;
   color: var(--color-danger-text);
 }
+
+.detail-hint--action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

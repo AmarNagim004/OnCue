@@ -17,6 +17,7 @@ builder.Services.AddSingleton<StorageModule>();
 builder.Services.AddSingleton<IKeyValueStore, IndexedDbKeyValueStore>();
 builder.Services.AddSingleton<ISecureStore, WebSecureStore>();
 builder.Services.AddSingleton<IClipboard, WebClipboard>();
+builder.Services.AddSingleton<INotificationScheduler, WebNotificationScheduler>();
 builder.Services.AddSingleton<ICalendarFetcher>(_ =>
     new ProxyCalendarFetcher(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));
 

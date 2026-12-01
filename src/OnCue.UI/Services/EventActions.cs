@@ -20,9 +20,27 @@ public sealed class EventActions(CalendarStore store, ManualEventService manual,
 
     public bool IsManual(CalendarEvent e) => e.ManualId is not null && store.GetSource(e.SourceId)?.Kind == SourceKind.Manual;
 
-    /// <summary>Overlay reminders win, then the event's own, else none (calendar defaults arrive with reminders).</summary>
+    /// <summary>The reminders that apply: the event's own choice, else the calendar default (see <see cref="OnCue.Core.Reminders.ReminderService.EffectiveOffsets"/>).</summary>
     public IReadOnlyList<int> RemindersFor(CalendarEvent e) =>
-        store.GetOverlay(e.Id)?.ReminderOffsets ?? e.ReminderOffsets ?? [];
+        OnCue.Core.Reminders.ReminderService.EffectiveOffsets(e, store.GetOverlay(e.Id), store.GetSource(e.SourceId));
+
+    /// <summary>True when the event follows its calendar's default (nothing set on the event itself).</summary>
+    public bool UsesCalendarDefault(CalendarEvent e) =>
+        store.GetOverlay(e.Id)?.ReminderOffsets is null && e.ReminderOffsets is null;
+
+    /// <summary>Drops the event's own reminders so the calendar default applies again.</summary>
+    public async Task ResetRemindersAsync(CalendarEvent e)
+    {
+        if (IsManual(e) && store.GetManual(e.ManualId!.Value) is { } def && def.ReminderOffsets is not null)
+        {
+            await manual.SaveAsync(def with { ReminderOffsets = null }, MyEventsName);
+        }
+
+        if (store.GetOverlay(e.Id)?.ReminderOffsets is not null)
+        {
+            await UpdateOverlayAsync(e, o => o with { ReminderOffsets = null });
+        }
+    }
 
     public Task SaveNoteAsync(CalendarEvent e, string? note) =>
         UpdateOverlayAsync(e, o => o with { Note = note });

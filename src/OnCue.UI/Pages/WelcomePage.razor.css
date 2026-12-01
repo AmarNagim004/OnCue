@@ -139,3 +139,74 @@
   margin-top: auto;
   padding-top: var(--space-6);
 }
+
+/* ---- Reminders step: a sample notification as the hero ---- */
+.welcome-hero--notif {
+  height: 136px;
+}
+
+.welcome-notif {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(100%, 340px);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised, var(--color-surface));
+  box-shadow: var(--shadow-lg);
+  text-align: start;
+  animation: welcome-notif-in var(--dur-slower) 250ms var(--ease-spring-bouncy) both;
+}
+
+.welcome-notif-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-fill);
+}
+
+.welcome-notif-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-subhead);
+}
+
+.welcome-notif-text strong {
+  font-weight: var(--weight-semibold, 600);
+}
+
+.welcome-notif-text span {
+  color: var(--color-text-secondary);
+}
+
+.welcome-notif-time {
+  align-self: flex-start;
+  margin-inline-start: auto;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+}
+
+@keyframes welcome-notif-in {
+  from { opacity: 0; transform: translateY(-24px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.welcome-rem-choice {
+  margin-top: var(--space-5);
+}
+
+.welcome-note {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-footnote);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-notif { animation: none; }
+}

@@ -109,7 +109,7 @@
                 LocalStart = start,
                 LocalEnd = start.AddMinutes(_duration),
                 TimeZoneId = ManualEvent.LocalZoneId(Clock.LocalTimeZone),
-                ReminderOffsets = [15],
+                ReminderOffsets = null, // follows the My events calendar default
             };
             await Manual.SaveAsync(definition, Actions.MyEventsName);
             await Close();

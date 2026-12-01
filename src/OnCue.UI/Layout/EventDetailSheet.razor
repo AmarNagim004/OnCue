@@ -145,7 +145,17 @@
                         <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="Reminders.Contains(m)" SelectedChanged="on => ToggleReminderAsync(m, on)" />
                     }
                 </div>
-                <p class="detail-hint">@L["Reminders_Soon"]</p>
+                @if (Actions.UsesCalendarDefault(e))
+                {
+                    <p class="detail-hint">@(e.IsAllDay ? L["Reminders_AllDayHint"] : L["Reminders_FromCalendar"])</p>
+                }
+                else
+                {
+                    <div class="detail-hint detail-hint--action">
+                        <span>@L["Reminders_Custom"]</span>
+                        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ResetRemindersAsync">@L["Reminders_UseDefault"]</OcButton>
+                    </div>
+                }
             </section>
 
             @* ---- Options ---- *@
@@ -342,6 +352,8 @@
 
         return Actions.SetRemindersAsync(_event, current);
     }
+
+    private Task ResetRemindersAsync() => _event is null ? Task.CompletedTask : Actions.ResetRemindersAsync(_event);
 
     private async Task SetNoWakeAsync(bool on)
     {

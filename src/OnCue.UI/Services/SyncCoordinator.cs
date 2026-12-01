@@ -7,7 +7,8 @@ namespace OnCue.UI.Services;
 /// When to refresh subscriptions while the app is open: on start, on resume, and every 15 minutes
 /// (each source still only syncs when its own interval is due). Background refresh is platform code.
 /// </summary>
-public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual, TimeProvider clock) : IDisposable
+public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
+    OnCue.Core.Reminders.ReminderService reminders, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
     private ITimer? _timer;
@@ -24,11 +25,17 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
 
         _ = RegenerateManualAsync();
         _ = RunDueAsync();
+        // Follows every data change from here on (debounced) and plans the first window now.
+        reminders.Start();
         _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
     }
 
     /// <summary>App came back to the foreground.</summary>
-    public void OnResumed() => _ = RunDueAsync();
+    public void OnResumed()
+    {
+        _ = RunDueAsync();
+        reminders.RequestReschedule(); // time moved on: roll the reminder window forward
+    }
 
     public Task<IReadOnlyList<SyncReport>> RefreshAllAsync() => sync.SyncDueAsync(force: true);
 
@@ -37,6 +44,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         try
         {
             await sync.SyncDueAsync();
+            reminders.RequestReschedule(); // also when nothing changed: the window rolls forward every tick
         }
         catch (Exception)
         {

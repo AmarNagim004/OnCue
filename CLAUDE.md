@@ -10,9 +10,10 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1 (Foundation), 2 (Import & sync + brand kit) and 3 (Events & notes) are done.
-- **Next: Milestone 4, Reminders** (spec §5; plan in DECISIONS §9: Plugin.LocalNotification, notification budget planner, channels, quiet hours). Reminder offsets are already stored: `EventOverlay.ReminderOffsets`, `CalendarEvent.ReminderOffsets` (manual events), chips in the event sheet. `EventActions.RemindersFor(e)` gives the effective list.
-- Open from M3: the full on-screen keyboard behaviour still needs checking on a real phone (see the M3 checklist). iOS is compiled only (no Mac).
+- Milestones 1 (Foundation), 2 (Import & sync + brand kit), 3 (Events & notes) and 4 (Reminders) are done.
+- **Next: Milestone 5, Alarms** (spec §6; plan in DECISIONS §10). Hooks already in place from M4: `ReminderService.ReservedForAlarms` (slots kept free in the iOS 64 budget), notification ids below `ReminderPlanner.IdBase` are free for alarms, and the Android `alarms` channel is still to be created (with its sound).
+- Reminders: `ReminderPlanner` (pure, Core) → `ReminderService` (diffs against pending) → `INotificationScheduler` (`MauiNotificationScheduler` / `WebNotificationScheduler`). Notification text is `ReminderText` with `ReminderStrings` filled from resx (`ReminderTexts.From`).
+- Open from M3/M4: on-screen keyboard and all notification behaviour still need checking on real phones (see the M3 and M4 checklists). iOS is compiled only (no Mac).
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:
@@ -36,7 +37,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 - Core (`src/OnCue.Core`) stays platform-free and unit-tested. Time comes from `TimeProvider`, and tests use `FakeTimeProvider`.
 - Platform features go behind interfaces in `OnCue.Core.Abstractions`, with MAUI and web implementations; `AddOnCueUi()` registers the shared services.
 - UI components are `Oc*` in `src/OnCue.UI/Components`. Shared styles are global classes in `wwwroot/css/components.css`, because scoped CSS doesn't reach child components (use `::deep` under a scoped ancestor, or wrapper divs).
-- Every user-facing string goes through `L["Key"]` in `Resources/Strings.resx`. No literals in markup.
+- Every user-facing string goes through `L["Key"]` in `Resources/Strings.resx`. No literals in markup. Native code outside DI uses `Strings.Get("Key")`.
 - JS interop lives in `wwwroot/js/oncue.js` (sheets, wheel, keyboard, notes editor, downloads).
 - Storage is generic `IKeyValueStore` documents via `CalendarStore` (in-memory cache, write-through). JSON is source-generated in `CoreJson`; register new types there.
 - Manual events are serialised to iCalendar and expanded by the same importer and diff as subscriptions (DECISIONS §14).
@@ -57,3 +58,6 @@ dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check
 - `autofocus` doesn't work after in-app navigation; use `focusSelector` from oncue.js.
 - Directive attributes like `@onkeydown` / `@onfocusout` can't go on components; add an `EventCallback` parameter instead.
 - The first Ical.Net/NodaTime pass is slow on phones; it's warmed up off the UI thread at start-up (`SyncCoordinator`).
+- JS interop: passing an `object[]` as the only argument to `InvokeVoidAsync` spreads it into separate JS arguments. Cast it to `object`.
+- Static JS modules are fingerprinted through the import map (`./js/notify.js` → `./js/notify.<hash>.js`); to poke a module from DevTools, import the mapped URL or you get a second instance.
+- The built-in preview browser auto-denies notification permission; to test web reminders there, stub `Notification.permission` and `ServiceWorkerRegistration.prototype.showNotification` in the page (a full reload drops the stub, so navigate in-app).

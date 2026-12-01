@@ -71,6 +71,20 @@ else
         </OcListRow>
     </OcListGroup>
 
+    <div id="reminders">
+        <OcListGroup Header="@L["Reminders_Title"]" Footer="@L["Calendars_RemindersHint"]">
+            <div class="cal-detail-field">
+                <div class="cal-detail-chips">
+                    @foreach (var minutes in EventActions.ReminderChoices)
+                    {
+                        var m = minutes;
+                        <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="(s.DefaultReminders ?? []).Contains(m)" SelectedChanged="on => ToggleDefaultReminder(m, on)" />
+                    }
+                </div>
+            </div>
+        </OcListGroup>
+    </div>
+
     @if (s.Kind == SourceKind.Subscription)
     {
         <OcListGroup Header="@L["Calendars_Refresh"]" Footer="@L["Calendars_RefreshHint"]">
@@ -145,6 +159,17 @@ else
     private Task SetColor(string color) => Update(s => s with { Color = color });
 
     private Task SetEnabled(bool enabled) => Update(s => s with { Enabled = enabled });
+
+    private Task ToggleDefaultReminder(int minutes, bool on) => Update(s =>
+    {
+        var current = (s.DefaultReminders ?? []).Where(m => m != minutes).ToList();
+        if (on)
+        {
+            current.Add(minutes);
+        }
+
+        return s with { DefaultReminders = current.Order().ToList() };
+    });
 
     private Task SetInterval(int hours) => Update(s => s with { RefreshInterval = TimeSpan.FromHours(hours) });
 
