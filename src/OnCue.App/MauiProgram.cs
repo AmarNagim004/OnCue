@@ -26,7 +26,11 @@ public static class MauiProgram
                     return true;
                 })
                 .DidEnterBackground(_ => IosIntegration.ScheduleBackgroundRefresh())
-                .OpenUrl((_, url, _) => IosIntegration.OpenUrl(url)));
+                .OpenUrl((_, url, _) => IosIntegration.OpenUrl(url))
+                // Scene lifecycle (iOS 27 SDK): backgrounding and URLs arrive per scene instead.
+                .SceneDidEnterBackground(_ => IosIntegration.ScheduleBackgroundRefresh())
+                .SceneOpenUrl((_, contexts) => IosIntegration.OpenUrls(contexts))
+                .SceneWillConnect((_, _, options) => IosIntegration.OpenUrls(options.UrlContexts)));
 #endif
         });
 

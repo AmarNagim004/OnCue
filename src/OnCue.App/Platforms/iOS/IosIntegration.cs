@@ -71,6 +71,18 @@ internal static class IosIntegration
         });
     }
 
+    /// <summary>Scene lifecycle: URLs opened while running, or the ones that launched the app.</summary>
+    public static bool OpenUrls(NSSet<UIKit.UIOpenUrlContext>? contexts)
+    {
+        var handled = false;
+        foreach (var context in contexts?.ToArray() ?? [])
+        {
+            handled |= OpenUrl(context.Url);
+        }
+
+        return handled;
+    }
+
     public static bool OpenUrl(NSUrl url)
     {
         var incoming = IPlatformApplication.Current?.Services.GetService<IncomingImports>();
