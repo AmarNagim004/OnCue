@@ -40,7 +40,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.404'
+          global-json-file: global.json
 
       - name: Install the iOS workload
         run: dotnet workload install maui-ios

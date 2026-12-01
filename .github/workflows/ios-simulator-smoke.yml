@@ -1,0 +1,101 @@
+# Launches OnCue in an iPhone simulator on GitHub's Mac runner and checks it is still running after start-up.
+# Collects the app's console output, the system log, crash reports and a screenshot as an artifact, so iOS
+# launch problems can be diagnosed without a Mac. Debug and Release (Release trims like the device build).
+name: iOS simulator smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'milestones-*']
+    paths:
+      - 'src/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.github/workflows/ios-simulator-smoke.yml'
+
+concurrency:
+  group: ios-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  XCODE_VERSION: '27.2'
+  SIM_RUNTIME: 'iOS-27-2'
+  SIM_DEVICE: 'iPhone 17'
+
+jobs:
+  launch:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install the iOS workload
+        run: dotnet workload install maui-ios
+
+      - name: Build for the simulator
+        run: >
+          dotnet build src/OnCue.App/OnCue.App.csproj
+          -c ${{ matrix.configuration }}
+          -f net10.0-ios
+          -p:OnCueIosOnly=true
+          -p:RuntimeIdentifier=iossimulator-arm64
+
+      - name: Boot a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r --arg rt "$SIM_RUNTIME" --arg name "$SIM_DEVICE" \
+            '.devices | to_entries[] | select(.key | endswith($rt)) | .value[] | select(.name == $name) | .udid' | head -n 1)
+          if [ -z "$udid" ]; then xcrun simctl list devices available; echo "No $SIM_DEVICE on $SIM_RUNTIME"; exit 1; fi
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Install and launch
+        id: launch
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          mkdir -p out
+          app=$(find src/OnCue.App/bin/${{ matrix.configuration }}/net10.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' -type d | head -n 1)
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          echo "Installing $app ($bundle)"
+          xcrun simctl install "$UDID" "$app"
+          # Console output of the app (stdout/stderr: .NET exceptions end up here).
+          xcrun simctl launch --console-pty "$UDID" "$bundle" > out/console.log 2>&1 &
+          sleep 45
+          xcrun simctl io "$UDID" screenshot out/screenshot.png || true
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "$bundle"; then
+            echo "running=true" >> "$GITHUB_OUTPUT"; echo "App is running after 45 s"
+          else
+            echo "running=false" >> "$GITHUB_OUTPUT"; echo "::error::App is not running 45 s after launch (crashed?)"
+          fi
+          xcrun simctl spawn "$UDID" log show --last 5m --style compact \
+            --predicate 'process CONTAINS "OnCue" OR eventMessage CONTAINS "OnCue"' > out/oslog.txt 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/*OnCue* out/ 2>/dev/null || true
+          echo "---- console (tail) ----"; tail -n 80 out/console.log || true
+          echo "---- crash reports ----"; ls -1 out/ || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-sim-${{ matrix.configuration }}
+          path: out/
+          retention-days: 14
+
+      - name: Fail when the app didn't stay up
+        if: steps.launch.outputs.running != 'true'
+        run: exit 1
