@@ -76,14 +76,17 @@ jobs:
           xcrun simctl install "$UDID" "$app"
           # Console output of the app (stdout/stderr: .NET exceptions end up here).
           xcrun simctl launch --console-pty "$UDID" "$bundle" > out/console.log 2>&1 &
-          sleep 45
-          xcrun simctl io "$UDID" screenshot out/screenshot.png || true
+          # Screenshots over time: the web UI replaces the boot logo once Blazor has rendered.
+          for t in 30 90 150; do
+            sleep $(( t - ${prev:-0} )); prev=$t
+            xcrun simctl io "$UDID" screenshot "out/screenshot-${t}s.png" || true
+          done
           if xcrun simctl spawn "$UDID" launchctl list | grep -q "$bundle"; then
-            echo "running=true" >> "$GITHUB_OUTPUT"; echo "App is running after 45 s"
+            echo "running=true" >> "$GITHUB_OUTPUT"; echo "App is running after 150 s"
           else
-            echo "running=false" >> "$GITHUB_OUTPUT"; echo "::error::App is not running 45 s after launch (crashed?)"
+            echo "running=false" >> "$GITHUB_OUTPUT"; echo "::error::App is not running 150 s after launch (crashed?)"
           fi
-          xcrun simctl spawn "$UDID" log show --last 5m --style compact \
+          xcrun simctl spawn "$UDID" log show --last 8m --style compact \
             --predicate 'process CONTAINS "OnCue" OR eventMessage CONTAINS "OnCue"' > out/oslog.txt 2>&1 || true
           cp ~/Library/Logs/DiagnosticReports/*OnCue* out/ 2>/dev/null || true
           echo "---- console (tail) ----"; tail -n 80 out/console.log || true
