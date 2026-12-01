@@ -1,0 +1,85 @@
+# Builds an UNSIGNED OnCue .ipa for sideloading onto an iPhone (AltStore, Sideloadly, etc. re-sign it with your
+# own Apple ID on install). No certificates or secrets are used. See docs/ios-sideload.md.
+name: iOS sideload build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'milestones-*']
+    tags: ['v*']
+    paths:
+      - 'src/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - '.github/workflows/ios-sideload.yml'
+
+permissions:
+  contents: write # only used to attach the .ipa to a GitHub release on v* tags
+
+concurrency:
+  group: ios-sideload-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Must match the iOS SDK of the .NET iOS workload (27.2 for .NET 10 at the time of writing).
+  XCODE_VERSION: '27.2'
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+
+      - name: Install the iOS workload
+        run: dotnet workload install maui-ios
+
+      - name: Build (Release, device, unsigned)
+        # TargetFrameworks is overridden so restore doesn't need the Android workload on this runner.
+        run: >
+          dotnet build src/OnCue.App/OnCue.App.csproj
+          -c Release
+          -f net10.0-ios
+          -p:TargetFrameworks=net10.0-ios
+          -p:RuntimeIdentifier=ios-arm64
+          -p:EnableCodeSigning=false
+          -p:CodesignRequireProvisioningProfile=false
+
+      - name: Package .ipa
+        id: package
+        run: |
+          app=$(find src/OnCue.App/bin/Release/net10.0-ios/ios-arm64 -maxdepth 1 -name '*.app' -type d | head -n 1)
+          if [ -z "$app" ]; then echo "No .app bundle found"; exit 1; fi
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+          name="OnCue-${version}-${GITHUB_SHA::7}-unsigned.ipa"
+          mkdir -p out/Payload
+          cp -R "$app" out/Payload/
+          (cd out && zip -qry "$name" Payload)
+          ls -lh "out/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: out/${{ steps.package.outputs.name }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Unsigned iOS build for sideloading. See docs/ios-sideload.md."
+          gh release upload "$GITHUB_REF_NAME" "out/${{ steps.package.outputs.name }}" --clobber

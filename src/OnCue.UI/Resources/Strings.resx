@@ -400,4 +400,101 @@
   <data name="Welcome_Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Welcome_NotNow" xml:space="preserve"><value>Not now</value></data>
   <data name="Reminders_BlockedHintWeb" xml:space="preserve"><value>Allow notifications for this site in your browser (the icon next to the address).</value></data>
+  <data name="AlarmPerm_Fix" xml:space="preserve"><value>Fix</value></data>
+  <data name="AlarmPerm_Notifications" xml:space="preserve"><value>Notifications are off</value></data>
+  <data name="AlarmPerm_NotificationsHint" xml:space="preserve"><value>Alarms need notifications to show the ringing screen.</value></data>
+  <data name="AlarmPerm_ExactAlarms" xml:space="preserve"><value>Alarms may ring late</value></data>
+  <data name="AlarmPerm_ExactAlarmsHint" xml:space="preserve"><value>Allow "Alarms &amp; reminders" so OnCue rings on the minute.</value></data>
+  <data name="AlarmPerm_FullScreen" xml:space="preserve"><value>The ringing screen can't show over the lock screen</value></data>
+  <data name="AlarmPerm_FullScreenHint" xml:space="preserve"><value>Allow full-screen notifications for OnCue.</value></data>
+  <data name="AlarmPerm_Battery" xml:space="preserve"><value>Battery saving may stop alarms</value></data>
+  <data name="AlarmPerm_BatteryHint" xml:space="preserve"><value>Let OnCue run without battery restrictions so alarms always ring.</value></data>
+  <data name="AlarmPerm_Motion" xml:space="preserve"><value>Step counting is off</value></data>
+  <data name="AlarmPerm_MotionHint" xml:space="preserve"><value>Allow physical activity so the Steps mission can count.</value></data>
+  <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Alarm</value></data>
+  <data name="Alarm_RingingBody" xml:space="preserve"><value>Tap to stop</value></data>
+  <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue and finish your mission to stop the alarm.</value></data>
+  <data name="Alarm_Snooze" xml:space="preserve"><value>Snooze</value></data>
+  <data name="Alarm_New" xml:space="preserve"><value>New alarm</value></data>
+  <data name="Alarm_Edit" xml:space="preserve"><value>Edit alarm</value></data>
+  <data name="Alarm_EditAria" xml:space="preserve"><value>Edit the {0} alarm</value></data>
+  <data name="Alarm_NotFound" xml:space="preserve"><value>This alarm no longer exists</value></data>
+  <data name="Alarm_Time" xml:space="preserve"><value>Alarm time</value></data>
+  <data name="Alarm_RingsIn" xml:space="preserve"><value>Rings in {0}</value></data>
+  <data name="Alarm_SetFor" xml:space="preserve"><value>Alarm set for {0} from now</value></data>
+  <data name="Alarm_Toggle" xml:space="preserve"><value>{0} alarm on</value></data>
+  <data name="Alarm_Once" xml:space="preserve"><value>Once</value></data>
+  <data name="Alarm_EveryDay" xml:space="preserve"><value>Every day</value></data>
+  <data name="Alarm_Weekdays" xml:space="preserve"><value>Weekdays</value></data>
+  <data name="Alarm_Weekend" xml:space="preserve"><value>Weekends</value></data>
+  <data name="Alarm_Skips" xml:space="preserve"><value>skips {0}</value></data>
+  <data name="Alarm_Repeat" xml:space="preserve"><value>Repeat</value></data>
+  <data name="Alarm_SkipNext" xml:space="preserve"><value>Skip next</value></data>
+  <data name="Alarm_SkipNextHint" xml:space="preserve"><value>Don't ring the next time; repeat as usual after that.</value></data>
+  <data name="Alarm_Label" xml:space="preserve"><value>Label</value></data>
+  <data name="Alarm_LabelPlaceholder" xml:space="preserve"><value>Wake up, Gym, Pills…</value></data>
+  <data name="Alarm_Mission" xml:space="preserve"><value>Mission to stop it</value></data>
+  <data name="Alarm_Sound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Alarm_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Alarm_Gradual" xml:space="preserve"><value>Gradually louder</value></data>
+  <data name="Alarm_GradualHint" xml:space="preserve"><value>Starts soft and reaches full volume after 30 seconds.</value></data>
+  <data name="Alarm_Vibrate" xml:space="preserve"><value>Vibrate</value></data>
+  <data name="Alarm_SnoozeAllow" xml:space="preserve"><value>Allow snooze</value></data>
+  <data name="Alarm_SnoozeLength" xml:space="preserve"><value>Snooze for</value></data>
+  <data name="Alarm_SnoozeMax" xml:space="preserve"><value>At most</value></data>
+  <data name="Alarm_SnoozeUnlimited" xml:space="preserve"><value>No limit</value></data>
+  <data name="Alarm_Test" xml:space="preserve"><value>Test alarm</value></data>
+  <data name="Alarm_Delete" xml:space="preserve"><value>Delete alarm</value></data>
+  <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tap again to delete</value></data>
+  <data name="Alarm_Deleted" xml:space="preserve"><value>Alarm deleted</value></data>
+  <data name="Alarms_IosNote" xml:space="preserve"><value>On iPhone, alarms arrive as notifications that keep coming every minute until you finish the mission in OnCue. They don't ring in silent mode or Focus.</value></data>
+  <data name="Channel_Alarms" xml:space="preserve"><value>Alarms</value></data>
+  <data name="Channel_AlarmsHint" xml:space="preserve"><value>The ringing screen of your alarms</value></data>
+  <data name="Common_Less" xml:space="preserve"><value>Less</value></data>
+  <data name="Common_More" xml:space="preserve"><value>More</value></data>
+  <data name="Mission_None" xml:space="preserve"><value>None</value></data>
+  <data name="Mission_Math" xml:space="preserve"><value>Math</value></data>
+  <data name="Mission_Shake" xml:space="preserve"><value>Shake</value></data>
+  <data name="Mission_Steps" xml:space="preserve"><value>Steps</value></data>
+  <data name="Mission_NoneHint" xml:space="preserve"><value>The alarm stops as soon as you tap Stop.</value></data>
+  <data name="Mission_MathHint" xml:space="preserve"><value>Solve the problems to stop the alarm. A wrong answer gives you a new one.</value></data>
+  <data name="Mission_ShakeHint" xml:space="preserve"><value>Shake your phone to stop the alarm.</value></data>
+  <data name="Mission_StepsHint" xml:space="preserve"><value>Get up and walk to stop the alarm.</value></data>
+  <data name="Mission_ShakeMissing" xml:space="preserve"><value>This device has no motion sensor, so the alarm will ask for math instead.</value></data>
+  <data name="Mission_StepsMissing" xml:space="preserve"><value>This device can't count steps, so the alarm will ask for math instead.</value></data>
+  <data name="Mission_StepsDenied" xml:space="preserve"><value>Step counting isn't allowed, so the alarm will ask for math instead. Allow physical activity in the system settings to use Steps.</value></data>
+  <data name="Mission_Difficulty" xml:space="preserve"><value>Difficulty</value></data>
+  <data name="Mission_Easy" xml:space="preserve"><value>Easy</value></data>
+  <data name="Mission_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Mission_Hard" xml:space="preserve"><value>Hard</value></data>
+  <data name="Mission_Example" xml:space="preserve"><value>For example: {0}</value></data>
+  <data name="Mission_Problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="Mission_Shakes" xml:space="preserve"><value>Shakes</value></data>
+  <data name="Mission_StepsCount" xml:space="preserve"><value>Steps</value></data>
+  <data name="Mission_Progress" xml:space="preserve"><value>Problem {0} of {1}</value></data>
+  <data name="Mission_Numpad" xml:space="preserve"><value>Number pad</value></data>
+  <data name="Mission_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Mission_Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Mission_ShakeNow" xml:space="preserve"><value>Shake your phone</value></data>
+  <data name="Mission_WalkNow" xml:space="preserve"><value>Get up and walk</value></data>
+  <data name="Mission_Of" xml:space="preserve"><value>of {0}</value></data>
+  <data name="Mission_ShakeProgress" xml:space="preserve"><value>{0} of {1} shakes</value></data>
+  <data name="Mission_StepsProgress" xml:space="preserve"><value>{0} of {1} steps</value></data>
+  <data name="Sound_sunrise" xml:space="preserve"><value>Sunrise</value></data>
+  <data name="Sound_classic" xml:space="preserve"><value>Classic</value></data>
+  <data name="Sound_pulse" xml:space="preserve"><value>Pulse</value></data>
+  <data name="Sound_bright" xml:space="preserve"><value>Bright</value></data>
+  <data name="Fallback_StepsSensorMissing" xml:space="preserve"><value>This phone can't count steps, so it's math today.</value></data>
+  <data name="Fallback_StepsPermissionDenied" xml:space="preserve"><value>Step counting isn't allowed, so it's math today.</value></data>
+  <data name="Fallback_ShakeSensorMissing" xml:space="preserve"><value>No motion sensor here, so it's math instead.</value></data>
+  <data name="Fallback_None" xml:space="preserve"><value></value></data>
+  <data name="Ring_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Ring_Snooze" xml:space="preserve"><value>Snooze {0} min</value></data>
+  <data name="Ring_SnoozesLeft" xml:space="preserve"><value>{0} snoozes left</value></data>
+  <data name="Ring_SnoozeLastOne" xml:space="preserve"><value>Last snooze</value></data>
+  <data name="Ring_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Ring_StartMission" xml:space="preserve"><value>Stop: start mission</value></data>
+  <data name="Ring_NothingRinging" xml:space="preserve"><value>No alarm is ringing.</value></data>
+  <data name="Ring_DoneLead" xml:space="preserve"><value>Alarm stopped. Have a good day.</value></data>
+  <data name="Ring_DoneGo" xml:space="preserve"><value>Go to Today</value></data>
 </root>

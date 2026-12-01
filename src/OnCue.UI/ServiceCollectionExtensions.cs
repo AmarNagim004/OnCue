@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the shared UI and Core services. Each head must also register its platform services:
     /// <c>IHaptics</c>, <c>IPlatformInfo</c>, <c>ISystemChrome</c>, <c>IClipboard</c>, <c>IKeyValueStore</c>,
-    /// <c>ISecureStore</c>, <c>ICalendarFetcher</c> and <c>INotificationScheduler</c>.
+    /// <c>ISecureStore</c>, <c>ICalendarFetcher</c>, <c>INotificationScheduler</c>, <c>IAlarmScheduler</c> and <c>IMotionSensors</c>.
     /// </summary>
     public static IServiceCollection AddOnCueUi(this IServiceCollection services)
     {
@@ -35,6 +35,23 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>())
         {
             Strings = ReminderTexts.From(sp.GetRequiredService<IStringLocalizer<Strings>>()),
+        });
+        services.TryAddSingleton(sp =>
+        {
+            var L = sp.GetRequiredService<IStringLocalizer<Strings>>();
+            return new OnCue.Core.Alarms.AlarmService(
+                sp.GetRequiredService<IKeyValueStore>(),
+                sp.GetRequiredService<OnCue.Core.Abstractions.IAlarmScheduler>(),
+                sp.GetRequiredService<OnCue.Core.Reminders.ReminderService>(),
+                sp.GetRequiredService<TimeProvider>())
+            {
+                Strings = new OnCue.Core.Alarms.AlarmStrings
+                {
+                    DefaultTitle = L["Alarm_DefaultTitle"],
+                    ChainBody = L["Alarm_ChainBody"],
+                    RingingBody = L["Alarm_RingingBody"],
+                },
+            };
         });
 
         // UI

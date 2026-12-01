@@ -1,0 +1,89 @@
+@using OnCue.Core.Alarms
+@inject IHaptics Haptics
+@*
+    Math mission: N problems on a big custom number pad. A wrong answer shakes the card, buzzes and gives a new
+    problem; the count only goes up on right answers.
+*@
+<div class="oc-mission">
+    <p class="oc-mission-progress">@L["Mission_Progress", Math.Min(_solved + 1, Settings.Count), Settings.Count]</p>
+    <div class="oc-math-card @(_wrong ? "is-wrong" : null)" @key="_shakeKey">
+        <p class="oc-math-problem" aria-live="polite">@_problem.Text =</p>
+        <p class="oc-math-answer @(_input.Length == 0 ? "is-empty" : null)">@(_input.Length == 0 ? "?" : _input)</p>
+    </div>
+    <div class="oc-numpad" role="group" aria-label="@L["Mission_Numpad"]">
+        @foreach (var digit in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" })
+        {
+            var dg = digit;
+            <button type="button" class="oc-numpad-key" @onclick="() => Type(dg)">@dg</button>
+        }
+        <button type="button" class="oc-numpad-key oc-numpad-key--muted" aria-label="@L["Mission_Delete"]" @onclick="Backspace"><OcIcon Name="delete-left" Size="26" /></button>
+        <button type="button" class="oc-numpad-key" @onclick='() => Type("0")'>0</button>
+        <button type="button" class="oc-numpad-key oc-numpad-key--ok" aria-label="@L["Mission_Check"]" disabled="@(_input.Length == 0)" @onclick="CheckAsync"><OcIcon Name="check" Size="28" StrokeWidth="3" /></button>
+    </div>
+</div>
+
+@code {
+    private readonly Random _random = new();
+    private MathProblem _problem = new("", 0);
+    private string _input = "";
+    private int _solved;
+    private bool _wrong;
+    private int _shakeKey;
+
+    [Parameter, EditorRequired] public MissionSettings Settings { get; set; } = new();
+
+    /// <summary>Any key press (the alarm sound ducks while the user is busy).</summary>
+    [Parameter] public EventCallback OnInteract { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    protected override void OnInitialized() => _problem = MathMission.Generate(Settings.Difficulty, _random);
+
+    private Task Type(string digit)
+    {
+        if (_input.Length < 5)
+        {
+            _input += digit;
+            Haptics.Play(HapticKind.Selection);
+        }
+
+        _wrong = false;
+        return OnInteract.InvokeAsync();
+    }
+
+    private Task Backspace()
+    {
+        if (_input.Length > 0)
+        {
+            _input = _input[..^1];
+        }
+
+        return OnInteract.InvokeAsync();
+    }
+
+    private async Task CheckAsync()
+    {
+        await OnInteract.InvokeAsync();
+        if (int.TryParse(_input, out var answer) && answer == _problem.Answer)
+        {
+            _solved++;
+            _input = "";
+            Haptics.Play(HapticKind.Success);
+            if (_solved >= Settings.Count)
+            {
+                await OnDone.InvokeAsync();
+                return;
+            }
+
+            _problem = MathMission.Next(Settings.Difficulty, _random, _problem);
+            return;
+        }
+
+        // Wrong: buzz, shake (re-keyed so the animation replays) and a fresh problem.
+        Haptics.Play(HapticKind.Error);
+        _wrong = true;
+        _shakeKey++;
+        _input = "";
+        _problem = MathMission.Next(Settings.Difficulty, _random, _problem);
+    }
+}

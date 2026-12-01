@@ -1,0 +1,472 @@
+using Microsoft.Extensions.Time.Testing;
+using OnCue.Core.Abstractions;
+using OnCue.Core.Alarms;
+using OnCue.Core.Reminders;
+using OnCue.Core.Storage;
+using static OnCue.Core.Tests.Fixtures;
+
+namespace OnCue.Core.Tests.Alarms;
+
+public class AlarmScheduleTests
+{
+    private static Alarm A(int h, int m, params DayOfWeek[] days) => new() { Id = Guid.NewGuid(), Time = new TimeOnly(h, m), RepeatDays = days };
+
+    [Fact]
+    public void One_off_rings_today_if_still_ahead_else_tomorrow()
+    {
+        // Tue 1 Dec 2026, 06:00
+        Assert.Equal(Ams(2026, 12, 1, 7), AlarmSchedule.NextRing(A(7, 0), Ams(2026, 12, 1, 6), Amsterdam));
+        Assert.Equal(Ams(2026, 12, 2, 7), AlarmSchedule.NextRing(A(7, 0), Ams(2026, 12, 1, 8), Amsterdam));
+        Assert.Equal(Ams(2026, 12, 2, 7), AlarmSchedule.NextRing(A(7, 0), Ams(2026, 12, 1, 7), Amsterdam)); // exactly now = next day
+    }
+
+    [Fact]
+    public void Repeating_picks_the_next_matching_day()
+    {
+        var weekdays = A(7, 30, [.. AlarmSchedule.Weekdays]);
+        // Fri 4 Dec 2026 08:00 → Mon 7 Dec
+        Assert.Equal(Ams(2026, 12, 7, 7, 30), AlarmSchedule.NextRing(weekdays, Ams(2026, 12, 4, 8), Amsterdam));
+        var sunday = A(10, 0, DayOfWeek.Sunday);
+        Assert.Equal(Ams(2026, 12, 6, 10), AlarmSchedule.NextRing(sunday, Ams(2026, 12, 1, 8), Amsterdam));
+    }
+
+    [Fact]
+    public void Off_alarms_never_ring()
+    {
+        Assert.Null(AlarmSchedule.NextRing(A(7, 0) with { Enabled = false }, Ams(2026, 12, 1, 6), Amsterdam));
+    }
+
+    [Fact]
+    public void Skip_date_and_not_before_are_respected()
+    {
+        var daily = A(7, 0, [.. Enum.GetValues<DayOfWeek>()]) with { SkipDate = new DateOnly(2026, 12, 2) };
+        Assert.Equal(Ams(2026, 12, 3, 7), AlarmSchedule.NextRing(daily, Ams(2026, 12, 1, 8), Amsterdam));
+
+        var once = A(7, 0) with { NotBefore = Ams(2026, 12, 1, 7, 30) };
+        Assert.Equal(Ams(2026, 12, 2, 7), AlarmSchedule.NextRing(once, Ams(2026, 12, 1, 6), Amsterdam));
+    }
+
+    [Fact]
+    public void Dst_gap_rings_at_the_first_valid_minute()
+    {
+        // 29 Mar 2026: 02:00 → 03:00 in Amsterdam. A 02:30 alarm rings at 03:00 (CEST).
+        var ring = AlarmSchedule.NextRing(A(2, 30), Ams(2026, 3, 28, 23), Amsterdam)!.Value;
+        Assert.Equal(new DateTimeOffset(2026, 3, 29, 3, 0, 0, TimeSpan.FromHours(2)), ring);
+    }
+
+    [Fact]
+    public void Dst_overlap_rings_once_at_the_first_occurrence()
+    {
+        // 25 Oct 2026: 03:00 → 02:00. A 02:30 alarm rings at 02:30 CEST (00:30 UTC), not again an hour later.
+        var ring = AlarmSchedule.NextRing(A(2, 30), Ams(2026, 10, 24, 23), Amsterdam)!.Value;
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 30, 0, TimeSpan.Zero), ring.ToUniversalTime());
+        var after = AlarmSchedule.NextRing(A(2, 30), ring + TimeSpan.FromMinutes(1), Amsterdam)!.Value;
+        Assert.Equal(26, TimeZoneInfo.ConvertTime(after, Amsterdam).Day);
+    }
+
+    [Fact]
+    public void Repeat_patterns()
+    {
+        Assert.Equal(RepeatPattern.Once, AlarmSchedule.Pattern(A(7, 0)));
+        Assert.Equal(RepeatPattern.Weekdays, AlarmSchedule.Pattern(A(7, 0, [.. AlarmSchedule.Weekdays])));
+        Assert.Equal(RepeatPattern.Weekend, AlarmSchedule.Pattern(A(7, 0, DayOfWeek.Sunday, DayOfWeek.Saturday)));
+        Assert.Equal(RepeatPattern.EveryDay, AlarmSchedule.Pattern(A(7, 0, [.. Enum.GetValues<DayOfWeek>()])));
+        Assert.Equal(RepeatPattern.Custom, AlarmSchedule.Pattern(A(7, 0, DayOfWeek.Monday)));
+    }
+}
+
+public class AlarmPlannerTests
+{
+    private static readonly DateTimeOffset Now = Ams(2026, 12, 1, 6);
+
+    [Fact]
+    public void Plans_next_ring_and_snooze_in_time_order()
+    {
+        var a = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0) };
+        var b = new Alarm { Id = Guid.NewGuid(), Time = new(6, 30) };
+        var runtime = new AlarmRuntime { SnoozedUntil = new Dictionary<Guid, DateTimeOffset> { [a.Id] = Now + TimeSpan.FromMinutes(5) } };
+        var rings = AlarmPlanner.Plan([a, b], runtime, Now, Amsterdam, x => "Alarm", useChains: false);
+
+        Assert.Equal([Now + TimeSpan.FromMinutes(5), Ams(2026, 12, 1, 6, 30), Ams(2026, 12, 1, 7)], rings.Select(r => r.At));
+        Assert.True(rings[0].IsSnooze);
+        Assert.Equal(ScheduledRing.MakeKey(a.Id, true), rings[0].Key);
+        Assert.All(rings, r => Assert.Equal(1, r.ChainLength));
+    }
+
+    [Fact]
+    public void Chains_shrink_to_fit_the_ios_budget()
+    {
+        var alarms = Enumerable.Range(0, 8).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(6 + i, 0) }).ToList();
+        var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", useChains: true);
+        Assert.Equal(5, rings[0].ChainLength); // 40 / 8
+        Assert.Equal(40, AlarmPlanner.Slots(rings));
+
+        Assert.Equal(AlarmPlanner.MaxChainLength, AlarmPlanner.ChainLength(1));
+        Assert.Equal(AlarmPlanner.MinChainLength, AlarmPlanner.ChainLength(30));
+    }
+
+    [Fact]
+    public void Volume_ramps_and_stays_full_without_gradual()
+    {
+        Assert.Equal(RingVolume.RampStart, RingVolume.Level(TimeSpan.Zero, true), 3);
+        Assert.Equal(1, RingVolume.Level(TimeSpan.FromSeconds(31), true));
+        Assert.InRange(RingVolume.Level(TimeSpan.FromSeconds(15), true), 0.5, 0.65);
+        Assert.Equal(1, RingVolume.Level(TimeSpan.Zero, false));
+    }
+
+    [Fact]
+    public void Notification_ids_stay_below_reminders_and_are_stable()
+    {
+        var key = ScheduledRing.MakeKey(Guid.NewGuid(), false);
+        var ids = Enumerable.Range(0, 16).Select(i => AlarmNotificationIds.For(key, i)).ToList();
+        Assert.Equal(16, ids.Distinct().Count());
+        Assert.All(ids, id => Assert.True(AlarmNotificationIds.IsAlarm(id)));
+        Assert.All(ids, id => Assert.True(id < ReminderPlanner.IdBase));
+        Assert.Equal(ids[3], AlarmNotificationIds.For(key, 3));
+    }
+}
+
+public class MissionTests
+{
+    [Theory]
+    [InlineData(MissionDifficulty.Easy)]
+    [InlineData(MissionDifficulty.Medium)]
+    [InlineData(MissionDifficulty.Hard)]
+    public void Math_problems_evaluate_to_their_answer(MissionDifficulty difficulty)
+    {
+        var random = new Random(42);
+        for (var i = 0; i < 200; i++)
+        {
+            var p = MathMission.Generate(difficulty, random);
+            Assert.Equal(Evaluate(p.Text), p.Answer);
+            Assert.True(p.Answer > 0);
+        }
+    }
+
+    [Fact]
+    public void Harder_problems_have_bigger_answers()
+    {
+        var random = new Random(7);
+        double Avg(MissionDifficulty d) => Enumerable.Range(0, 300).Average(_ => MathMission.Generate(d, random).Answer);
+        Assert.True(Avg(MissionDifficulty.Easy) < Avg(MissionDifficulty.Medium));
+        Assert.True(Avg(MissionDifficulty.Medium) < Avg(MissionDifficulty.Hard));
+    }
+
+    [Fact]
+    public void A_new_problem_after_a_wrong_answer_is_different()
+    {
+        var random = new Random(1);
+        var first = MathMission.Generate(MissionDifficulty.Easy, random);
+        for (var i = 0; i < 50; i++)
+        {
+            Assert.NotEqual(first.Text, MathMission.Next(MissionDifficulty.Easy, random, first).Text);
+        }
+    }
+
+    [Fact]
+    public void Shake_counts_peaks_once_with_debounce()
+    {
+        var d = new ShakeDetector();
+        var t = TimeSpan.Zero;
+        TimeSpan Tick(int ms) => t += TimeSpan.FromMilliseconds(ms);
+
+        // Lying still (1 g) never counts.
+        for (var i = 0; i < 50; i++) d.Add(0, 0, 1, Tick(20));
+        Assert.Equal(0, d.Count);
+
+        // One long peak counts once.
+        for (var i = 0; i < 10; i++) d.Add(2.5, 0, 1, Tick(20));
+        Assert.Equal(1, d.Count);
+
+        // Calm, then another peak too soon after: ignored (debounce).
+        d.Add(0, 0, 1, Tick(20));
+        d.Add(2.5, 0, 1, Tick(20));
+        Assert.Equal(1, d.Count);
+
+        // Calm, then a peak after the debounce: counts.
+        d.Add(0, 0, 1, Tick(300));
+        d.Add(0, 2.6, 1, Tick(20));
+        Assert.Equal(2, d.Count);
+
+        // Walking-level jolts (≈1.5 g) don't count.
+        for (var i = 0; i < 20; i++) { d.Add(0, 0, 1, Tick(300)); d.Add(1.1, 0, 1, Tick(20)); }
+        Assert.Equal(2, d.Count);
+    }
+
+    [Fact]
+    public void Steps_fall_back_to_math_and_say_why()
+    {
+        var steps = new MissionSettings { Kind = MissionKind.Steps, Count = 20, Difficulty = MissionDifficulty.Hard };
+        Assert.Equal(MissionFallback.None, MissionResolver.Resolve(steps, SensorAvailability.Available, SensorAvailability.Available).Fallback);
+
+        var denied = MissionResolver.Resolve(steps, SensorAvailability.Denied, SensorAvailability.Available);
+        Assert.Equal(MissionFallback.StepsPermissionDenied, denied.Fallback);
+        Assert.Equal(MissionKind.Math, denied.Settings.Kind);
+        Assert.Equal(MissionDifficulty.Hard, denied.Settings.Difficulty);
+
+        Assert.Equal(MissionFallback.StepsSensorMissing, MissionResolver.Resolve(steps, SensorAvailability.Missing, SensorAvailability.Available).Fallback);
+        var shake = new MissionSettings { Kind = MissionKind.Shake, Count = 30 };
+        Assert.Equal(MissionFallback.ShakeSensorMissing, MissionResolver.Resolve(shake, SensorAvailability.Available, SensorAvailability.Missing).Fallback);
+    }
+
+    [Fact]
+    public void Counts_are_clamped()
+    {
+        Assert.Equal(10, new MissionSettings { Kind = MissionKind.Math, Count = 50 }.Normalized().Count);
+        Assert.Equal(1, new MissionSettings { Kind = MissionKind.Math, Count = 0 }.Normalized().Count);
+        Assert.Equal(0, new MissionSettings { Kind = MissionKind.None, Count = 5 }.Normalized().Count);
+    }
+
+    private static int Evaluate(string text)
+    {
+        // "a + b" or "a × b + c"
+        var parts = text.Split(' ');
+        return parts.Length == 3 ? int.Parse(parts[0]) + int.Parse(parts[2]) : int.Parse(parts[0]) * int.Parse(parts[2]) + int.Parse(parts[4]);
+    }
+}
+
+public class AlarmServiceTests
+{
+    private sealed class FakeAlarmScheduler(bool chains) : IAlarmScheduler
+    {
+        public IReadOnlyList<ScheduledRing> Armed { get; private set; } = [];
+        public RingingSound? Ringing { get; private set; }
+        public bool CanRing => true;
+        public bool UsesNotificationChains => chains;
+
+        public Task ArmAsync(IReadOnlyList<ScheduledRing> rings)
+        {
+            Armed = rings;
+            return Task.CompletedTask;
+        }
+
+        public Task<AlarmPermissions> GetPermissionsAsync() => Task.FromResult(new AlarmPermissions());
+        public Task<bool> FixAsync(AlarmPermission permission) => Task.FromResult(false);
+
+        public Task StartRingingAsync(RingingSound sound)
+        {
+            Ringing = sound;
+            return Task.CompletedTask;
+        }
+
+        public Task StopRingingAsync()
+        {
+            Ringing = null;
+            return Task.CompletedTask;
+        }
+
+        public void Duck(TimeSpan duration) { }
+        public Task PreviewAsync(string? soundKey) => Task.CompletedTask;
+    }
+
+    private sealed class NoNotifications : INotificationScheduler
+    {
+        public int Capacity => 64;
+        public Task<NotificationAccess> GetAccessAsync() => Task.FromResult(NotificationAccess.Granted);
+        public Task<NotificationAccess> RequestAccessAsync() => GetAccessAsync();
+        public Task<bool> OpenSettingsAsync() => Task.FromResult(false);
+        public Task<IReadOnlyCollection<int>> GetPendingIdsAsync() => Task.FromResult<IReadOnlyCollection<int>>([]);
+        public Task ScheduleAsync(IReadOnlyList<PlannedNotification> items) => Task.CompletedTask;
+        public Task CancelAsync(IReadOnlyCollection<int> ids) => Task.CompletedTask;
+        public Task ClearDeliveredAsync(IReadOnlyCollection<int> ids) => Task.CompletedTask;
+        public Task ShowNowAsync(PlannedNotification item) => Task.CompletedTask;
+    }
+
+    private sealed class Harness
+    {
+        public FakeTimeProvider Clock { get; } = new(Ams(2026, 12, 1, 6));
+        public InMemoryKeyValueStore Storage { get; } = new();
+        public FakeAlarmScheduler Scheduler { get; }
+        public ReminderService Reminders { get; }
+        public AlarmService Service { get; }
+
+        public Harness(bool chains = false)
+        {
+            Clock.SetLocalTimeZone(Amsterdam);
+            Scheduler = new FakeAlarmScheduler(chains);
+            Reminders = new ReminderService(new CalendarStore(Storage, new InMemorySecureStore()), new NoNotifications(), Storage, Clock);
+            Service = new AlarmService(Storage, Scheduler, Reminders, Clock);
+        }
+
+        public AlarmService Restart() => new(Storage, Scheduler, Reminders, Clock);
+    }
+
+    private static Alarm New(int h, int m, params DayOfWeek[] days) =>
+        new() { Id = Guid.NewGuid(), Time = new TimeOnly(h, m), RepeatDays = days, Mission = new MissionSettings { Kind = MissionKind.Math, Count = 3 } };
+
+    [Fact]
+    public async Task Saving_arms_the_next_ring_and_survives_a_restart()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+
+        Assert.Equal(Ams(2026, 12, 1, 7), Assert.Single(h.Scheduler.Armed).At);
+
+        var restarted = h.Restart();
+        await restarted.RearmAsync();
+        Assert.Equal(alarm.Id, Assert.Single(restarted.Alarms).Id);
+        Assert.Equal(Ams(2026, 12, 1, 7), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task One_off_turns_itself_off_when_it_rings()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        Guid? asked = null;
+        h.Service.RingRequested += id => asked = id;
+
+        await h.Service.OnRingAsync(alarm.Id);
+
+        Assert.Equal(alarm.Id, asked);
+        Assert.False(h.Service.Get(alarm.Id)!.Enabled);
+        Assert.Equal(alarm.Id, h.Service.Current!.Alarm.Id);
+        Assert.Empty(h.Scheduler.Armed);
+    }
+
+    [Fact]
+    public async Task Repeating_alarm_arms_tomorrow_while_ringing_today()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+
+        Assert.True(h.Service.Get(alarm.Id)!.Enabled);
+        Assert.Equal(Ams(2026, 12, 2, 7), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task Snooze_arms_a_ring_and_is_limited()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0) with { Snooze = new SnoozeSettings { Enabled = true, Minutes = 9, MaxCount = 1 } };
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+
+        Assert.True(await h.Service.SnoozeAsync());
+        Assert.Null(h.Service.Current);
+        var snooze = Assert.Single(h.Scheduler.Armed);
+        Assert.True(snooze.IsSnooze);
+        Assert.Equal(Ams(2026, 12, 1, 7, 9), snooze.At);
+
+        // The snoozed ring comes in: no snoozes left.
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 9));
+        await h.Service.OnRingAsync(alarm.Id);
+        Assert.False(h.Service.Current!.CanSnooze);
+        Assert.Equal(0, h.Service.Current.SnoozesLeft);
+        Assert.False(await h.Service.SnoozeAsync());
+
+        await h.Service.CompleteAsync();
+        Assert.Null(h.Service.Current);
+        Assert.Empty(h.Service.Runtime.SnoozeCount);
+    }
+
+    [Fact]
+    public async Task Completing_resets_the_snooze_count_for_next_time()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+        await h.Service.SnoozeAsync();
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 5));
+        await h.Service.OnRingAsync(alarm.Id);
+        Assert.Equal(1, h.Service.Current!.SnoozesUsed);
+        await h.Service.CompleteAsync();
+
+        h.Clock.SetUtcNow(Ams(2026, 12, 2, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+        Assert.Equal(0, h.Service.Current!.SnoozesUsed);
+    }
+
+    [Fact]
+    public async Task Ios_chain_reserves_slots_for_reminders_and_keeps_going_until_the_mission()
+    {
+        var h = new Harness(chains: true);
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        Assert.Equal(AlarmPlanner.MaxChainLength, h.Reminders.ReservedForAlarms);
+
+        // 07:03: the chain is going and the app is opened (no ring was reported): it counts as ringing.
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 3));
+        Guid? asked = null;
+        h.Service.RingRequested += id => asked = id;
+        await h.Service.RearmAsync();
+        Assert.Equal(alarm.Id, asked);
+        Assert.Equal(alarm.Id, h.Service.Current!.Alarm.Id);
+        Assert.Contains(h.Scheduler.Armed, r => r.Key.EndsWith(":active", StringComparison.Ordinal) && r.At == Ams(2026, 12, 1, 7));
+
+        // Mission done: the active chain is gone, tomorrow is armed.
+        await h.Service.CompleteAsync();
+        var left = Assert.Single(h.Scheduler.Armed);
+        Assert.Equal(Ams(2026, 12, 2, 7), left.At);
+    }
+
+    [Fact]
+    public async Task One_off_that_rang_while_the_app_was_closed_is_turned_off()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 9));
+        await h.Service.RearmAsync();
+        Assert.False(h.Service.Get(alarm.Id)!.Enabled);
+        Assert.Empty(h.Scheduler.Armed);
+    }
+
+    [Fact]
+    public async Task Re_enabling_a_one_off_after_its_time_rings_tomorrow()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0) with { Enabled = false };
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 8));
+        await h.Service.SetEnabledAsync(alarm.Id, true);
+        Assert.Equal(Ams(2026, 12, 2, 7), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task Skip_next_skips_only_the_next_ring()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        await h.Service.SkipNextAsync(alarm.Id, true);
+        Assert.Equal(Ams(2026, 12, 2, 7), Assert.Single(h.Scheduler.Armed).At);
+        await h.Service.SkipNextAsync(alarm.Id, false);
+        Assert.Equal(Ams(2026, 12, 1, 7), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task Test_alarm_rings_without_touching_stored_alarms()
+    {
+        var h = new Harness();
+        var draft = New(7, 0);
+        await h.Service.StartTestAsync(draft);
+        Assert.True(h.Service.Current!.IsTest);
+        Assert.NotNull(h.Scheduler.Ringing);
+        Assert.Empty(h.Service.Alarms);
+
+        await h.Service.CompleteAsync();
+        Assert.Null(h.Service.Current);
+        Assert.Null(h.Scheduler.Ringing);
+    }
+
+    [Fact]
+    public async Task Deleting_disarms()
+    {
+        var h = new Harness();
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        await h.Service.DeleteAsync(alarm.Id);
+        Assert.Empty(h.Scheduler.Armed);
+        Assert.Empty(h.Restart().Alarms);
+    }
+}

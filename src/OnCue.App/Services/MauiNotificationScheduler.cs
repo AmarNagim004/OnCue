@@ -82,7 +82,8 @@ internal sealed class MauiNotificationScheduler : INotificationScheduler
     /// <summary>Routes notification taps and actions to the reminder service (also on a cold start from a tap).</summary>
     public static void OnActionTapped(IServiceProvider services, NotificationActionEventArgs e)
     {
-        if (e.Request?.ReturningData is not { Length: > 0 } data || services.GetService<ReminderService>() is not { } reminders)
+        if (e.Request?.ReturningData is not { Length: > 0 } data || data.StartsWith("alarm:", StringComparison.Ordinal)
+            || services.GetService<ReminderService>() is not { } reminders)
         {
             return;
         }

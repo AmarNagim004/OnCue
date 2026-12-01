@@ -1,0 +1,114 @@
+namespace OnCue.Core.Alarms;
+
+public enum MissionKind
+{
+    /// <summary>No mission: the alarm can be stopped straight away.</summary>
+    None,
+    Math,
+    Shake,
+    Steps,
+}
+
+public enum MissionDifficulty
+{
+    Easy,
+    Medium,
+    Hard,
+}
+
+/// <summary>What has to be done before an alarm can be stopped.</summary>
+public sealed record MissionSettings
+{
+    public MissionKind Kind { get; init; } = MissionKind.Math;
+
+    public MissionDifficulty Difficulty { get; init; } = MissionDifficulty.Medium;
+
+    /// <summary>Math: problems (1–10). Shake: shakes. Steps: steps.</summary>
+    public int Count { get; init; } = 3;
+
+    public static int DefaultCount(MissionKind kind) => kind switch
+    {
+        MissionKind.Math => 3,
+        MissionKind.Shake => 30,
+        MissionKind.Steps => 20,
+        _ => 0,
+    };
+
+    public static (int Min, int Max) CountRange(MissionKind kind) => kind switch
+    {
+        MissionKind.Math => (1, 10),
+        MissionKind.Shake => (10, 100),
+        MissionKind.Steps => (10, 200),
+        _ => (0, 0),
+    };
+
+    public MissionSettings Normalized()
+    {
+        var (min, max) = CountRange(Kind);
+        return this with { Count = Kind == MissionKind.None ? 0 : Math.Clamp(Count, min, max) };
+    }
+}
+
+public sealed record SnoozeSettings
+{
+    public bool Enabled { get; init; } = true;
+
+    public int Minutes { get; init; } = 5;
+
+    /// <summary>How often snooze may be used per ring. 0 = unlimited.</summary>
+    public int MaxCount { get; init; } = 3;
+}
+
+/// <summary>An alarm the user set. Persisted in the <c>alarms</c> collection.</summary>
+public sealed record Alarm
+{
+    public required Guid Id { get; init; }
+
+    /// <summary>Wall-clock time in the device's zone (an alarm follows the phone across zones and DST).</summary>
+    public required TimeOnly Time { get; init; }
+
+    public string? Label { get; init; }
+
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Days it repeats on. Empty = rings once (then turns itself off).</summary>
+    public IReadOnlyList<DayOfWeek> RepeatDays { get; init; } = [];
+
+    /// <summary>Key of a bundled sound (<see cref="AlarmSounds"/>).</summary>
+    public string Sound { get; init; } = AlarmSounds.Default;
+
+    /// <summary>Start soft and get louder over 30 seconds.</summary>
+    public bool GradualVolume { get; init; } = true;
+
+    public bool Vibrate { get; init; } = true;
+
+    public SnoozeSettings Snooze { get; init; } = new();
+
+    public MissionSettings Mission { get; init; } = new();
+
+    /// <summary>A one-off alarm skips this date ("Skip next" on a repeating alarm also uses it).</summary>
+    public DateOnly? SkipDate { get; init; }
+
+    /// <summary>
+    /// One-off alarms: the earliest moment they may ring (set when turned on), so an alarm for 07:00 set at 08:00
+    /// rings tomorrow and is not rescheduled for today after it rang.
+    /// </summary>
+    public DateTimeOffset? NotBefore { get; init; }
+
+    public DateTimeOffset CreatedAt { get; init; }
+
+    public DateTimeOffset UpdatedAt { get; init; }
+
+    public bool Repeats => RepeatDays.Count > 0;
+}
+
+/// <summary>The alarm sounds bundled with the app (wwwroot/sounds; linked into Android raw and the iOS bundle).</summary>
+public static class AlarmSounds
+{
+    public const string Default = "sunrise";
+
+    /// <summary>Keys in display order. Each has a ≤ 30 s file <c>alarm_{key}.wav</c> (iOS plays it once per notification).</summary>
+    public static readonly IReadOnlyList<string> All = ["sunrise", "classic", "pulse", "bright"];
+
+    public static string FileName(string key) => $"alarm_{(All.Contains(key) ? key : Default)}.wav";
+}

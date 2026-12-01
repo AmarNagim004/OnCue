@@ -1,10 +1,21 @@
 @page "/alarms"
+@implements IDisposable
+@using OnCue.Core.Alarms
 @inject IPlatformInfo Platform
+@inject AlarmService Alarms
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject IHaptics Haptics
 @inject ToastService Toasts
-
+@*
+    Alarms: large time cards with a toggle, repeat days, mission icon and "rings in …". Problems that would stop
+    an alarm from ringing (Android permissions, notifications) are listed on top with a fix button.
+*@
 <PageTitle>@L["Nav_Alarms"] · @AppInfo.Name</PageTitle>
 
-<OcPageHeader Title="@L["Nav_Alarms"]" />
+<OcPageHeader Title="@L["Nav_Alarms"]">
+    <Actions><OcIconButton Icon="plus" Label="@L["Alarms_EmptyAction"]" OnClick="New" Class="alarms-add-desktop" /></Actions>
+</OcPageHeader>
 
 @if (!Platform.CanRingAlarms)
 {
@@ -18,16 +29,132 @@
       </div>
     </OcCard>
 }
+else if (Platform.Platform == AppPlatform.iOS && Alarms.Alarms.Count > 0)
+{
+    <p class="alarms-ios-note"><OcIcon Name="info" Size="16" /> @L["Alarms_IosNote"]</p>
+}
 
-@* Milestone 5: alarm cards with missions; milestone 6: automatic wake-up alarms. *@
-<OcCard>
-    <OcEmptyState Icon="alarm" Title="@L["Alarms_EmptyTitle"]" Body="@L["Alarms_EmptyBody"]">
-        <Actions>
-            <OcButton Variant="ButtonVariant.Tonal" Icon="plus" OnClick="ComingSoon">@L["Alarms_EmptyAction"]</OcButton>
-        </Actions>
-    </OcEmptyState>
-</OcCard>
+@foreach (var problem in _problems)
+{
+    var p = problem;
+    <OcCard Flat Class="alarms-problem">
+        <span class="alarms-problem-icon"><OcIcon Name="warning" Size="20" /></span>
+        <span class="alarms-problem-text">
+            <strong>@L[$"AlarmPerm_{p}"]</strong>
+            <span>@L[$"AlarmPerm_{p}Hint"]</span>
+        </span>
+        <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Tonal" OnClick="() => FixAsync(p)">@L["AlarmPerm_Fix"]</OcButton>
+    </OcCard>
+}
+
+@if (!_loaded)
+{
+    <OcSkeleton Height="112px" />
+}
+else if (Alarms.Alarms.Count == 0)
+{
+    <OcCard>
+        <OcEmptyState Icon="alarm" Title="@L["Alarms_EmptyTitle"]" Body="@L["Alarms_EmptyBody"]">
+            <Actions>
+                <OcButton Variant="ButtonVariant.Tonal" Icon="plus" OnClick="New">@L["Alarms_EmptyAction"]</OcButton>
+            </Actions>
+        </OcEmptyState>
+    </OcCard>
+}
+else
+{
+    <ul class="alarms-list oc-stagger" role="list">
+        @{ var i = 0; }
+        @foreach (var alarm in Alarms.Alarms)
+        {
+            var a = alarm;
+            var next = Alarms.NextRing(a);
+            <li class="alarm-card @(a.Enabled ? null : "is-off")" style="--i: @(i++)" @key="a.Id">
+                <a class="alarm-card-main" href="@($"alarms/{a.Id}")" aria-label="@L["Alarm_EditAria", Time(a.Time)]">
+                    <span class="alarm-card-time">@Time(a.Time)</span>
+                    <span class="alarm-card-meta">
+                        @if (a.Label is not null)
+                        {
+                            <span class="alarm-card-label">@a.Label</span>
+                        }
+                        <span class="alarm-card-repeat">@UiFormat.Repeat(a, L)</span>
+                    </span>
+                    <span class="alarm-card-foot">
+                        <span class="alarm-card-mission" title="@UiFormat.MissionName(a.Mission.Kind, L)">
+                            <OcIcon Name="@UiFormat.MissionIcon(a.Mission.Kind)" Size="16" />
+                            @UiFormat.MissionName(a.Mission.Kind, L)
+                        </span>
+                        @if (a.Enabled && next is { } n)
+                        {
+                            <span class="alarm-card-in">@L["Alarm_RingsIn", UiFormat.Countdown(n - Clock.GetUtcNow(), L)]</span>
+                        }
+                    </span>
+                </a>
+                <OcToggle Checked="a.Enabled" CheckedChanged="on => ToggleAsync(a, on)" AriaLabel="@L["Alarm_Toggle", Time(a.Time)]" Class="alarm-card-toggle" />
+            </li>
+        }
+    </ul>
+}
+
+<OcFab Label="@L["Alarms_EmptyAction"]" OnClick="New" Class="oc-shell-fab" />
 
 @code {
-    private void ComingSoon() => Toasts.Show(L["Common_ComingSoonToast"]);
+    private bool _loaded;
+    private List<AlarmPermission> _problems = [];
+    private ITimer? _tick;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Alarms.Changed += OnChanged;
+        await Alarms.EnsureLoadedAsync();
+        _loaded = true;
+        _tick = Clock.CreateTimer(_ => OnChanged(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        await RefreshProblemsAsync();
+    }
+
+    private string Time(TimeOnly t) => t.ToString("t", CultureInfo.CurrentCulture);
+
+    private async Task RefreshProblemsAsync()
+    {
+        if (!Platform.CanRingAlarms || Alarms.Alarms.All(a => !a.Enabled))
+        {
+            _problems = [];
+            return;
+        }
+
+        _problems = (await Alarms.Scheduler.GetPermissionsAsync()).Problems.ToList();
+    }
+
+    private async Task ToggleAsync(Alarm alarm, bool on)
+    {
+        await Alarms.SetEnabledAsync(alarm.Id, on);
+        if (on && Alarms.Get(alarm.Id) is { } saved && Alarms.NextRing(saved) is { } next)
+        {
+            Toasts.Show(L["Alarm_SetFor", UiFormat.Countdown(next - Clock.GetUtcNow(), L)], ToastKind.Success);
+        }
+
+        await RefreshProblemsAsync();
+    }
+
+    private async Task FixAsync(AlarmPermission permission)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await Alarms.Scheduler.FixAsync(permission);
+        await RefreshProblemsAsync();
+    }
+
+    private void New() => Nav.NavigateTo("alarms/new");
+
+    /// <summary>Also runs when returning from a system settings screen (the app resumes and re-arms).</summary>
+    private void OnChanged() => InvokeAsync(async () =>
+    {
+        await RefreshProblemsAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Alarms.Changed -= OnChanged;
+        _tick?.Dispose();
+    }
 }

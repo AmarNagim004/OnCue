@@ -46,6 +46,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<IKeyValueStore, SqliteKeyValueStore>();
         builder.Services.AddSingleton<ISecureStore, MauiSecureStore>();
         builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
+#if ANDROID
+        builder.Services.AddSingleton<IAlarmScheduler, AndroidAlarmScheduler>();
+#elif IOS
+        builder.Services.AddSingleton<IAlarmScheduler, IosAlarmScheduler>();
+#endif
+        builder.Services.AddSingleton<IMotionSensors, MauiMotionSensors>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IMauiInitializeService, NotificationBridge>());
         builder.Services.AddSingleton<ICalendarFetcher>(_ => new HttpCalendarFetcher(new HttpClient()));
         builder.Services.AddSingleton<MainPage>();
@@ -65,6 +71,32 @@ public static class MauiProgram
 /// </summary>
 internal sealed class NotificationBridge : IMauiInitializeService
 {
-    public void Initialize(IServiceProvider services) =>
-        LocalNotificationCenter.Current.NotificationActionTapped += e => MauiNotificationScheduler.OnActionTapped(services, e);
+    public void Initialize(IServiceProvider services)
+    {
+        LocalNotificationCenter.Current.NotificationActionTapped += e =>
+        {
+            if (!TryRing(services, e.Request?.ReturningData))
+            {
+                MauiNotificationScheduler.OnActionTapped(services, e);
+            }
+        };
+        // iOS: an alarm notification arriving while the app is open rings in the app straight away.
+        LocalNotificationCenter.Current.NotificationReceived += e => TryRing(services, e.Request?.ReturningData);
+    }
+
+    /// <summary>iOS alarm chain notifications carry <c>alarm:{id}</c>: tapping one (or receiving it in the app) rings.</summary>
+    private static bool TryRing(IServiceProvider services, string? data)
+    {
+        if (data is null || !data.StartsWith("alarm:", StringComparison.Ordinal) || !Guid.TryParse(data[6..], out var id))
+        {
+            return false;
+        }
+
+        if (services.GetService<OnCue.Core.Alarms.AlarmService>() is { } alarms)
+        {
+            _ = alarms.OnRingAsync(id);
+        }
+
+        return true;
+    }
 }

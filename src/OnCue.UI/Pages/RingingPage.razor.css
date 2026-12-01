@@ -1,0 +1,266 @@
+/* Ringing screen: always dark (Midnight), whatever the theme. The glow rises like a sunrise and breathes;
+   only transform and opacity animate. */
+.ring {
+  --ring-text: var(--oc-paper);
+  --ring-muted: color-mix(in srgb, var(--oc-paper) 70%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 50);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  padding: calc(var(--safe-top) + var(--space-6)) calc(var(--safe-right) + var(--space-5)) calc(var(--safe-bottom) + var(--space-6)) calc(var(--safe-left) + var(--space-5));
+  background: linear-gradient(180deg, var(--oc-n-950) 0%, var(--oc-midnight) 55%, #2A1630 100%);
+  color: var(--ring-text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ring-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -55vmax;
+  width: 120vmax;
+  height: 120vmax;
+  margin-left: -60vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--oc-cue) 75%, transparent) 0%, color-mix(in srgb, var(--oc-dawn) 35%, transparent) 30%, transparent 62%);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: ring-rise 1.6s var(--ease-spring) both, ring-breathe 3.2s 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes ring-rise {
+  from { transform: translateY(30%) scale(0.8); opacity: 0; }
+  to { transform: none; opacity: 0.85; }
+}
+
+@keyframes ring-breathe {
+  from { transform: scale(1); opacity: 0.85; }
+  to { transform: scale(1.08) translateY(-3%); opacity: 1; }
+}
+
+.ring > :not(.ring-glow) {
+  position: relative;
+}
+
+.ring-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ring-top--mission {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.ring-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--oc-paper) 14%, transparent);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ring-date {
+  color: var(--ring-muted);
+  font-size: var(--text-callout);
+}
+
+.ring-center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.ring-clock {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 24vw, 9rem);
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  animation: oc-rise var(--dur-slower) var(--ease-spring) both;
+}
+
+.ring-clock-ampm {
+  margin-left: 0.12em;
+  font-size: 0.28em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+.ring-clock:focus {
+  outline: none;
+}
+
+.ring-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ring-muted);
+  font-size: var(--text-title3);
+}
+
+.ring-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 440px);
+  margin: 0 auto;
+}
+
+.ring-snooze,
+.ring-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-title3);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.ring-snooze:active,
+.ring-stop:active {
+  transform: scale(0.97);
+}
+
+.ring-snooze {
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-5);
+  background: color-mix(in srgb, var(--oc-paper) 14%, transparent);
+  color: var(--ring-text);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.ring-snooze small {
+  flex-basis: 100%;
+  color: var(--ring-muted);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-regular);
+}
+
+.ring-stop {
+  min-height: 76px;
+  background: var(--oc-cue);
+  color: var(--oc-midnight); /* brand rule: Midnight on orange */
+  box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--oc-cue) 70%, transparent);
+}
+
+.ring-mini-clock {
+  font-family: var(--font-display);
+  font-size: var(--text-title2);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring-mission-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ring-muted);
+}
+
+.ring-fallback {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--oc-paper) 10%, transparent);
+  color: var(--ring-muted);
+  font-size: var(--text-footnote);
+}
+
+.ring-mission {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, 440px);
+  margin: 0 auto;
+}
+
+/* ---- Done: a pop, a check and a little confetti ---- */
+.ring.is-done .ring-glow {
+  animation: ring-breathe 3.2s ease-in-out infinite alternate;
+}
+
+.ring-done-check {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: var(--oc-success);
+  color: var(--oc-midnight);
+  box-shadow: 0 0 0 16px color-mix(in srgb, var(--oc-success) 22%, transparent);
+  animation: oc-pop var(--dur-slower) var(--ease-spring-bouncy) both;
+}
+
+.ring-done-title {
+  font-family: var(--font-display);
+  font-size: var(--text-large-title);
+  font-weight: var(--weight-bold);
+  animation: oc-rise var(--dur-slower) 120ms var(--ease-spring) both;
+}
+
+.ring-done-title:focus {
+  outline: none;
+}
+
+.ring-confetti {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.ring-confetti i {
+  position: absolute;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--oc-cue);
+  opacity: 0;
+  animation: ring-confetti 1.2s calc(var(--k) * 25ms) var(--ease-out, ease-out) both;
+}
+
+.ring-confetti i:nth-child(3n) { background: var(--oc-dawn); }
+.ring-confetti i:nth-child(3n + 1) { background: var(--oc-success); }
+
+@keyframes ring-confetti {
+  0% { opacity: 1; transform: rotate(calc(var(--k) * 26deg)) translateY(0) scale(0.6); }
+  100% { opacity: 0; transform: rotate(calc(var(--k) * 26deg + 90deg)) translateY(-180px) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-glow,
+  .ring.is-done .ring-glow,
+  .ring-confetti i,
+  .ring-clock,
+  .ring-done-check,
+  .ring-done-title {
+    animation: none;
+  }
+
+  .ring-confetti {
+    display: none;
+  }
+}

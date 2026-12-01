@@ -1,0 +1,348 @@
+@page "/alarms/new"
+@page "/alarms/{Id:guid}"
+@implements IDisposable
+@using OnCue.Core.Alarms
+@inject AlarmService Alarms
+@inject IPlatformInfo Platform
+@inject IMotionSensors Sensors
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@inject INotificationScheduler Notifications
+@*
+    Create or edit an alarm: time (wheel), label, repeat days, mission + difficulty/count, sound with preview,
+    gradual volume, vibration, snooze, "Test alarm", "Skip next" and delete.
+*@
+<PageTitle>@TitleText · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@TitleText" BackHref="alarms">
+    <Actions>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Loading="_busy" Disabled="_draft is null">@L["Common_Save"]</OcButton>
+    </Actions>
+</OcPageHeader>
+
+@if (_notFound)
+{
+    <OcEmptyState Icon="alarm" Title="@L["Alarm_NotFound"]" />
+}
+else if (_draft is null)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" />
+}
+else
+{
+    var d = _draft;
+    <OcCard Class="alarm-ed-time">
+        <OcTimeWheel Value="d.Time" ValueChanged="t => Change(a => a with { Time = t })" MinuteStep="1" Label="@L["Alarm_Time"]" />
+        <p class="alarm-ed-in">@InText</p>
+    </OcCard>
+
+    <OcListGroup Header="@L["Alarm_Repeat"]">
+        <div class="alarm-ed-field">
+            <div class="alarm-ed-days" role="group" aria-label="@L["Alarm_Repeat"]">
+                @foreach (var day in UiFormat.WeekOrder)
+                {
+                    var dd = day;
+                    var on = d.RepeatDays.Contains(dd);
+                    <button type="button" class="alarm-ed-day @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                            aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(dd)" @onclick="() => ToggleDay(dd)">
+                        @UiFormat.ShortDay(dd)[..1]
+                    </button>
+                }
+            </div>
+            <div class="alarm-ed-chips">
+                <OcChip Label="@L["Alarm_Weekdays"]" Selected="AlarmSchedule.Pattern(d) == RepeatPattern.Weekdays" SelectedChanged="on => SetDays(on ? AlarmSchedule.Weekdays : [])" />
+                <OcChip Label="@L["Alarm_EveryDay"]" Selected="AlarmSchedule.Pattern(d) == RepeatPattern.EveryDay" SelectedChanged="on => SetDays(on ? Enum.GetValues<DayOfWeek>() : [])" />
+            </div>
+            @if (AlarmSchedule.Pattern(d) is RepeatPattern.Once or RepeatPattern.Custom or RepeatPattern.Weekend)
+            {
+                <p class="alarm-ed-hint">@UiFormat.Repeat(d, L)</p>
+            }
+        </div>
+        @if (!IsNew && d.Repeats)
+        {
+            <OcListRow Icon="calendar-skip" IconTone="Tone.Neutral" Title="@L["Alarm_SkipNext"]" Subtitle="@L["Alarm_SkipNextHint"]" Chevron="false">
+                <Trailing><OcToggle Checked="d.SkipDate is not null" CheckedChanged="SkipNextAsync" AriaLabel="@L["Alarm_SkipNext"]" /></Trailing>
+            </OcListRow>
+        }
+    </OcListGroup>
+
+    <OcListGroup>
+        <div class="alarm-ed-field">
+            <OcTextField Label="@L["Alarm_Label"]" Value="@d.Label" ValueChanged="v => Change(a => a with { Label = v })" Placeholder="@L["Alarm_LabelPlaceholder"]" EnterKeyHint="done" />
+        </div>
+    </OcListGroup>
+
+    <OcListGroup Header="@L["Alarm_Mission"]" Footer="@MissionFooter">
+        <div class="alarm-ed-field">
+            <OcSegmented TValue="MissionKind" Options="_missions" Value="d.Mission.Kind" ValueChanged="SetMissionAsync" Block Label="@L["Alarm_Mission"]" />
+            @if (d.Mission.Kind == MissionKind.Math)
+            {
+                <OcSegmented TValue="MissionDifficulty" Options="_difficulties" Value="d.Mission.Difficulty"
+                             ValueChanged="v => Change(a => a with { Mission = a.Mission with { Difficulty = v } })" Block Label="@L["Mission_Difficulty"]" />
+                <p class="alarm-ed-example">@L["Mission_Example", MathMission.Generate(d.Mission.Difficulty, new Random(3)).Text]</p>
+            }
+            @if (d.Mission.Kind != MissionKind.None)
+            {
+                var (min, max) = MissionSettings.CountRange(d.Mission.Kind);
+                var step = d.Mission.Kind == MissionKind.Math ? 1 : 10;
+                <div class="alarm-ed-stepper">
+                    <span>@CountLabel(d.Mission)</span>
+                    <span class="alarm-ed-stepper-controls">
+                        <OcIconButton Icon="minus" Label="@L["Common_Less"]" Variant="IconButtonVariant.Tonal" Disabled="d.Mission.Count <= min"
+                                      OnClick="() => Change(a => a with { Mission = a.Mission with { Count = Math.Max(min, a.Mission.Count - step) } })" />
+                        <span class="alarm-ed-stepper-value" aria-live="polite">@d.Mission.Count</span>
+                        <OcIconButton Icon="plus" Label="@L["Common_More"]" Variant="IconButtonVariant.Tonal" Disabled="d.Mission.Count >= max"
+                                      OnClick="() => Change(a => a with { Mission = a.Mission with { Count = Math.Min(max, a.Mission.Count + step) } })" />
+                    </span>
+                </div>
+            }
+        </div>
+    </OcListGroup>
+
+    <OcListGroup Header="@L["Alarm_Sound"]">
+        @foreach (var key in AlarmSounds.All)
+        {
+            var k = key;
+            var selected = d.Sound == k;
+            <div class="alarm-ed-sound @(selected ? "is-selected" : null)">
+                <button type="button" class="alarm-ed-sound-pick" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => PickSound(k)">
+                    <span class="alarm-ed-radio" aria-hidden="true"></span>
+                    @L[$"Sound_{k}"]
+                </button>
+                <OcIconButton Icon="@(_previewing == k ? "stop" : "play")" Label="@L["Alarm_Preview"]" Small OnClick="() => PreviewAsync(k)" />
+            </div>
+        }
+        <OcListRow Icon="volume" IconTone="Tone.Neutral" Title="@L["Alarm_Gradual"]" Subtitle="@L["Alarm_GradualHint"]" Chevron="false">
+            <Trailing><OcToggle Checked="d.GradualVolume" CheckedChanged="v => Change(a => a with { GradualVolume = v })" AriaLabel="@L["Alarm_Gradual"]" /></Trailing>
+        </OcListRow>
+        <OcListRow Icon="vibrate" IconTone="Tone.Neutral" Title="@L["Alarm_Vibrate"]" Chevron="false">
+            <Trailing><OcToggle Checked="d.Vibrate" CheckedChanged="v => Change(a => a with { Vibrate = v })" AriaLabel="@L["Alarm_Vibrate"]" /></Trailing>
+        </OcListRow>
+    </OcListGroup>
+
+    <OcListGroup Header="@L["Alarm_Snooze"]">
+        <OcListRow Icon="snooze" IconTone="Tone.Neutral" Title="@L["Alarm_SnoozeAllow"]" Chevron="false">
+            <Trailing><OcToggle Checked="d.Snooze.Enabled" CheckedChanged="v => Change(a => a with { Snooze = a.Snooze with { Enabled = v } })" AriaLabel="@L["Alarm_SnoozeAllow"]" /></Trailing>
+        </OcListRow>
+        @if (d.Snooze.Enabled)
+        {
+            <div class="alarm-ed-field">
+                <p class="oc-field-label">@L["Alarm_SnoozeLength"]</p>
+                <OcSegmented TValue="int" Options="_snoozeMinutes" Value="d.Snooze.Minutes" ValueChanged="v => Change(a => a with { Snooze = a.Snooze with { Minutes = v } })" Block Label="@L["Alarm_SnoozeLength"]" />
+                <p class="oc-field-label">@L["Alarm_SnoozeMax"]</p>
+                <OcSegmented TValue="int" Options="_snoozeMax" Value="d.Snooze.MaxCount" ValueChanged="v => Change(a => a with { Snooze = a.Snooze with { MaxCount = v } })" Block Label="@L["Alarm_SnoozeMax"]" />
+            </div>
+        }
+    </OcListGroup>
+
+    <div class="alarm-ed-actions">
+        <OcButton Variant="ButtonVariant.Secondary" Block Icon="play" OnClick="TestAsync">@L["Alarm_Test"]</OcButton>
+        @if (!IsNew)
+        {
+            <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">@(_confirmDelete ? L["Alarm_DeleteConfirm"] : L["Alarm_Delete"])</OcButton>
+        }
+    </div>
+}
+
+@code {
+    private Alarm? _draft;
+    private bool _notFound;
+    private bool _busy;
+    private bool _confirmDelete;
+    private string? _previewing;
+    private SensorAvailability _steps = SensorAvailability.Available;
+    private SegmentOption<MissionKind>[] _missions = [];
+    private SegmentOption<MissionDifficulty>[] _difficulties = [];
+    private SegmentOption<int>[] _snoozeMinutes = [];
+    private SegmentOption<int>[] _snoozeMax = [];
+    private ITimer? _tick;
+
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    private string TitleText => IsNew ? L["Alarm_New"] : L["Alarm_Edit"];
+
+    private string InText
+    {
+        get
+        {
+            if (_draft is null) return "";
+            var preview = _draft with { Enabled = true, NotBefore = null };
+            return AlarmSchedule.NextRing(preview, Clock.GetUtcNow(), Clock.LocalTimeZone) is { } next
+                ? L["Alarm_RingsIn", UiFormat.Countdown(next - Clock.GetUtcNow(), L)]
+                : "";
+        }
+    }
+
+    private string? MissionFooter => _draft?.Mission.Kind switch
+    {
+        MissionKind.None => L["Mission_NoneHint"].Value,
+        MissionKind.Steps when _steps == SensorAvailability.Denied => L["Mission_StepsDenied"].Value,
+        MissionKind.Steps when _steps != SensorAvailability.Available => L["Mission_StepsMissing"].Value,
+        MissionKind.Shake when Sensors.Shake != SensorAvailability.Available => L["Mission_ShakeMissing"].Value,
+        MissionKind.Math => L["Mission_MathHint"].Value,
+        MissionKind.Shake => L["Mission_ShakeHint"].Value,
+        MissionKind.Steps => L["Mission_StepsHint"].Value,
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _missions =
+        [
+            new(MissionKind.None, L["Mission_None"], "alarm-check"),
+            new(MissionKind.Math, L["Mission_Math"], "mission-math"),
+            new(MissionKind.Shake, L["Mission_Shake"], "mission-shake"),
+            new(MissionKind.Steps, L["Mission_Steps"], "mission-steps"),
+        ];
+        _difficulties = [new(MissionDifficulty.Easy, L["Mission_Easy"]), new(MissionDifficulty.Medium, L["Mission_Medium"]), new(MissionDifficulty.Hard, L["Mission_Hard"])];
+        _snoozeMinutes = [new(5, L["Duration_Minutes", 5]), new(10, L["Duration_Minutes", 10]), new(15, L["Duration_Minutes", 15])];
+        _snoozeMax = [new(1, "1×"), new(3, "3×"), new(5, "5×"), new(0, L["Alarm_SnoozeUnlimited"])];
+
+        await Alarms.EnsureLoadedAsync();
+        if (Id is { } id)
+        {
+            _draft = Alarms.Get(id);
+            _notFound = _draft is null;
+        }
+        else
+        {
+            _draft = new Alarm
+            {
+                Id = Guid.NewGuid(),
+                Time = new TimeOnly(7, 0),
+                RepeatDays = [.. AlarmSchedule.Weekdays],
+            };
+        }
+
+        _steps = await Sensors.GetStepsAsync(request: false);
+        _tick = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    }
+
+    private void Change(Func<Alarm, Alarm> change)
+    {
+        if (_draft is not null)
+        {
+            _draft = change(_draft);
+        }
+    }
+
+    private void ToggleDay(DayOfWeek day)
+    {
+        Haptics.Play(HapticKind.Selection);
+        Change(a => a with { RepeatDays = a.RepeatDays.Contains(day) ? a.RepeatDays.Where(x => x != day).ToList() : [.. a.RepeatDays, day] });
+    }
+
+    private void SetDays(IEnumerable<DayOfWeek> days) => Change(a => a with { RepeatDays = days.ToList() });
+
+    private async Task SetMissionAsync(MissionKind kind)
+    {
+        Change(a => a with { Mission = a.Mission with { Kind = kind, Count = MissionSettings.DefaultCount(kind) } });
+        if (kind == MissionKind.Steps && Platform.IsNative)
+        {
+            // Ask now, while the user is choosing it, rather than at 07:00 with the alarm ringing.
+            _steps = await Sensors.GetStepsAsync(request: true);
+        }
+    }
+
+    private string CountLabel(MissionSettings m) => m.Kind switch
+    {
+        MissionKind.Math => L["Mission_Problems"],
+        MissionKind.Shake => L["Mission_Shakes"],
+        _ => L["Mission_StepsCount"],
+    };
+
+    private void PickSound(string key)
+    {
+        Haptics.Play(HapticKind.Selection);
+        Change(a => a with { Sound = key });
+        _ = PreviewAsync(key, toggle: false);
+    }
+
+    private async Task PreviewAsync(string key, bool toggle = true)
+    {
+        if (toggle && _previewing == key)
+        {
+            _previewing = null;
+            await Alarms.Scheduler.PreviewAsync(null);
+            return;
+        }
+
+        _previewing = key;
+        await Alarms.Scheduler.PreviewAsync(key);
+    }
+
+    private async Task SkipNextAsync(bool skip)
+    {
+        if (_draft is null) return;
+        await Alarms.SkipNextAsync(_draft.Id, skip);
+        _draft = Alarms.Get(_draft.Id) ?? _draft;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null) return;
+        _busy = true;
+        try
+        {
+            await StopPreviewAsync();
+            // Saving an alarm turns it on, like every alarm clock.
+            await Alarms.SaveAsync(_draft with { Enabled = true });
+
+            // An alarm can't show its ringing screen without notifications: ask now (once), not at 07:00.
+            if (Platform.CanRingAlarms && await Notifications.GetAccessAsync() == NotificationAccess.NotAsked)
+            {
+                await Notifications.RequestAccessAsync();
+            }
+            Haptics.Play(HapticKind.Success);
+            if (Alarms.Get(_draft.Id) is { } saved && Alarms.NextRing(saved) is { } next)
+            {
+                Toasts.Show(L["Alarm_SetFor", UiFormat.Countdown(next - Clock.GetUtcNow(), L)], ToastKind.Success);
+            }
+
+            Nav.NavigateTo("alarms", replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task TestAsync()
+    {
+        if (_draft is null) return;
+        await StopPreviewAsync();
+        // A test never touches the saved alarm: it rings with what's on screen now.
+        await Alarms.StartTestAsync(_draft with { Id = Guid.NewGuid() });
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_draft is null) return;
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            Haptics.Play(HapticKind.Impact);
+            return;
+        }
+
+        await Alarms.DeleteAsync(_draft.Id);
+        Toasts.Show(L["Alarm_Deleted"]);
+        Nav.NavigateTo("alarms", replace: true);
+    }
+
+    private Task StopPreviewAsync()
+    {
+        _previewing = null;
+        return Alarms.Scheduler.PreviewAsync(null);
+    }
+
+    public void Dispose()
+    {
+        _tick?.Dispose();
+        _ = Alarms.Scheduler.PreviewAsync(null);
+    }
+}

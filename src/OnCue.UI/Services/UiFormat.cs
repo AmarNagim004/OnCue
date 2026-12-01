@@ -111,6 +111,45 @@ public static class UiFormat
         _ => L["Reminder_Before", $"{L["Duration_Hours", minutes / 60]} {L["Duration_Minutes", minutes % 60]}"],
     };
 
+    /// <summary>"Once", "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri" (plus "skips Tue 8 Dec" when set).</summary>
+    public static string Repeat(OnCue.Core.Alarms.Alarm alarm, IStringLocalizer<Strings> L)
+    {
+        var text = OnCue.Core.Alarms.AlarmSchedule.Pattern(alarm) switch
+        {
+            OnCue.Core.Alarms.RepeatPattern.Once => L["Alarm_Once"].Value,
+            OnCue.Core.Alarms.RepeatPattern.EveryDay => L["Alarm_EveryDay"].Value,
+            OnCue.Core.Alarms.RepeatPattern.Weekdays => L["Alarm_Weekdays"].Value,
+            OnCue.Core.Alarms.RepeatPattern.Weekend => L["Alarm_Weekend"].Value,
+            _ => string.Join(", ", WeekOrder.Where(alarm.RepeatDays.Contains).Select(d => ShortDay(d))),
+        };
+        return alarm.SkipDate is { } skip
+            ? $"{text} · {L["Alarm_Skips", skip.ToString("ddd d MMM", CultureInfo.CurrentCulture)]}"
+            : text;
+    }
+
+    /// <summary>Days of the week starting at the culture's first day (Monday in NL).</summary>
+    public static IReadOnlyList<DayOfWeek> WeekOrder
+    {
+        get
+        {
+            var first = (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+            return Enumerable.Range(0, 7).Select(i => (DayOfWeek)((first + i) % 7)).ToList();
+        }
+    }
+
+    public static string ShortDay(DayOfWeek day) =>
+        Capitalize(CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(day));
+
+    public static string MissionName(OnCue.Core.Alarms.MissionKind kind, IStringLocalizer<Strings> L) => L[$"Mission_{kind}"];
+
+    public static string MissionIcon(OnCue.Core.Alarms.MissionKind kind) => kind switch
+    {
+        OnCue.Core.Alarms.MissionKind.Math => "mission-math",
+        OnCue.Core.Alarms.MissionKind.Shake => "mission-shake",
+        OnCue.Core.Alarms.MissionKind.Steps => "mission-steps",
+        _ => "alarm-check",
+    };
+
     public static string Capitalize(string s) =>
         s.Length == 0 ? s : char.ToUpper(s[0], CultureInfo.CurrentCulture) + s[1..];
 }

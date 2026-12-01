@@ -1030,3 +1030,158 @@ html.has-keyboard .oc-shell-fab { visibility: hidden; }
   display: inline-flex; align-items: center; gap: 3px;
   color: var(--color-text-tertiary); font-size: var(--text-caption); font-weight: var(--weight-semibold);
 }
+
+/* ===================== Alarm missions (on the always-dark ringing screen) ===================== */
+.oc-mission {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.oc-mission-progress {
+  color: color-mix(in srgb, var(--oc-paper) 70%, transparent);
+  text-align: center;
+  font-size: var(--text-callout);
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-math-card {
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--oc-paper) 10%, transparent);
+  text-align: center;
+}
+
+.oc-math-card.is-wrong {
+  animation: oc-shake 420ms var(--ease-out, ease-out);
+  background: color-mix(in srgb, var(--oc-danger) 28%, transparent);
+}
+
+.oc-math-problem {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.oc-math-answer {
+  min-height: 1.2em;
+  margin-top: var(--space-2);
+  color: var(--oc-cue);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 10vw, 3rem);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-math-answer.is-empty {
+  color: color-mix(in srgb, var(--oc-paper) 35%, transparent);
+}
+
+.oc-numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.oc-numpad-key {
+  display: grid;
+  place-items: center;
+  height: clamp(60px, 9vh, 76px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--oc-paper) 12%, transparent);
+  color: var(--oc-paper);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-instant) var(--ease-spring), background var(--dur-instant);
+}
+
+.oc-numpad-key:active {
+  transform: scale(0.94);
+  background: color-mix(in srgb, var(--oc-paper) 22%, transparent);
+}
+
+.oc-numpad-key--muted {
+  background: transparent;
+}
+
+.oc-numpad-key--ok {
+  background: var(--oc-cue);
+  color: var(--oc-midnight);
+}
+
+.oc-numpad-key--ok:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.oc-mission--motion {
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.oc-motion-ring {
+  --color-primary: var(--oc-cue);
+  color: var(--oc-paper);
+}
+
+.oc-motion-ring .oc-ring-track {
+  stroke: color-mix(in srgb, var(--oc-paper) 14%, transparent);
+}
+
+.oc-motion-ring .oc-ring-value {
+  stroke: var(--oc-cue);
+}
+
+.oc-motion-ring.bump-a { animation: oc-motion-bump-a 260ms var(--ease-spring-bouncy); }
+.oc-motion-ring.bump-b { animation: oc-motion-bump-b 260ms var(--ease-spring-bouncy); }
+@keyframes oc-motion-bump-a { 50% { transform: scale(1.05); } }
+@keyframes oc-motion-bump-b { 50% { transform: scale(1.05); } }
+
+.oc-motion-count {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.oc-motion-of {
+  display: block;
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--oc-paper) 65%, transparent);
+}
+
+.oc-motion-icon {
+  color: var(--oc-cue);
+  animation: oc-motion-wiggle 900ms ease-in-out infinite;
+}
+
+@keyframes oc-motion-wiggle {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-math-card.is-wrong,
+  .oc-motion-ring.bump-a,
+  .oc-motion-ring.bump-b,
+  .oc-motion-icon {
+    animation: none;
+  }
+}
+
+/* Alarms page: phones have the floating "+"; the header "+" is for the desktop layout, where the FAB is hidden. */
+@media (max-width: 899px) {
+  .alarms-add-desktop {
+    display: none;
+  }
+}

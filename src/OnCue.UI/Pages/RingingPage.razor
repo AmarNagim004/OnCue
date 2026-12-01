@@ -1,0 +1,262 @@
+@page "/ringing"
+@implements IDisposable
+@using OnCue.Core.Alarms
+@inject AlarmService Alarms
+@inject IMotionSensors Sensors
+@inject IPlatformInfo Platform
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject BackNavigation Back
+@inject IHaptics Haptics
+@inject ISystemChrome Chrome
+@inject ThemeService Theme
+@*
+    The ringing screen: full-bleed animated gradient, huge clock, Snooze and Stop. With a mission, Stop opens it
+    and the alarm only stops once it's done; the sound ducks while the user works on it and comes back at full
+    volume after 20 s without interaction. Back doesn't leave; leaving the app doesn't stop the sound.
+*@
+<PageTitle>@(_session is null ? AppInfo.Name : Alarms.TitleOf(_session.Alarm)) · @AppInfo.Name</PageTitle>
+
+<div class="ring @(_stage == Stage.Done ? "is-done" : null)">
+    <div class="ring-glow" aria-hidden="true"></div>
+
+    @if (_session is null)
+    {
+        <div class="ring-center">
+            <p class="ring-label">@L["Ring_NothingRinging"]</p>
+            <OcButton Variant="ButtonVariant.Secondary" OnClick='() => Nav.NavigateTo("", replace: true)'>@L["Welcome_Go"]</OcButton>
+        </div>
+    }
+    else if (_stage == Stage.Ringing)
+    {
+        <div class="ring-top">
+            @if (_session.IsTest)
+            {
+                <span class="ring-badge">@L["Ring_Test"]</span>
+            }
+            <p class="ring-date">@UiFormat.Capitalize(Local.ToString("dddd d MMMM", CultureInfo.CurrentCulture))</p>
+        </div>
+        <div class="ring-center">
+            <h1 class="ring-clock" tabindex="-1" aria-live="off">
+                @ClockDigits<small class="ring-clock-ampm">@ClockDesignator</small>
+            </h1>
+            <p class="ring-label"><OcIcon Name="alarm" Size="22" /> @Alarms.TitleOf(_session.Alarm)</p>
+        </div>
+        <div class="ring-actions">
+            @if (_session.CanSnooze)
+            {
+                <button type="button" class="ring-snooze" @onclick="SnoozeAsync">
+                    <OcIcon Name="snooze" Size="24" />
+                    <span>@L["Ring_Snooze", _session.Alarm.Snooze.Minutes]</span>
+                    @if (_session.SnoozesLeft is { } left)
+                    {
+                        <small>@(left == 1 ? L["Ring_SnoozeLastOne"] : L["Ring_SnoozesLeft", left])</small>
+                    }
+                </button>
+            }
+            <button type="button" class="ring-stop" @onclick="StopAsync">
+                @if (_mission.Settings.Kind == MissionKind.None)
+                {
+                    <span>@L["Ring_Stop"]</span>
+                }
+                else
+                {
+                    <OcIcon Name="@UiFormat.MissionIcon(_mission.Settings.Kind)" Size="26" />
+                    <span>@L["Ring_StartMission"]</span>
+                }
+            </button>
+        </div>
+    }
+    else if (_stage == Stage.Mission)
+    {
+        <div class="ring-top ring-top--mission">
+            <span class="ring-mini-clock">@Local.ToString("t", CultureInfo.CurrentCulture)</span>
+            <span class="ring-mission-name"><OcIcon Name="@UiFormat.MissionIcon(_mission.Settings.Kind)" Size="18" /> @UiFormat.MissionName(_mission.Settings.Kind, L)</span>
+        </div>
+        @if (_mission.Fallback != MissionFallback.None)
+        {
+            <p class="ring-fallback"><OcIcon Name="info" Size="16" /> @L[$"Fallback_{_mission.Fallback}"]</p>
+        }
+        <div class="ring-mission">
+            @if (_mission.Settings.Kind == MissionKind.Math)
+            {
+                <OcMathMission Settings="_mission.Settings" OnInteract="Interact" OnDone="DoneAsync" />
+            }
+            else
+            {
+                <OcMotionMission Settings="_mission.Settings" OnInteract="Interact" OnDone="DoneAsync" />
+            }
+        </div>
+    }
+    else
+    {
+        <div class="ring-center ring-done">
+            <span class="ring-done-check"><OcIcon Name="check" Size="64" StrokeWidth="3" /></span>
+            <h1 class="ring-done-title" tabindex="-1">@DoneTitle</h1>
+            <p class="ring-label">@L["Ring_DoneLead"]</p>
+            <span class="ring-confetti" aria-hidden="true">
+                @for (var i = 0; i < 14; i++)
+                {
+                    <i style="--k: @i"></i>
+                }
+            </span>
+        </div>
+        <div class="ring-actions">
+            <button type="button" class="ring-stop" @onclick="Leave">@L["Ring_DoneGo"]</button>
+        </div>
+    }
+</div>
+
+@code {
+    private enum Stage { Ringing, Mission, Done }
+
+    private RingSession? _session;
+    private ResolvedMission _mission = new(new MissionSettings { Kind = MissionKind.None }, MissionFallback.None);
+    private Stage _stage;
+    private IDisposable? _backHandler;
+    private ITimer? _clock;
+    private DateTime _lastDuck;
+    private bool _settling; // our own complete/snooze: its change events must not navigate away
+
+    private DateTimeOffset Local => Clock.GetLocalNow();
+
+    /// <summary>The time without AM/PM (which is drawn small next to it), in the user's 12- or 24-hour format.</summary>
+    private string ClockDigits =>
+        Local.ToString(CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Replace("tt", "").Replace("t", "").Trim(), CultureInfo.CurrentCulture);
+
+    private string ClockDesignator => CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('t')
+        ? Local.ToString("tt", CultureInfo.CurrentCulture)
+        : "";
+
+    private string DoneTitle => Local.Hour switch
+    {
+        < 12 => L["Greeting_Morning"],
+        < 18 => L["Greeting_Afternoon"],
+        _ => L["Greeting_Evening"],
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Always-dark screen: light status-bar icons while it shows.
+        Chrome.ApplyTheme(isDark: true);
+        // Back never leaves a ringing alarm (Android back, Escape on the web).
+        _backHandler = Back.Register(() => _stage != Stage.Done && _session is not null);
+        Alarms.Changed += OnAlarmsChanged;
+        _clock = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+        await Alarms.EnsureLoadedAsync();
+        _session = Alarms.Current;
+        if (_session is null)
+        {
+            return;
+        }
+
+        var shake = Platform.IsNative ? Sensors.Shake : SensorAvailability.Unsupported;
+        var steps = _session.Alarm.Mission.Kind == MissionKind.Steps ? await Sensors.GetStepsAsync(request: false) : SensorAvailability.Available;
+        _mission = MissionResolver.Resolve(_session.Alarm.Mission, steps, shake);
+
+        // iOS rings in the app and a web test plays in the page; on Android the service is already ringing.
+        await Alarms.EnsureSoundAsync();
+    }
+
+    private Task SnoozeAsync()
+    {
+        Haptics.Play(HapticKind.Impact);
+        return SnoozeAndLeaveAsync();
+    }
+
+    private async Task SnoozeAndLeaveAsync()
+    {
+        _settling = true;
+        try
+        {
+            if (await Alarms.SnoozeAsync())
+            {
+                Leave();
+            }
+        }
+        finally
+        {
+            _settling = false;
+        }
+    }
+
+    private async Task StopAsync()
+    {
+        Haptics.Play(HapticKind.Impact);
+        if (_mission.Settings.Kind == MissionKind.None)
+        {
+            await DoneAsync();
+            return;
+        }
+
+        _stage = Stage.Mission;
+        Interact();
+    }
+
+    /// <summary>The user is working on the mission: lower the sound for a while (it comes back by itself).</summary>
+    private void Interact()
+    {
+        if (DateTime.UtcNow - _lastDuck < TimeSpan.FromSeconds(2))
+        {
+            return;
+        }
+
+        _lastDuck = DateTime.UtcNow;
+        Alarms.Scheduler.Duck(RingVolume.DuckFor);
+    }
+
+    private async Task DoneAsync()
+    {
+        _settling = true;
+        try
+        {
+            await Alarms.CompleteAsync();
+        }
+        finally
+        {
+            _settling = false;
+        }
+
+        Haptics.Play(HapticKind.Success);
+        _stage = Stage.Done;
+    }
+
+    private void Leave() => Nav.NavigateTo("", replace: true);
+
+    /// <summary>Another ring took over, or this one was snoozed from the notification.</summary>
+    private void OnAlarmsChanged() => InvokeAsync(() =>
+    {
+        if (_stage == Stage.Done || _settling)
+        {
+            return;
+        }
+
+        var current = Alarms.Current;
+        if (current is null && _session is not null)
+        {
+            Leave();
+            return;
+        }
+
+        if (current is not null && current.Alarm.Id != _session?.Alarm.Id)
+        {
+            _session = current;
+            _stage = Stage.Ringing;
+        }
+        else if (current is not null)
+        {
+            _session = current; // snooze count etc.
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Alarms.Changed -= OnAlarmsChanged;
+        _backHandler?.Dispose();
+        _clock?.Dispose();
+        Chrome.ApplyTheme(Theme.IsDark);
+    }
+}

@@ -1,0 +1,78 @@
+@using OnCue.Core.Alarms
+@implements IDisposable
+@inject IMotionSensors Sensors
+@inject IHaptics Haptics
+@*
+    Shake and Steps missions: an animated progress ring that fills as the phone is shaken / as steps are counted.
+    Sensor callbacks arrive off the UI thread; renders are throttled to the sensor's own pace.
+*@
+<div class="oc-mission oc-mission--motion">
+    <p class="oc-mission-progress">@(Settings.Kind == MissionKind.Shake ? L["Mission_ShakeNow"] : L["Mission_WalkNow"])</p>
+    <div class="oc-motion-ring @(_count == 0 ? null : _bump ? "bump-a" : "bump-b")">
+        <OcProgressRing Value="Progress" Size="232" Stroke="14" Label="@Label">
+            <span class="oc-motion-count">@Math.Min(_count, Settings.Count)</span>
+            <span class="oc-motion-of">@L["Mission_Of", Settings.Count]</span>
+        </OcProgressRing>
+    </div>
+    <p class="oc-motion-icon" aria-hidden="true"><OcIcon Name="@UiFormat.MissionIcon(Settings.Kind)" Size="36" /></p>
+</div>
+
+@code {
+    private IDisposable? _sensor;
+    private ShakeDetector? _detector;
+    private int _count;
+    private bool _bump;
+    private bool _done;
+
+    [Parameter, EditorRequired] public MissionSettings Settings { get; set; } = new();
+
+    [Parameter] public EventCallback OnInteract { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private double Progress => Settings.Count == 0 ? 1 : Math.Min(1.0, (double)_count / Settings.Count);
+
+    private string Label => Settings.Kind == MissionKind.Shake ? L["Mission_ShakeProgress", _count, Settings.Count] : L["Mission_StepsProgress", _count, Settings.Count];
+
+    protected override void OnInitialized()
+    {
+        if (Settings.Kind == MissionKind.Shake)
+        {
+            _detector = new ShakeDetector();
+            _sensor = Sensors.StartShake((x, y, z, t) =>
+            {
+                if (_detector.Add(x, y, z, t))
+                {
+                    Advance(_detector.Count);
+                }
+            });
+        }
+        else
+        {
+            _sensor = Sensors.StartSteps(Advance);
+        }
+    }
+
+    private void Advance(int count) => InvokeAsync(async () =>
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        _count = count;
+        _bump = !_bump;
+        Haptics.Play(HapticKind.Selection);
+        await OnInteract.InvokeAsync();
+        if (_count >= Settings.Count)
+        {
+            _done = true;
+            _sensor?.Dispose();
+            await OnDone.InvokeAsync();
+        }
+
+        StateHasChanged();
+    });
+
+    public void Dispose() => _sensor?.Dispose();
+}

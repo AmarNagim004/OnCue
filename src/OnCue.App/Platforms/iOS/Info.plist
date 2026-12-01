@@ -30,10 +30,16 @@
     <string>Assets.xcassets/appicon.appiconset</string>
 
     <!-- Background calendar refresh (BGAppRefreshTask). -->
+    <!-- fetch: background calendar refresh. audio: a ringing alarm keeps sounding when the user leaves the app. -->
     <key>UIBackgroundModes</key>
     <array>
         <string>fetch</string>
+        <string>audio</string>
     </array>
+
+    <!-- Steps mission (CMPedometer). -->
+    <key>NSMotionUsageDescription</key>
+    <string>OnCue counts your steps for the Steps alarm mission, so the alarm only stops once you're up and walking.</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>com.oncue.app.refresh</string>

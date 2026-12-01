@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M4)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M5)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 4: reminders)
+Last updated: 2026-12-01 (Milestone 5: alarms)
 
 ---
 
@@ -44,7 +44,7 @@ src/
                               PWA manifest/service worker, and the ICS proxy endpoint.
   OnCue.Web.Client/           Blazor WebAssembly. Web platform services: IndexedDB, Notifications API, "mobile only" stubs.
 native/
-  OnCue.AlarmKit/             (Milestone 5) Swift framework wrapping AlarmKit + slim binding project.
+  OnCue.AlarmKit/             (later; needs a Mac) Swift framework wrapping AlarmKit + slim binding project.
 branding/                     (M2) Brand-kit guide, boards, store icons and extras not wired into the build yet.
 tests/
   OnCue.Core.Tests/           xUnit v3.
@@ -155,7 +155,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **Permission flow:** never prompted at launch. The onboarding step (sample notification, lead-time choice) asks only after **Allow notifications** is tapped; Settings → Reminders offers it again, or "Open settings" after a refusal. Nothing is scheduled without permission, but the plan is still computed so Settings can show what would arrive.
 - **Web:** timers in the page (`notify.js`), notifications shown through a minimal service worker (`/sw.js`: no fetch handler, no caching) so Chrome shows **Snooze** and **Got it** buttons; the worker relays clicks to the open tab. A timer that fires more than 5 minutes late (laptop asleep) is dropped rather than shown late. Event ids are never put in a URL.
 
-## 10. Alarms (decisions now, built in Milestone 5)
+## 10. Alarms
 
 - **Android:** written against the native APIs (not the notification plugin). `AlarmManager.setAlarmClock` → receiver → foreground service that plays audio with `USAGE_ALARM` attributes, plus a full-screen-intent notification.
   - FGS type `systemExempted` is allowed for apps holding the exact-alarm permission; `mediaPlayback` is the fallback.
@@ -165,6 +165,32 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
   - **Enhancement:** AlarmKit `stopIntent`/`secondaryIntent` (App Intents) to re-arm dynamically and open the mission. Whether App Intents metadata can be produced for a .NET-built app is uncertain, so this gets a time-boxed spike at the start of the iOS part of Milestone 5.
   - **iOS < 26:** a chain of time-sensitive notifications with a ≤ 30 s bundled sound, every minute, counted against the 64-notification budget. Time-sensitive delivery needs the matching entitlement, which requires a paid Apple Developer account.
 - **Missions** are `IMission` plugins (Math, Shake, Steps; QR, typing and memory later). Steps falls back to Math with an explanation if the sensor is missing or permission is denied.
+
+**(M5) As built:**
+- **Core owns the rules** (`OnCue.Core/Alarms`): `Alarm` (wall-clock time in the device zone, repeat days, sound, gradual volume, vibration, snooze settings, mission), `AlarmSchedule.NextRing` (DST gap → first valid minute, overlap → first occurrence, skip date, "not before" for one-offs), `AlarmPlanner` (which rings to arm, iOS chain sizing) and `AlarmService` (store, arm after every change, ring → snooze/mission → done). Android's receiver, the UI and background refresh all go through it. 30 unit tests.
+- **One-off alarms turn themselves off when they ring.** If the app wasn't running then (iOS, or an Android device that was off), the next re-arm notices the past ring and turns it off.
+- **Android ringing** (`Platforms/Android/AndroidAlarms.cs`): `SetAlarmClock` per ring, with the ring details (title, sound, vibration, ramp) in the intent, so `AlarmRingService` starts the sound before any .NET UI or store exists. The service uses `MediaPlayer` with `USAGE_ALARM`, a vibration waveform with alarm attributes, a partial wake lock, and a 30-minute safety stop. Its notification goes to the silent high-importance `alarms` channel (DND bypass requested) with a full-screen intent to `MainActivity`, which then shows over the lock screen (`setShowWhenLocked`/`setTurnScreenOn`, keep-screen-on) until the ring ends.
+  - **Foreground service type `systemExempted | mediaPlayback`** on Android 14+. systemExempted is allowed for exact-alarm apps. mediaPlayback is added because Android 16 logs that background audio "would be muted" otherwise (audio hardening).
+  - **Measured on the API 36 emulator (Release):** cold start from a killed process with the screen off, ringing screen displayed **+1.38 s** after the alarm; the sound starts earlier, from the service.
+  - The native-clock-before-WebView idea from the plan wasn't needed at that speed. Re-measure on a mid-range phone.
+  - Re-armed after `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED` (`AlarmSystemReceiver`).
+  - Permission problems are shown on the Alarms page with a **Fix** button: notifications, exact alarms (revocable on Android 12), full-screen intent (Android 14+), battery optimisation (the direct `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` dialog, which alarm-clock apps qualify for).
+  - The first alarm save asks for notifications if the user never answered, because without them there is no ringing screen.
+- **iOS (no AlarmKit yet):** AlarmKit still isn't bound and wrapping it needs a Mac (see above), so M5 ships the documented fallback for every iOS version.
+  - Each ring is a chain of notifications one minute apart, each with a bundled ≤ 30 s alarm sound, sized by `AlarmPlanner` to fit **40 of the 64** notification slots (3–15 per ring). Reminders get `ReservedForAlarms` = the slots used.
+  - Tapping a notification (or one arriving while the app is open) rings in the app: `AVAudioPlayer` in the Playback category (plays in silent mode), kept alive in the background by the `audio` background mode, with a vibration pulse.
+  - When the app opens during a chain nobody answered, the re-arm treats it as ringing and opens the ringing screen. The chain keeps going (an `:active` ring) until the mission is done, then the rest is cancelled.
+  - Time-sensitive is requested but needs a paid-account entitlement; sideloaded builds deliver as "active". The Alarms page states the limits.
+- **Missions** are `MissionKind` + settings in Core, with UI components per kind (`OcMathMission`, `OcMotionMission`); adding a mission means a new kind, its generator/detector in Core and a component.
+  - **Math:** easy `a + b`, medium `teen × digit + two digits`, hard `two digits × digit + three digits`. Answers are always positive; a wrong answer gives a new, different problem.
+  - **Shake:** `ShakeDetector` counts peaks above **1.9 g** (gravity included) with hysteresis (re-arms below 75 % of the threshold) and a **280 ms** debounce, so one long jolt or walking doesn't count. Tuned from typical phone readings; check it on real phones.
+  - **Steps:** Android `TYPE_STEP_DETECTOR` (physical-activity permission, asked when the mission is chosen in the editor, not at 07:00), iOS `CMPedometer`. Missing sensor or refused permission falls back to Math, with the reason on screen (`MissionResolver`).
+  - **Volume:** while the user interacts with the mission the sound ducks to 25 % and comes back by itself after 20 s (`RingVolume`). The duck is time-limited inside the service, so a crashed UI can't leave the alarm quiet.
+- **Sounds:** four original tones synthesised by `tools/gen-alarm-sounds.py` (no third-party audio): Sunrise, Classic, Pulse, Bright. 24 s, 16 kHz mono WAV, about 0.75 MB each. One copy lives in `OnCue.Web.Client/wwwroot/sounds` (web previews and test rings); the App project links them into Android `raw` and the iOS bundle root.
+- **Ringing screen** (`/ringing`): immersive and always dark, whatever the theme (status-bar icons forced light while it shows). Midnight with a Cue Orange "sunrise" glow (transform/opacity only), a huge clock with a small AM/PM, Snooze (with "N snoozes left") and Stop / Start mission. Back is swallowed. Reduced motion turns off the glow and confetti.
+- **Web:** alarms can be created, edited and tested; nothing is armed. **Test alarm** plays the sound in the page (`js/alarm.js`, same ramp and ducking rules).
+- **CI for iPhone builds:** `.github/workflows/ios-sideload.yml` builds an **unsigned** Release `.ipa` on GitHub's `xcode-27` runner (Xcode 27.2, matching the .NET iOS workload) for sideloading with AltStore/Sideloadly. `TargetFrameworks` is overridden to `net10.0-ios` so the runner doesn't need the Android workload. No signing secrets are involved. See `docs/ios-sideload.md`.
+
 
 ## 11. Testing
 

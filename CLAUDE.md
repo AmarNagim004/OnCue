@@ -10,10 +10,12 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1 (Foundation), 2 (Import & sync + brand kit), 3 (Events & notes) and 4 (Reminders) are done.
-- **Next: Milestone 5, Alarms** (spec §6; plan in DECISIONS §10). Hooks already in place from M4: `ReminderService.ReservedForAlarms` (slots kept free in the iOS 64 budget), notification ids below `ReminderPlanner.IdBase` are free for alarms, and the Android `alarms` channel is still to be created (with its sound).
-- Reminders: `ReminderPlanner` (pure, Core) → `ReminderService` (diffs against pending) → `INotificationScheduler` (`MauiNotificationScheduler` / `WebNotificationScheduler`). Notification text is `ReminderText` with `ReminderStrings` filled from resx (`ReminderTexts.From`).
-- Open from M3/M4: on-screen keyboard and all notification behaviour still need checking on real phones (see the M3 and M4 checklists). iOS is compiled only (no Mac).
+- Milestones 1–5 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms.
+- **Next: Milestone 6, Wake-up rules** (spec §7). Hooks in place: `EventOverlay.ExcludeFromWakeUp` / `SeriesOverlay.ExcludeFromWakeUp`; `AlarmService` arms alarms and settles rings; generated alarms will need a "source event" link on `Alarm` and idempotent regeneration.
+- Alarms: `AlarmService` (Core) → `IAlarmScheduler` (`AndroidAlarmScheduler` + `AlarmRingService` / `IosAlarmScheduler` notification chains / `WebAlarmScheduler` test only). Missions: `MathMission`, `ShakeDetector`, `MissionResolver` in Core; `OcMathMission` / `OcMotionMission` in the UI. Ringing screen: `/ringing`.
+- Reminders: `ReminderPlanner` → `ReminderService` → `INotificationScheduler`. Alarms reserve iOS slots via `ReminderService.ReservedForAlarms`.
+- iPhone builds: GitHub Action `ios-sideload.yml` makes an unsigned `.ipa` (no Mac needed); `docs/ios-sideload.md`.
+- Open: everything on real phones (M3–M5 checklists); iOS has never run (compile + CI build only); AlarmKit needs a Mac.
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:
@@ -47,7 +49,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 dotnet test --project tests/OnCue.Core.Tests
 dotnet run --project src/OnCue.Web --launch-profile http        # web at http://localhost:5016
 dotnet build src/OnCue.App -t:Run -f net10.0-android -c Release  # deploy to emulator/phone (Debug -t:Run skips the deploy)
-dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check without a Mac
+dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check without a Mac (the .ipa comes from GitHub Actions)
 ```
 
 ## Gotchas learned the hard way
@@ -60,4 +62,6 @@ dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check
 - The first Ical.Net/NodaTime pass is slow on phones; it's warmed up off the UI thread at start-up (`SyncCoordinator`).
 - JS interop: passing an `object[]` as the only argument to `InvokeVoidAsync` spreads it into separate JS arguments. Cast it to `object`.
 - Static JS modules are fingerprinted through the import map (`./js/notify.js` → `./js/notify.<hash>.js`); to poke a module from DevTools, import the mapped URL or you get a second instance.
+- Every Release `-t:Run` deploy reinstalls the Android app and wipes its data (onboarding again).
+- Over adb, the time wheel takes arrow keys (tap the column, then `input keyevent 20`); uiautomator can't see most WebView text, so tap by coordinates.
 - The built-in preview browser auto-denies notification permission; to test web reminders there, stub `Notification.permission` and `ServiceWorkerRegistration.prototype.showNotification` in the page (a full reload drops the stub, so navigate in-app).

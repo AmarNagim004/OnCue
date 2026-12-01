@@ -9,6 +9,7 @@
 @inject IncomingImports Incoming
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject EventSheetService Sheet
+@inject OnCue.Core.Alarms.AlarmService AlarmRings
 @*
     App frame: sidebar (≥900px) or tab bar (phone), the page, the floating "new event" button,
     quick-add and event-detail sheets and toasts. Page changes run as a View Transition where supported.
@@ -58,13 +59,14 @@
 
     private string RelativePath => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
 
-    private bool IsImmersive => RelativePath == "welcome";
+    private bool IsImmersive => RelativePath is "welcome" or "ringing";
 
     protected override void OnInitialized()
     {
         Nav.LocationChanged += OnLocationChanged;
         Incoming.Arrived += OnIncoming;
         Reminders.OpenRequested += OnReminderOpen;
+        AlarmRings.RingRequested += OnRing;
         _locationChanging = Nav.RegisterLocationChangingHandler(async _ =>
         {
             // Capture the old page before the router swaps it (no-op without View Transitions).
@@ -89,6 +91,10 @@
 
             OnIncoming();
             OnReminderOpen(null); // a tapped reminder that launched the app
+            if (AlarmRings.TakePendingRing() is { } ringing)
+            {
+                OnRing(ringing); // an alarm that launched the app (Android full-screen intent)
+            }
         }
 
         if (_transitionPending)
@@ -126,6 +132,17 @@
         Sheet.Open(eventId);
     });
 
+    /// <summary>An alarm rings (or the user came back to one): show the ringing screen.</summary>
+    private void OnRing(Guid _) => InvokeAsync(() =>
+    {
+        AlarmRings.TakePendingRing();
+        if (RelativePath != "ringing")
+        {
+            Sheet.Close();
+            Nav.NavigateTo("ringing");
+        }
+    });
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
 
     private void OnInsetsChanged() => _ = InvokeAsync(ApplyInsetsAsync);
@@ -146,6 +163,7 @@
         Chrome.InsetsChanged -= OnInsetsChanged;
         Incoming.Arrived -= OnIncoming;
         Reminders.OpenRequested -= OnReminderOpen;
+        AlarmRings.RingRequested -= OnRing;
         _locationChanging?.Dispose();
     }
 }

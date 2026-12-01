@@ -2,6 +2,7 @@
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Android.Views;
 
 namespace OnCue;
 
@@ -15,8 +16,21 @@ namespace OnCue;
     DataMimeTypes = ["text/calendar", "text/x-vcalendar", "application/ics", "text/x-vcard-calendar"])]
 public class MainActivity : MauiAppCompatActivity
 {
+    private const string ActionShowRing = "com.oncue.app.SHOW_RING";
+    private const string ExtraRing = "oncue.ring";
+
+    /// <summary>Opens the ringing screen (full-screen intent and the ringing notification).</summary>
+    public static Intent RingIntent(Context context, Guid alarmId) =>
+        new Intent(context, typeof(MainActivity)).SetAction(ActionShowRing).PutExtra(ExtraRing, alarmId.ToString())
+            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop)!;
+
+    /// <summary>Tapping the alarm icon in the status bar / clock: just open the app.</summary>
+    public static Intent ShowAlarmsIntent(Context context) =>
+        new Intent(context, typeof(MainActivity)).AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop)!;
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        HandleRing(Intent); // before the window is shown, so it appears over the lock screen straight away
         base.OnCreate(savedInstanceState);
         SyncJobService.Schedule(this);
         AndroidIncoming.Handle(this, Intent);
@@ -25,6 +39,38 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
+        HandleRing(intent);
         AndroidIncoming.Handle(this, intent);
+    }
+
+    /// <summary>While an alarm rings, the app shows over the lock screen and turns the screen on.</summary>
+    public void ShowOverLockScreen(bool on)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(27))
+        {
+            SetShowWhenLocked(on);
+            SetTurnScreenOn(on);
+        }
+        else
+        {
+#pragma warning disable CA1422 // pre-27 window flags
+            const WindowManagerFlags flags = WindowManagerFlags.ShowWhenLocked | WindowManagerFlags.TurnScreenOn;
+            if (on) Window?.AddFlags(flags); else Window?.ClearFlags(flags);
+#pragma warning restore CA1422
+        }
+
+        if (on) Window?.AddFlags(WindowManagerFlags.KeepScreenOn); else Window?.ClearFlags(WindowManagerFlags.KeepScreenOn);
+    }
+
+    private void HandleRing(Intent? intent)
+    {
+        if (intent?.Action != ActionShowRing || !Guid.TryParse(intent.GetStringExtra(ExtraRing), out _))
+        {
+            return;
+        }
+
+        ShowOverLockScreen(true);
+        // The ring service already told Core; ask the UI to (re)open the ringing screen.
+        IPlatformApplication.Current?.Services.GetService<OnCue.Core.Alarms.AlarmService>()?.RequestShowRing();
     }
 }

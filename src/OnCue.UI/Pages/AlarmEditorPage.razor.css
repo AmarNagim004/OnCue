@@ -1,0 +1,138 @@
+::deep .alarm-ed-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.alarm-ed-in {
+  align-self: stretch;
+  text-align: center;
+  color: var(--color-accent-text);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-subhead);
+  min-height: 1.4em;
+}
+
+.alarm-ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.alarm-ed-days {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.alarm-ed-day {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease-spring), transform var(--dur-fast) var(--ease-spring);
+}
+
+.alarm-ed-day:active {
+  transform: scale(0.92);
+}
+
+.alarm-ed-day.is-on {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.alarm-ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.alarm-ed-hint,
+.alarm-ed-example {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-footnote);
+}
+
+.alarm-ed-example {
+  font-variant-numeric: tabular-nums;
+}
+
+.alarm-ed-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.alarm-ed-stepper-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.alarm-ed-stepper-value {
+  min-width: 2.5ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.alarm-ed-sound {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) 0 0;
+}
+
+.alarm-ed-sound + .alarm-ed-sound {
+  border-top: 1px solid var(--color-separator, var(--color-border));
+}
+
+.alarm-ed-sound-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.alarm-ed-radio {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 2px solid var(--color-border-strong, var(--color-text-tertiary));
+  border-radius: 50%;
+  transition: border-width var(--dur-fast) var(--ease-spring), border-color var(--dur-fast);
+}
+
+.alarm-ed-sound.is-selected .alarm-ed-radio {
+  border-width: 7px;
+  border-color: var(--color-primary);
+}
+
+.alarm-ed-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
