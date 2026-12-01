@@ -46,12 +46,12 @@ jobs:
         run: dotnet workload install maui-ios
 
       - name: Build (Release, device, unsigned)
-        # TargetFrameworks is overridden so restore doesn't need the Android workload on this runner.
+        # OnCueIosOnly limits the App project to net10.0-ios, so this runner doesn't need the Android workload.
         run: >
           dotnet build src/OnCue.App/OnCue.App.csproj
           -c Release
           -f net10.0-ios
-          -p:TargetFrameworks=net10.0-ios
+          -p:OnCueIosOnly=true
           -p:RuntimeIdentifier=ios-arm64
           -p:EnableCodeSigning=false
           -p:CodesignRequireProvisioningProfile=false

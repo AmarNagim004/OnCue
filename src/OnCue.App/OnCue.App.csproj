@@ -5,6 +5,9 @@
   <PropertyGroup>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <!-- CI's iOS build (.github/workflows/ios-sideload.yml) passes OnCueIosOnly=true so the Mac runner doesn't need
+         the Android workload. A custom property, because overriding TargetFrameworks globally leaks into Core/UI. -->
+    <TargetFrameworks Condition="'$(OnCueIosOnly)' == 'true'">net10.0-ios</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>OnCue</RootNamespace>
