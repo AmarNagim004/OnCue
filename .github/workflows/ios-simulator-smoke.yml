@@ -60,8 +60,12 @@ jobs:
       - name: Boot a simulator
         id: sim
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r --arg rt "$SIM_RUNTIME" --arg name "$SIM_DEVICE" \
-            '.devices | to_entries[] | select(.key | endswith($rt)) | .value[] | select(.name == $name) | .udid' | head -n 1)
+          # Runtime keys look like com.apple.CoreSimulator.SimRuntime.iOS-27-2, sometimes with a build suffix
+          # (images can carry two copies of one iOS version), so match the version followed by the end or a "-".
+          devices=$(xcrun simctl list devices available -j)
+          echo "$devices" | jq -r '.devices | keys[]'
+          udid=$(echo "$devices" | jq -r --arg rt "$SIM_RUNTIME" --arg name "$SIM_DEVICE" \
+            '.devices | to_entries[] | select(.key | test("\\.\($rt)($|-)")) | .value[] | select(.name == $name) | .udid' | head -n 1)
           if [ -z "$udid" ]; then xcrun simctl list devices available; echo "No $SIM_DEVICE on $SIM_RUNTIME"; exit 1; fi
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
