@@ -152,13 +152,20 @@ public sealed class MauiSystemChrome : ISystemChrome
 #elif IOS
     private static void ApplyBarStyle(bool isDark)
     {
-        // Overriding the window's interface style flips the status bar and system UI to match.
-        var window = Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View?.Window;
-        if (window is not null)
+        // Overriding the window's interface style flips the status bar and system UI to match. During start-up there
+        // may be no window yet (Platform.GetCurrentUIViewController() throws then, which crashed the app at launch);
+        // the theme is applied again once the web UI has booted.
+        foreach (var window in AppWindows())
         {
             window.OverrideUserInterfaceStyle = isDark ? UIUserInterfaceStyle.Dark : UIUserInterfaceStyle.Light;
         }
     }
+
+    /// <summary>The app's windows, found through its connected scenes (scene lifecycle).</summary>
+    private static IEnumerable<UIWindow> AppWindows() =>
+        UIApplication.SharedApplication.ConnectedScenes.ToArray()
+            .OfType<UIWindowScene>()
+            .SelectMany(scene => scene.Windows);
 #else
     private static void ApplyBarStyle(bool isDark)
     {
