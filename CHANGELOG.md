@@ -57,6 +57,7 @@
   - reboot → both rings re-armed without opening the app.
   - Also found: without notification permission the sound still rings but there is no ringing screen. The Alarms page warns about this, and saving an alarm now asks for the permission.
 - **Web:** editor, Test alarm, ringing screen, a wrong answer, three right answers → celebration; alarm card and toast.
+- **GitHub Action:** the iOS sideload build ran green on the `xcode-27` runner (11.5 min). The artifact is an unsigned 23 MB `.ipa` with the scene manifest, the four sounds at the bundle root, the `fetch` + `audio` background modes and the motion usage text. It hasn't been installed on an iPhone yet.
 - **Not verified:** real phones (volume, DND, vibration, Doze over hours, OEM battery savers), the Shake and Steps missions with real sensors, anything on an iPhone (the GitHub Action builds the `.ipa`; installing and running it needs your phone).
 
 ## Milestone 4: Reminders (2026-12-01)
