@@ -644,4 +644,22 @@
   <data name="Shortcuts_Search" xml:space="preserve"><value>Search</value></data>
   <data name="Shortcuts_Help" xml:space="preserve"><value>Show these shortcuts</value></data>
   <data name="Shortcuts_Close" xml:space="preserve"><value>Close the open panel or sheet</value></data>
+  <data name="Swipe_Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="Fab_New" xml:space="preserve"><value>Add</value></data>
+  <data name="Fab_Close" xml:space="preserve"><value>Close menu</value></data>
+  <data name="Fab_Event" xml:space="preserve"><value>Event</value></data>
+  <data name="Fab_Alarm" xml:space="preserve"><value>Alarm</value></data>
+  <data name="Fab_QuickAlarm" xml:space="preserve"><value>Quick alarm</value></data>
+  <data name="QuickAlarm_Title" xml:space="preserve"><value>Quick alarm</value></data>
+  <data name="QuickAlarm_Name" xml:space="preserve"><value>Quick alarm</value></data>
+  <data name="QuickAlarm_In" xml:space="preserve"><value>In {0}</value></data>
+  <data name="QuickAlarm_At" xml:space="preserve"><value>Rings at {0}</value></data>
+  <data name="QuickAlarm_Empty" xml:space="preserve"><value>Tap the buttons to add time</value></data>
+  <data name="QuickAlarm_Add" xml:space="preserve"><value>+{0}</value></data>
+  <data name="QuickAlarm_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="QuickAlarm_Start" xml:space="preserve"><value>Set</value></data>
+  <data name="QuickAlarm_Set" xml:space="preserve"><value>Quick alarm set for {0}</value></data>
+  <data name="QuickAlarm_Removed" xml:space="preserve"><value>Quick alarm removed</value></data>
+  <data name="QuickAlarm_Hint" xml:space="preserve"><value>Rings once with your default sound, then removes itself.</value></data>
+  <data name="QuickAlarm_Max" xml:space="preserve"><value>A quick alarm can be up to 24 hours away.</value></data>
 </root>

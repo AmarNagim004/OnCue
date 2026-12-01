@@ -553,4 +553,63 @@ public class AlarmServiceTests
         Assert.Empty(h.Scheduler.Armed);
         Assert.Empty(h.Restart().Alarms);
     }
+    [Fact]
+    public async Task Quick_alarm_rings_after_the_chosen_time_to_the_second()
+    {
+        var h = new Harness();
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 6) + TimeSpan.FromSeconds(42));
+        var quick = await h.Service.AddQuickAsync(TimeSpan.FromMinutes(30));
+
+        Assert.True(quick.Quick);
+        Assert.False(quick.Repeats);
+        Assert.Equal(MissionKind.None, quick.Mission.Kind);
+        Assert.Equal(Ams(2026, 12, 1, 6, 30) + TimeSpan.FromSeconds(42), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task Quick_alarm_past_midnight_rings_tomorrow()
+    {
+        var h = new Harness();
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 23, 50));
+        await h.Service.AddQuickAsync(TimeSpan.FromMinutes(20));
+        Assert.Equal(Ams(2026, 12, 2, 0, 10), Assert.Single(h.Scheduler.Armed).At);
+    }
+
+    [Fact]
+    public async Task Quick_alarm_stays_while_ringing_or_snoozed_and_goes_once_done()
+    {
+        var h = new Harness();
+        var quick = await h.Service.AddQuickAsync(TimeSpan.FromMinutes(5));
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 6, 5));
+        await h.Service.OnRingAsync(quick.Id);
+        Assert.NotNull(h.Service.Get(quick.Id));
+
+        Assert.True(await h.Service.SnoozeAsync());
+        Assert.NotNull(h.Service.Get(quick.Id));
+
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 6, 14));
+        await h.Service.OnRingAsync(quick.Id);
+        await h.Service.CompleteAsync();
+
+        Assert.Null(h.Service.Get(quick.Id));
+        Assert.Empty(h.Scheduler.Armed);
+        var restarted = h.Restart();
+        await restarted.RearmAsync();
+        Assert.Empty(restarted.Alarms);
+    }
+
+    [Fact]
+    public async Task Turning_a_quick_alarm_off_removes_it_but_a_normal_one_stays()
+    {
+        var h = new Harness();
+        var quick = await h.Service.AddQuickAsync(TimeSpan.FromHours(1));
+        var normal = New(7, 0);
+        await h.Service.SaveAsync(normal);
+
+        await h.Service.SetEnabledAsync(quick.Id, false);
+        await h.Service.SetEnabledAsync(normal.Id, false);
+
+        Assert.Null(h.Service.Get(quick.Id));
+        Assert.NotNull(h.Service.Get(normal.Id));
+    }
 }

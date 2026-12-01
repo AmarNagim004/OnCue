@@ -10,7 +10,8 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1–9 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit, Work schedule calendar, Polish. Every milestone in the spec (§11) is built; what's left is testing on phones and whatever the user asks for next.
+- Milestones 1–10 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit, Work schedule calendar, Polish, Phone feedback. Every milestone in the spec (§11) is built; M10 was the user's feedback from the M8 iPhone build. What's left is testing on phones and whatever the user asks for next.
+- M10 (DECISIONS §20): swipe rows (`OcSwipeRow` + `initSwipe`; events via `EventActions.SwipeAwayAsync`), the + menu (`Layout/FabMenu.razor`, phones only) with quick alarms (`QuickAlarmSheet` → `AlarmService.AddQuickAsync`; `Alarm.Quick` alarms delete themselves once done), the alarm volume held at 100 % while ringing (Android `AlarmRingService`, iOS `MPVolumeView` in `IosAlarmScheduler`; AlarmKit can't), volume keys swallowed while ringing on Android.
 - AlarmKit (iOS 26+): `src/OnCue.AlarmKit/OnCueAlarmKit.swift` (C interface) → `build.sh` (`swiftc` → xcframework, CI only) → `Platforms/iOS/IosAlarmKit.cs` (P/Invoke) → `IosAlarmScheduler` (`Style`: system alarms or notification chains, per re-arm). Missions are enforced with follow-up alarms, not App Intents (DECISIONS §17). The Swift code can only be compiled by the iOS workflows.
 - Work schedules: each is its own calendar (`SourceKind.WorkSchedule`); `WorkSchedule` (shifts per weekday, days off) → `WorkScheduleService` → one weekly `ManualEvent` per day through the manual-event pipeline. "May wake me" per day is that day's `SeriesOverlay.ExcludeFromWakeUp` (DECISIONS §18). Editor: `Pages/Calendars/WorkSchedulePage.razor`.
 - Wake-up rules: `WakeUpPlanner` (pure: plan per rule/day → reconcile with stored alarms) → `WakeUpService` (settings document, debounced regeneration, notices) → `AlarmService.ApplyWakeUpAsync`. Generated alarms are `Alarm`s with `Date` + `WakeUp` link and stable slot ids; user edits are `WakeUpEdits` overrides (DECISIONS §15). Pages: `/settings/wakeup`, `/settings/wakeup/{id}`; shared alarm pickers in `Components/Alarms`.
@@ -18,7 +19,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 - Reminders: `ReminderPlanner` → `ReminderService` → `INotificationScheduler`. Alarms reserve iOS slots via `ReminderService.ReservedForAlarms`.
 - iPhone builds: GitHub Action `ios-sideload.yml` makes an unsigned `.ipa` (no Mac needed); `docs/ios-sideload.md`.
 - Desktop (≥ 900 px, DECISIONS §19): `ShellService` (`IsWide` from matchMedia, keyboard shortcuts with page handlers asked first) → Calendar week view (`OcWeekTimeline`), event details as a side panel (`OcSheet Side`), Today in two columns (container query). `AppShell` wraps pages in an `ErrorBoundary`.
-- Open: everything on real phones (M3–M9 checklists); iOS has only run in the CI simulator; the Swift bridge compiles in CI but is untested on a device.
+- Open: everything on real phones (M3–M10 checklists); iOS has only run in the CI simulator; the Swift bridge compiles in CI but is untested on a device.
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:
@@ -65,6 +66,7 @@ dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check
 - A page's `::deep .x` rule only matches under an element the page itself renders. Pages whose top level is only components (`OcCard`, `OcListGroup`) need a root `<div>` (see the Alarms and wake-up pages).
 - The Bash tool fails on heredocs containing an odd number of apostrophes; write scripts with the Write tool instead.
 - Windows PowerShell 5.1 `Get-Content`/`Set-Content` read BOM-less UTF-8 as ANSI and write a BOM: a round trip garbles `→`, `·`, `…`. Edit with the Edit tool or `sed` in Bash.
+- A sheet drag must not start inside anything that scrolls by itself (wheels, swipe rows): `initSheet` checks `insideScroller`. On iOS the sheet and the wheel otherwise move together.
 - `container-type` on a wrapper adds layout containment: fixed-position sheets inside it would position against the wrapper. Keep containers away from anything that renders an `OcSheet`.
 - The first Ical.Net/NodaTime pass is slow on phones; it's warmed up off the UI thread at start-up (`SyncCoordinator`).
 - JS interop: passing an `object[]` as the only argument to `InvokeVoidAsync` spreads it into separate JS arguments. Cast it to `object`.

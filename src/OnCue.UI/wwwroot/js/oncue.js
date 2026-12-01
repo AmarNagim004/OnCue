@@ -159,7 +159,10 @@ export function initSheet(root, dotnet, options) {
     if (e.button !== 0 || state.closing) return;
     fromBody = body.contains(e.target);
     if (fromBody && body.classList.contains("is-scrollable") && body.scrollTop > 0) return;
-    if (e.target.closest("input, textarea, select, [contenteditable], .oc-no-drag")) return;
+    if (e.target.closest("input, textarea, select, [contenteditable], .oc-no-drag, .oc-wheel, .oc-swipe")) return;
+    // A list that scrolls on its own inside the sheet (wheel pickers and the like) keeps the gesture: on iOS the
+    // first pointermove can arrive before the native scroll claims the touch, which used to move both.
+    if (insideScroller(e.target, body)) return;
     pointerId = e.pointerId;
     startY = lastY = e.clientY;
     lastT = performance.now();
@@ -243,6 +246,17 @@ export function initSheet(root, dotnet, options) {
 
   // Move focus into the dialog for screen readers and keyboards.
   setTimeout(() => sheet.querySelector("[autofocus], .oc-sheet-title, button")?.focus({ preventScroll: true }), 50);
+}
+
+/** True when el sits in a vertically scrollable element below `stop` (the sheet body has its own rules). */
+function insideScroller(el, stop) {
+  for (let n = el; n && n !== stop && n !== document.body; n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1) {
+      const y = getComputedStyle(n).overflowY;
+      if (y === "auto" || y === "scroll") return true;
+    }
+  }
+  return false;
 }
 
 const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
@@ -497,6 +511,136 @@ export function disposePager(el) {
   if (p) el.removeEventListener("scroll", p.onScroll);
   pagers.delete(el);
 }
+
+/* ------------------------------------------------------------------ */
+/* Swipe-to-delete rows                                                */
+/* ------------------------------------------------------------------ */
+
+const swipes = new WeakMap();
+let openSwipe = null; // only one row stays open at a time
+
+/**
+ * Swipe a row to the left: past the action width it stays open (tap the action), a long or fast swipe commits
+ * straight away (dotnet.OnSwipeCommit()). Vertical scrolling is untouched (touch-action: pan-y on the row).
+ */
+export function initSwipe(root, dotnet) {
+  const content = root.querySelector(".oc-swipe-content");
+  const actionWidth = () => root.querySelector(".oc-swipe-action")?.offsetWidth || 88;
+  let startX = 0, startY = 0, startOffset = 0, x = 0, lastX = 0, lastT = 0, velocity = 0;
+  let pointerId = null, dragging = false, decided = false, suppressClick = false;
+
+  function setX(value, animate) {
+    x = value;
+    content.style.transition = animate ? "" : "none";
+    content.style.transform = value ? `translate3d(${value}px, 0, 0)` : "";
+    root.classList.toggle("is-open", value < 0);
+    root.style.setProperty("--swipe-progress", String(clamp(-value / Math.max(root.offsetWidth * 0.5, 1), 0, 1)));
+  }
+
+  function close() { setX(0, true); if (openSwipe === api) openSwipe = null; }
+
+  function commit() {
+    if (openSwipe === api) openSwipe = null;
+    root.classList.add("is-committing");
+    setX(-root.offsetWidth - 16, true);
+    const done = () => dotnet.invokeMethodAsync("OnSwipeCommit");
+    if (reducedMotion()) done(); else setTimeout(done, 180);
+  }
+
+  const api = { close, commit };
+
+  function onDown(e) {
+    if ((e.pointerType === "mouse" && e.button !== 0) || root.classList.contains("is-committing")) return;
+    if (e.target.closest(".oc-swipe-action")) return;
+    if (openSwipe && openSwipe !== api) openSwipe.close();
+    pointerId = e.pointerId;
+    startX = lastX = e.clientX; startY = e.clientY;
+    startOffset = x; lastT = performance.now(); velocity = 0;
+    dragging = false; decided = false;
+  }
+
+  function onMove(e) {
+    if (e.pointerId !== pointerId) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!decided) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      decided = true;
+      // Mostly vertical: a scroll, not a swipe. Rightwards on a closed row: nothing to reveal.
+      if (Math.abs(dy) > Math.abs(dx) || (dx > 0 && startOffset === 0)) { pointerId = null; return; }
+      dragging = true;
+      try { root.setPointerCapture(e.pointerId); } catch { /* released */ }
+    }
+    if (!dragging) return;
+    e.preventDefault();
+    const now = performance.now();
+    velocity = (e.clientX - lastX) / Math.max(now - lastT, 1);
+    lastX = e.clientX; lastT = now;
+    let next = Math.min(0, startOffset + dx);
+    const full = root.offsetWidth;
+    if (next < -full * 0.85) next = -full * 0.85 - Math.sqrt(-next - full * 0.85) * 3;
+    const wasPast = -x > full * 0.5;
+    setX(next, false);
+    // Crossing the "let go to delete" line: a tick (native haptics through .NET).
+    if (wasPast !== -next > full * 0.5) dotnet.invokeMethodAsync("OnSwipeThreshold");
+  }
+
+  function onUp(e) {
+    if (e.pointerId !== pointerId) return;
+    pointerId = null;
+    if (!dragging) return;
+    dragging = false;
+    suppressClick = true;
+    setTimeout(() => (suppressClick = false), 0);
+    const full = root.offsetWidth;
+    if (-x > full * 0.5 || (velocity < -1.2 && -x > actionWidth() * 0.5)) commit();
+    else if (-x > actionWidth() * 0.6 && velocity < 0.6) { setX(-actionWidth(), true); openSwipe = api; }
+    else close();
+  }
+
+  // A drag must not also count as a tap on the row (opening the event or alarm).
+  const onClick = (e) => {
+    if (suppressClick || (x < 0 && !e.target.closest(".oc-swipe-action"))) {
+      e.preventDefault(); e.stopPropagation();
+      if (!suppressClick) close();
+    }
+  };
+
+  root.addEventListener("pointerdown", onDown);
+  root.addEventListener("pointermove", onMove, { passive: false });
+  root.addEventListener("pointerup", onUp);
+  root.addEventListener("pointercancel", onUp);
+  root.addEventListener("click", onClick, true);
+  swipes.set(root, {
+    api,
+    dispose() {
+      root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("pointermove", onMove);
+      root.removeEventListener("pointerup", onUp);
+      root.removeEventListener("pointercancel", onUp);
+      root.removeEventListener("click", onClick, true);
+      if (openSwipe === api) openSwipe = null;
+    },
+  });
+}
+
+/** The row stayed (the action was refused or undone): slide it back. */
+export function swipeReset(root) {
+  const s = swipes.get(root);
+  root.classList.remove("is-committing");
+  s?.api.close();
+}
+
+export function swipeCommit(root) { swipes.get(root)?.api.commit(); }
+
+export function disposeSwipe(root) {
+  swipes.get(root)?.dispose();
+  swipes.delete(root);
+}
+
+// Tapping anywhere else closes an open row.
+document.addEventListener("pointerdown", (e) => {
+  if (openSwipe && !e.target.closest(".oc-swipe.is-open")) openSwipe.close();
+}, true);
 
 /** Scrolls the page so that `el`'s offset (px from its top) sits a bit below the sticky header. */
 export function scrollTimelineTo(el, offsetPx, smooth) {

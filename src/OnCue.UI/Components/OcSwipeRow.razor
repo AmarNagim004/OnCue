@@ -1,0 +1,80 @@
+@implements IAsyncDisposable
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@*
+    Swipe a row left to reveal one action (Delete, Hide): let go past the button and it stays open, swipe past half
+    the width (or fling) and the action runs straight away. The page decides what happens and usually removes the
+    row; if it doesn't (or the user undoes it), the row slides back. Swiping is a shortcut: the same action is
+    always available on the row's own screen (editor / details), so keyboard and screen-reader users don't need it.
+*@
+<div class="oc-swipe @(Danger ? "oc-swipe--danger" : null) @Class" @ref="_root">
+    <div class="oc-swipe-under" aria-hidden="true">
+        <button type="button" class="oc-swipe-action" tabindex="-1" @onclick="CommitAsync">
+            <OcIcon Name="@Icon" Size="20" />
+            <span>@Label</span>
+        </button>
+    </div>
+    <div class="oc-swipe-content">@ChildContent</div>
+</div>
+
+@code {
+    private ElementReference _root;
+    private DotNetObjectReference<OcSwipeRow>? _self;
+    private bool _busy;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Runs when the row is swiped away or its action is tapped. Return false to keep the row.</summary>
+    [Parameter, EditorRequired] public Func<Task<bool>> OnAction { get; set; } = default!;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Icon { get; set; } = "trash";
+    /// <summary>Red (delete) instead of neutral (hide).</summary>
+    [Parameter] public bool Danger { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Ui.InvokeVoidAsync("initSwipe", _root, _self);
+        }
+    }
+
+    [JSInvokable]
+    public void OnSwipeThreshold() => Haptics.Play(HapticKind.Selection);
+
+    [JSInvokable]
+    public async Task OnSwipeCommit()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            Haptics.Play(HapticKind.Impact);
+            if (!await OnAction())
+            {
+                await Ui.TryInvokeVoidAsync("swipeReset", _root);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>The revealed button: animate the row out first, then run the action (via OnSwipeCommit).</summary>
+    private Task CommitAsync() => Ui.TryInvokeVoidAsync("swipeCommit", _root).AsTask();
+
+    /// <summary>Undo put the item back: the same component may be reused for it, so slide it back in.</summary>
+    public ValueTask ResetAsync() => Ui.TryInvokeVoidAsync("swipeReset", _root);
+
+    public async ValueTask DisposeAsync()
+    {
+        await Ui.TryInvokeVoidAsync("disposeSwipe", _root);
+        _self?.Dispose();
+    }
+}

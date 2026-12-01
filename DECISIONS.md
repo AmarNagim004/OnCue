@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M9)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M10)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 9: polish)
+Last updated: 2026-12-01 (Milestone 10: phone feedback)
 
 ---
 
@@ -311,3 +311,22 @@ The user asked for these before Polish, so the milestones are now: **7 AlarmKit*
   - drag to create or move events;
   - a Dutch translation (strings are ready);
   - measuring start-up on a real mid-range Android phone (on the checklist).
+
+## 20. Phone feedback (M10)
+
+Changes after the user tested the M8 build on an iPhone. M10 isn't in the spec (§11 ends at M9); it's this round of feedback.
+
+- **Sheet drag vs inner scrolling:** a pointer that goes down inside a wheel (`.oc-wheel`), a swipe row, or any element below the sheet body that can scroll vertically never starts a sheet drag. On iOS the first `pointermove` can arrive before the native scroll claims the touch, so the sheet and the wheel used to move together. The sheet's grabber, header and non-scrolling parts still drag it.
+- **New alarms don't repeat.** A one-off is the safer default: an alarm that silently repeats on weekdays rang when it wasn't wanted. Repeat is one tap on the day picker.
+- **Swipe to delete (`OcSwipeRow`):** one row component with the gesture in oncue.js (`initSwipe`). Short swipe: the action stays revealed (88 px). Past half the width, or a fast fling: it runs immediately. There's no confirmation; Undo in the toast instead (it's quicker and matches iOS/Android lists). Horizontal intent is decided after 8 px, so vertical scrolling is untouched (`touch-action: pan-y`). A drag never counts as a tap on the row.
+  - **What an event swipe does:** your own events are deleted (only that occurrence of a repeating one, an `EXDATE`; Undo saves the previous definition back). Subscribed calendars and work schedules can't be changed from the app, so the same swipe **hides** the occurrence (the existing per-event overlay). The button says which.
+  - **Where:** Today's list and all-day cards on Today and the Calendar. Not on the day/week timelines: blocks there are narrow, overlap and sit next to the day swipe. Not in search, which also lists hidden events, so a hidden one wouldn't disappear.
+  - Swiping is a shortcut only: the same actions are on the details sheet and in the alarm editor (keyboard and screen readers).
+- **+ menu:** on a device that can ring alarms (`IPlatformInfo.CanRingAlarms`), + on Today and Calendar opens a speed dial: Quick alarm, Alarm, Event (Event nearest the thumb, as the most used). On the web it stays a single "New event" button. Android back and Escape close the menu. The desktop sidebar keeps its New event button; alarms are phone-only.
+- **Quick alarms are normal one-off alarms with `Quick = true`:** `Time` keeps seconds, so "in 10 min" rings 10 min from now, not at the next whole minute. `NotBefore` (§10) makes a time past midnight ring tomorrow. Default sound, no mission, default snooze. Quick alarms are removed by `AlarmService` once they're off and neither ringing nor snoozed: after the ring is dealt with, or when the user turns one off (the toast offers Undo). Rejected: a separate timer type with its own scheduling path. That would be a second way to ring, with its own Android/iOS/AlarmKit code to keep in step.
+- **Volume while ringing:**
+  - **Android:** the alarm stream goes to its maximum when the ring service starts. A 500 ms tick puts it back if it was lowered, and it's restored on stop. Volume keys are swallowed in `MainActivity.DispatchKeyEvent` while `AlarmRingService` rings, so they neither lower the volume nor leave the ringing screen. Gradual volume still works: the player ramps within the stream.
+  - **iPhone, in the app:** OnCue's ringing screen holds the system volume at 100 % with an off-screen `MPVolumeView` (its slider is the only way to set the system volume; Alarmy and others use it, and while it's in the window iOS shows no volume pop-up). A KVO observer on `outputVolume` raises it again when the buttons lower it. The previous volume is restored afterwards.
+  - **iPhone, system alarms (AlarmKit) can't do either.** AlarmKit plays at the ringer volume and has no volume API. Apple's AlarmKit FAQ says any hardware button that AlarmKit reacts to stops the alerting alarm. There's no setting to change that. Missions still re-ring with follow-ups (§17). A possible follow-up: give *every* AlarmKit alarm follow-ups until it's stopped in OnCue (as missions already do). That would cover an accidental volume press, but the system Stop button would no longer be enough. Not done without asking the user.
+- **Ringing screen look:** a bell with three ripples, faint stars that fade into the sunrise glow, and the name in a frosted pill. Only transform and opacity animate. Everything stops with reduced motion. The AlarmKit alert can only be styled through its title, button text, text colours, SF Symbols and tint. Snooze sits on the tint, so it gets Midnight text (`BrandColors.InkHex`, from `--oc-midnight`).
+

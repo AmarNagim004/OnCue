@@ -40,8 +40,93 @@
   to { transform: scale(1.08) translateY(-3%); opacity: 1; }
 }
 
-.ring > :not(.ring-glow) {
+.ring > :not(.ring-glow, .ring-stars) {
   position: relative;
+}
+
+/* A few stars that fade as the "sun" comes up. */
+.ring-stars {
+  position: absolute;
+  inset: 0 0 45% 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 8%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 46% 26%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 12%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(2px 2px at 82% 22%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 6%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 7% 40%, var(--oc-paper) 50%, transparent 51%),
+    radial-gradient(1px 1px at 74% 38%, var(--oc-paper) 50%, transparent 51%);
+  opacity: 0.55;
+  animation: ring-twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes ring-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 0.25; }
+}
+
+/* Bell with ripples: the "it's ringing" signal, also without sound. */
+.ring-bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: var(--space-4);
+}
+
+.ring-bell-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--oc-cue);
+  color: var(--oc-midnight);
+  box-shadow: 0 10px 30px -6px color-mix(in srgb, var(--oc-cue) 75%, transparent);
+  animation: oc-pop var(--dur-slower) var(--ease-spring-bouncy) both;
+}
+
+.ring-bell-icon svg {
+  transform-origin: 50% 20%;
+  animation: ring-wiggle 1.6s 0.6s ease-in-out infinite;
+}
+
+@keyframes ring-wiggle {
+  0%, 50%, 100% { transform: rotate(0); }
+  5%, 15%, 25%, 35% { transform: rotate(14deg); }
+  10%, 20%, 30%, 40% { transform: rotate(-14deg); }
+}
+
+.ring-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--oc-cue) 80%, transparent);
+  opacity: 0;
+  animation: ring-ripple 2.4s calc(var(--d, 0) * 0.8s) var(--ease-out, ease-out) infinite;
+}
+
+@keyframes ring-ripple {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+.ring-title {
+  max-width: min(100%, 420px);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--oc-paper) 12%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ring-top {
@@ -251,6 +336,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ring-stars,
+  .ring-bell-icon,
+  .ring-bell-icon svg,
+  .ring-ripple,
   .ring-glow,
   .ring.is-done .ring-glow,
   .ring-confetti i,

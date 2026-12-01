@@ -2,8 +2,25 @@
 @inject EventSheetService Sheet
 @inject CalendarStore Store
 @inject TimeProvider Clock
-@* Event in a list or timeline: colour bar, time, title, room/floor badge, course code. Tap opens the detail sheet. *@
-<button type="button" class="oc-event @(Event.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(IsNow ? "is-now" : null) @(IsPast ? "is-past" : null) @(Compact ? "oc-event--compact" : null) @Class"
+@inject EventActions Actions
+@inject ToastService Toasts
+@*
+    Event in a list or timeline: colour bar, time, title, room/floor badge, course code. Tap opens the detail sheet.
+    With Swipeable, swiping left deletes your own event or hides a calendar's (Undo in the toast).
+*@
+@if (Swipeable)
+{
+    <OcSwipeRow Label="@(Actions.SwipeDeletes(Event) ? L["Common_Delete"] : L["Swipe_Hide"])"
+                Icon="@(Actions.SwipeDeletes(Event) ? "trash" : "eye-off")" Danger="Actions.SwipeDeletes(Event)"
+                OnAction="SwipeAsync">@Card</OcSwipeRow>
+}
+else
+{
+    @Card
+}
+
+@code {
+    private RenderFragment Card => @<button type="button" class="oc-event @(Event.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(IsNow ? "is-now" : null) @(IsPast ? "is-past" : null) @(Compact ? "oc-event--compact" : null) @Class"
         style="--event-color: var(--event-@Store.ColorFor(Event)); @Style" @onclick="Open">
     <span class="oc-event-bar" aria-hidden="true"></span>
     <span class="oc-event-body">
@@ -49,7 +66,8 @@
             </span>
         }
     </span>
-</button>
+</button>;
+}
 
 @code {
     [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
@@ -64,5 +82,20 @@
     private bool IsNow => !Event.IsAllDay && Event.Start <= Now && Event.End > Now && Event.Status != EventStatus.Cancelled;
     private bool IsPast => !Event.IsAllDay && Event.End <= Now;
 
+    /// <summary>In a list that drops the event once it's deleted or hidden (Today, the all-day row).</summary>
+    [Parameter] public bool Swipeable { get; set; }
+
     private void Open() => Sheet.Open(Event.Id);
+
+    private async Task<bool> SwipeAsync()
+    {
+        if (Sheet.OpenEventId == Event.Id)
+        {
+            Sheet.Close();
+        }
+
+        var (message, undo) = await Actions.SwipeAwayAsync(Event);
+        Toasts.Show(message, ToastKind.Neutral, L["Common_Undo"], undo);
+        return true;
+    }
 }

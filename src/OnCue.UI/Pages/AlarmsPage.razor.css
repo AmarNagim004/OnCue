@@ -237,3 +237,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+::deep .alarm-swipe {
+  border-radius: var(--radius-xl);
+}

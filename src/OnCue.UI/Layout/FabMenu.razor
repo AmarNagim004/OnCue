@@ -1,0 +1,96 @@
+@implements IDisposable
+@inject IHaptics Haptics
+@inject BackNavigation Back
+@*
+    The + button on Today and Calendar. On a phone that can ring alarms it opens a small menu above it (Quick alarm,
+    Alarm, Event; the nearest option is the most used one, Event) over a dimmed page; elsewhere (web) + goes straight
+    to a new event, as before. Escape or a tap outside closes the menu.
+*@
+@if (!WithAlarms)
+{
+    <OcFab Label="@L["Nav_NewEvent"]" OnClick="OnEvent" Class="oc-shell-fab" />
+}
+else
+{
+    @if (_open)
+    {
+        <div class="oc-fab-scrim" @onclick="Close" aria-hidden="true"></div>
+    }
+    <div class="oc-fab-menu oc-shell-fab @(_open ? "is-open" : null)" @onkeydown="OnKey">
+        <ul class="oc-fab-items" id="oc-fab-items" role="menu" aria-label="@L["Fab_New"]" hidden="@(!_open)">
+            <li role="none" style="--k: 2">
+                <button type="button" role="menuitem" class="oc-fab-item" @onclick="() => Pick(OnQuickAlarm)">
+                    <span class="oc-fab-item-label">@L["Fab_QuickAlarm"]</span>
+                    <span class="oc-fab-item-icon"><OcIcon Name="countdown" Size="22" /></span>
+                </button>
+            </li>
+            <li role="none" style="--k: 1">
+                <button type="button" role="menuitem" class="oc-fab-item" @onclick="() => Pick(OnAlarm)">
+                    <span class="oc-fab-item-label">@L["Fab_Alarm"]</span>
+                    <span class="oc-fab-item-icon"><OcIcon Name="alarm-add" Size="22" /></span>
+                </button>
+            </li>
+            <li role="none" style="--k: 0">
+                <button type="button" role="menuitem" class="oc-fab-item" @onclick="() => Pick(OnEvent)">
+                    <span class="oc-fab-item-label">@L["Fab_Event"]</span>
+                    <span class="oc-fab-item-icon"><OcIcon Name="calendar-add" Size="22" /></span>
+                </button>
+            </li>
+        </ul>
+        <button type="button" class="oc-fab" aria-label="@(_open ? L["Fab_Close"] : L["Fab_New"])" aria-expanded="@(_open ? "true" : "false")"
+                aria-haspopup="menu" aria-controls="oc-fab-items" @onclick="Toggle">
+            <OcIcon Name="plus" Size="26" StrokeWidth="2.4" />
+        </button>
+    </div>
+}
+
+@code {
+    private bool _open;
+    private IDisposable? _back;
+
+    protected override void OnInitialized() =>
+        // Android back closes the open menu first.
+        _back = Back.Register(() =>
+        {
+            if (!_open)
+            {
+                return false;
+            }
+
+            _ = InvokeAsync(() => { _open = false; StateHasChanged(); });
+            return true;
+        });
+
+    /// <summary>False on the web (no alarms there): + opens a new event straight away.</summary>
+    [Parameter] public bool WithAlarms { get; set; }
+    [Parameter] public EventCallback OnEvent { get; set; }
+    [Parameter] public EventCallback OnAlarm { get; set; }
+    [Parameter] public EventCallback OnQuickAlarm { get; set; }
+
+    public bool IsOpen => _open;
+
+    private void Toggle()
+    {
+        Haptics.Play(HapticKind.Impact);
+        _open = !_open;
+    }
+
+    public void Close() => _open = false;
+
+    private async Task Pick(EventCallback action)
+    {
+        Haptics.Play(HapticKind.Selection);
+        _open = false;
+        await action.InvokeAsync();
+    }
+
+    public void Dispose() => _back?.Dispose();
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _open = false;
+        }
+    }
+}

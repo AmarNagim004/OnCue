@@ -1,5 +1,38 @@
 # Changelog
 
+## Milestone 10: Phone feedback (2026-12-01)
+
+Changes from testing the Milestone 8 build on an iPhone.
+
+### Fixes
+- **The time wheel no longer drags the sheet:** in New event (and every other sheet with a time wheel), scrolling the hours or minutes sometimes moved the whole sheet with it. A touch that starts on a wheel, or on any list that scrolls by itself inside a sheet, now stays with that list.
+- **New alarms ring once by default.** They used to start on weekdays. Pick days to make one repeat.
+
+### Swipe left to delete
+- **Alarms:** swipe an alarm to the left to delete it. A short swipe shows a red **Delete** button; a long or quick swipe deletes straight away. **Undo** in the message puts it back.
+- **Events (Today, and all-day events on the Calendar):** swipe left on one of your own events to delete it (just that day for a repeating one). Events from a subscribed calendar can't be deleted there, so the same swipe **hides** them, as "Hide event" does. Undo works for both.
+- Only one row is open at a time; a tap elsewhere closes it. Delete and Hide are still on the event's details and in the alarm editor, for screen readers and keyboards.
+
+### + menu and quick alarms
+- **The + on Today and Calendar opens a menu** on a phone: **Event** (the quick New event sheet, as before), **Alarm** (a new alarm) and **Quick alarm**. On the web + still goes straight to a new event, as the web can't ring alarms.
+- **Quick alarm** (like Alarmy's): tap **+1 min**, **+5 min**, **+10 min**, **+15 min**, **+30 min** or **+1 h** to add up time; it shows "In 45 min" and "Rings at 14:32", then **Set**. It rings once, to the second, with the default sound, and removes itself after it has rung (also when you turn it off, with Undo). It shows as "Quick alarm" in the alarm list and can be edited there like any alarm. Up to 24 hours ahead.
+
+### Ringing
+- **Full volume while an alarm rings (Android):** the alarm volume goes to 100 % when an alarm starts and goes back to where it was afterwards. If it's turned down while ringing, it goes straight back up.
+- **Volume buttons can't stop or hide the ringing screen (Android):** while an alarm rings, the volume keys do nothing. Only Stop (or the mission) ends it.
+- **iPhone, OnCue's own ringing screen** (when the app is open or you tap the alarm): the phone's volume goes to 100 % and the volume buttons can't turn it down; it goes back to your volume afterwards.
+- **iPhone, the system alarm on the lock screen (AlarmKit):** apps can't change how this behaves. iOS plays it at the ringer volume, and **pressing a volume button stops it**; Apple documents this for AlarmKit and doesn't let apps turn it off. An alarm with a mission still rings again a minute later until the mission is done in OnCue.
+- **New look for the ringing screen:** a ringing bell with ripples, stars that fade into the sunrise glow, the alarm's name in a pill and an icon on Stop. Still calm with "reduce motion" on.
+- **iPhone system alarm:** the Snooze button text is Midnight on Cue Orange (brand rule) and Stop uses the ✕ symbol. Apple allows little more: title, button text, colours and symbols.
+
+### Tests
+- 352 unit tests (+4): a quick alarm rings after the chosen time to the second, past midnight it rings the next day, it stays while ringing or snoozed and is gone once done (also after a restart), and turning it off removes it while a normal alarm stays.
+
+### Verified
+- Core tests; the Android (Release), web (Debug and Release) and iOS (compile) builds, all with 0 warnings.
+- In the web preview at phone size (with alarms temporarily switched on for the web build): the + menu (three options above the button, centred, over a dim page); the quick alarm sheet (+30 and +5 make "In 35 min" with the right ring time; Set adds a "Quick alarm" to the list with "Rings in 35 min"); swipe on an alarm (short swipe stays open on Delete, the drag doesn't open the editor, a long swipe deletes, Undo brings it back, a plain tap still opens the editor); swipe on one of your events on Today (deleted, the detail sheet didn't open, Undo restores it); a new alarm shows "Once" with no days on; dragging on the time wheel in New event no longer moves the sheet, while dragging the header still does; the restyled ringing screen renders (bell, three ripples, title pill).
+- **Not verified:** everything on phones (`docs/test-checklists/m10-phone-feedback.md`): the volume hold and volume keys (Android and iPhone), the wheel fix on a real touch screen, swipe feel, and the iPhone system alarm's Snooze colours.
+
 ## Milestone 9: Polish (2026-12-01)
 
 ### Desktop web (≥ 900 px)
@@ -36,6 +69,7 @@
 
 ### Verified
 - Core tests; the Android (Release), web (Debug and Release) and iOS (compile) builds, all with 0 warnings.
+- The iPhone icon catalog builds on a Mac: the iOS sideload build of this commit passed in CI (run 46724104961), and the simulator smoke test launched it (run 46724104960). Whether the dark and tinted icons show on a home screen is on the checklist.
 - In the web preview at 1400 × 900:
   - Today's two columns;
   - the week view (7 days, events in the right columns, sticky header);
@@ -45,7 +79,6 @@
 - **Not verified:**
   - "Show more" in search (the test data has only 5 events);
   - the error card (it needs a page that throws);
-  - the iPhone icons, which only build on a Mac: they'll be checked by the next iOS CI run;
   - everything on phones (`docs/test-checklists/m9-polish.md`).
 
 ## Milestone 8: Work schedule calendar (2026-12-01)

@@ -288,6 +288,8 @@ public sealed class AlarmRingService : Service
     private DateTime _startedAt;
     private DateTime _duckedUntil;
     private bool _gradual;
+    private AudioManager? _audio;
+    private int? _savedAlarmVolume;
 
     public static AlarmRingService? Current { get; private set; }
 
@@ -411,6 +413,12 @@ public sealed class AlarmRingService : Service
         _wakeLock = power.NewWakeLock(WakeLockFlags.Partial, "oncue:alarm");
         _wakeLock?.Acquire((long)MaxRing.TotalMilliseconds);
 
+        // Like Alarmy: the alarm volume goes to 100 % while it rings and back to what it was afterwards. Turning it
+        // down (volume keys outside the ringing screen, the volume panel) is undone on the next tick.
+        _audio = (AudioManager?)GetSystemService(AudioService);
+        _savedAlarmVolume = _audio?.GetStreamVolume(Android.Media.Stream.Alarm);
+        ForceMaxVolume();
+
         _player = CreatePlayer(this, sound, loop: true);
         ApplyVolume();
         _player?.Start();
@@ -445,6 +453,7 @@ public sealed class AlarmRingService : Service
                 return;
             }
 
+            ForceMaxVolume();
             ApplyVolume();
             _handler?.PostDelayed(_tick!, 500);
         });
@@ -460,6 +469,44 @@ public sealed class AlarmRingService : Service
         }
 
         _player?.SetVolume(level, level);
+    }
+
+    /// <summary>Alarm stream at its maximum (no volume panel). Some devices refuse it in Do Not Disturb: then it rings as set.</summary>
+    private void ForceMaxVolume()
+    {
+        if (_audio is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var max = _audio.GetStreamMaxVolume(Android.Media.Stream.Alarm);
+            if (_audio.GetStreamVolume(Android.Media.Stream.Alarm) < max)
+            {
+                _audio.SetStreamVolume(Android.Media.Stream.Alarm, max, VolumeNotificationFlags.RemoveSoundAndVibrate);
+            }
+        }
+        catch (Java.Lang.SecurityException)
+        {
+        }
+    }
+
+    private void RestoreVolume()
+    {
+        if (_audio is not null && _savedAlarmVolume is { } saved)
+        {
+            try
+            {
+                _audio.SetStreamVolume(Android.Media.Stream.Alarm, saved, VolumeNotificationFlags.RemoveSoundAndVibrate);
+            }
+            catch (Java.Lang.SecurityException)
+            {
+            }
+        }
+
+        _savedAlarmVolume = null;
+        _audio = null;
     }
 
     private void StopSound()
@@ -480,6 +527,7 @@ public sealed class AlarmRingService : Service
 
         _player?.Release();
         _player = null;
+        RestoreVolume();
         _vibrator?.Cancel();
         _vibrator = null;
         if (_wakeLock?.IsHeld == true)

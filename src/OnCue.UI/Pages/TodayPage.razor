@@ -67,7 +67,7 @@ else
         <div class="today-allday">
             @foreach (var e in _allDay)
             {
-                <OcEventCard Event="e" Compact />
+                <OcEventCard Event="e" Compact Swipeable />
             }
         </div>
     }
@@ -92,7 +92,7 @@ else
                 {
                     <div class="today-now" role="presentation"><span class="tabular">@UiFormat.Time(Clock.GetUtcNow(), Clock.LocalTimeZone)</span></div>
                 }
-                <div role="listitem" style="--i: @i"><OcEventCard Event="e" /></div>
+                <div role="listitem" style="--i: @i"><OcEventCard Event="e" Swipeable /></div>
             }
             @if (_nowIndex == _today.Count && _isWithinDay)
             {

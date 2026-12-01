@@ -1,0 +1,115 @@
+@implements IDisposable
+@using OnCue.Core.Alarms
+@inject AlarmService Alarms
+@inject IPlatformInfo Platform
+@inject INotificationScheduler Notifications
+@inject ToastService Toasts
+@inject TimeProvider Clock
+@inject IHaptics Haptics
+@*
+    Quick alarm (like Alarmy's): tap +1 min … +1 h to add up time, see when it will ring, Set. It rings once with
+    the default sound and removes itself afterwards (AlarmService.AddQuickAsync, DECISIONS §20).
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Title="@L["QuickAlarm_Title"]" FitContent OnClosedCallback="Reset">
+    <HeaderStart>
+        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="Close">@L["Common_Cancel"]</OcButton>
+    </HeaderStart>
+    <ChildContent>
+        <div class="quick-alarm">
+            <div class="quick-alarm-readout" aria-live="polite">
+                @if (_total > TimeSpan.Zero)
+                {
+                    <p class="quick-alarm-in tabular">@L["QuickAlarm_In", UiFormat.Countdown(_total, L)]</p>
+                    <p class="quick-alarm-at tabular"><OcIcon Name="alarm" Size="16" /> @L["QuickAlarm_At", RingsAt]</p>
+                }
+                else
+                {
+                    <p class="quick-alarm-in is-empty">@L["QuickAlarm_Empty"]</p>
+                    <p class="quick-alarm-at">&nbsp;</p>
+                }
+            </div>
+
+            <div class="quick-alarm-grid" role="group" aria-label="@L["QuickAlarm_Title"]">
+                @foreach (var minutes in Steps)
+                {
+                    var m = minutes;
+                    <button type="button" class="quick-alarm-add tabular" disabled="@(_total + TimeSpan.FromMinutes(m) > Max)" @onclick="() => Add(m)">
+                        @L["QuickAlarm_Add", Label(m)]
+                    </button>
+                }
+            </div>
+
+            <div class="quick-alarm-actions">
+                <OcButton Variant="ButtonVariant.Secondary" OnClick="Clear" Disabled="_total == TimeSpan.Zero">@L["QuickAlarm_Clear"]</OcButton>
+                <OcButton Icon="alarm" Block OnClick="SetAsync" Loading="_busy" Disabled="_total == TimeSpan.Zero">@L["QuickAlarm_Start"]</OcButton>
+            </div>
+            <p class="quick-alarm-hint">@(_total + TimeSpan.FromMinutes(1) > Max ? L["QuickAlarm_Max"] : L["QuickAlarm_Hint"])</p>
+        </div>
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private static readonly int[] Steps = [1, 5, 10, 15, 30, 60];
+    private static readonly TimeSpan Max = TimeSpan.FromHours(24) - TimeSpan.FromMinutes(1);
+    private TimeSpan _total;
+    private bool _busy;
+    private ITimer? _tick;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+
+    private string RingsAt
+    {
+        get
+        {
+            var at = TimeZoneInfo.ConvertTime(Clock.GetUtcNow() + _total, Clock.LocalTimeZone);
+            var time = at.ToString("t", CultureInfo.CurrentCulture);
+            return at.Date == Clock.GetLocalNow().Date ? time : $"{time} ({L["Day_Tomorrow"]})";
+        }
+    }
+
+    protected override void OnInitialized() =>
+        // "Rings at" moves with the clock while the sheet is open.
+        _tick = Clock.CreateTimer(_ => { if (IsOpen && _total > TimeSpan.Zero) InvokeAsync(StateHasChanged); }, null,
+            TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+
+    private string Label(int minutes) => minutes % 60 == 0 ? L["Duration_Hours", minutes / 60] : L["Duration_Minutes", minutes];
+
+    private void Add(int minutes)
+    {
+        Haptics.Play(HapticKind.Selection);
+        var next = _total + TimeSpan.FromMinutes(minutes);
+        _total = next > Max ? Max : next;
+    }
+
+    private void Clear() => _total = TimeSpan.Zero;
+
+    private void Reset() => _total = TimeSpan.Zero;
+
+    private Task Close() => IsOpenChanged.InvokeAsync(false);
+
+    private async Task SetAsync()
+    {
+        if (_total == TimeSpan.Zero || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var alarm = await Alarms.AddQuickAsync(_total);
+            await Close();
+            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications);
+            Haptics.Play(HapticKind.Success);
+            Toasts.Show(L["QuickAlarm_Set", alarm.Time.ToString("t", CultureInfo.CurrentCulture)], ToastKind.Success,
+                L["Common_Undo"], () => Alarms.DeleteAsync(alarm.Id));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose() => _tick?.Dispose();
+}

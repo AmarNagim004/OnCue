@@ -127,7 +127,9 @@ else
         {
             var a = alarm;
             var next = Alarms.NextRing(a);
-            <li class="alarm-card @(a.Enabled ? null : "is-off")" style="--i: @(i++)" @key="a.Id">
+            <li style="--i: @(i++)" @key="a.Id">
+              <OcSwipeRow Label="@L["Common_Delete"]" OnAction="() => DeleteAsync(a)" Class="alarm-swipe">
+              <div class="alarm-card @(a.Enabled ? null : "is-off")">
                 <a class="alarm-card-main" href="@($"alarms/{a.Id}")" aria-label="@L["Alarm_EditAria", Time(a.Time)]">
                     <span class="alarm-card-time">@Time(a.Time)</span>
                     <span class="alarm-card-meta">
@@ -149,6 +151,8 @@ else
                     </span>
                 </a>
                 <OcToggle Checked="a.Enabled" CheckedChanged="on => ToggleAsync(a, on)" AriaLabel="@L["Alarm_Toggle", Time(a.Time)]" Class="alarm-card-toggle" />
+              </div>
+              </OcSwipeRow>
             </li>
         }
     </ul>
@@ -197,6 +201,12 @@ else
     private async Task ToggleAsync(Alarm alarm, bool on)
     {
         await Alarms.SetEnabledAsync(alarm.Id, on);
+        if (!on && alarm.Quick)
+        {
+            // A quick alarm turned off is gone (AlarmService removes it); Undo puts it back on.
+            Toasts.Show(L["QuickAlarm_Removed"], ToastKind.Neutral, L["Common_Undo"], () => Alarms.SaveAsync(alarm with { Enabled = true }));
+        }
+
         if (on && Alarms.Get(alarm.Id) is { } saved && Alarms.NextRing(saved) is { } next)
         {
             Toasts.Show(L["Alarm_SetFor", UiFormat.Countdown(next - Clock.GetUtcNow(), L)], ToastKind.Success);
@@ -213,6 +223,15 @@ else
     }
 
     private void New() => Nav.NavigateTo("alarms/new");
+
+    /// <summary>Swiped away: delete straight away, with Undo in the toast (puts the same alarm back).</summary>
+    private async Task<bool> DeleteAsync(Alarm alarm)
+    {
+        await Alarms.DeleteAsync(alarm.Id);
+        Toasts.Show(L["Alarm_Deleted"], ToastKind.Neutral, L["Common_Undo"], () => Alarms.SaveAsync(alarm));
+        await RefreshProblemsAsync();
+        return true;
+    }
 
     /// <summary>Upcoming wake-up alarms grouped by the day of their first event (a day still to come or ringing today).</summary>
     private void ComputeWake()

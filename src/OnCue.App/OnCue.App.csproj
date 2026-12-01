@@ -70,6 +70,8 @@
     <AssemblyMetadata Include="OnCue.BrandSurfaceDark" Value="$(BrandSurfaceDark)" />
     <!-- iOS system alarms (AlarmKit) are tinted Cue Orange. -->
     <AssemblyMetadata Include="OnCue.BrandAccent" Value="$(BrandAccent)" />
+    <!-- Text on Cue Orange (the AlarmKit snooze button). -->
+    <AssemblyMetadata Include="OnCue.BrandInk" Value="$(BrandIconColor)" />
   </ItemGroup>
 
   <ItemGroup>

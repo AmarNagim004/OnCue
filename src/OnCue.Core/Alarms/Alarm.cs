@@ -101,6 +101,12 @@ public sealed record Alarm
     /// </summary>
     public DateOnly? Date { get; init; }
 
+    /// <summary>
+    /// A quick alarm ("in 30 min"): a one-off whose <see cref="Time"/> keeps its seconds. It removes itself once it
+    /// has rung and been dealt with, or when it's turned off (DECISIONS §20).
+    /// </summary>
+    public bool Quick { get; init; }
+
     /// <summary>Set when a wake-up rule made this alarm (see <see cref="WakeUp.WakeUpPlanner"/>).</summary>
     public WakeUp.WakeUpLink? WakeUp { get; init; }
 

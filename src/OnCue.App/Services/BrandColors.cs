@@ -12,6 +12,9 @@ internal static class BrandColors
     /// <summary>Cue Orange as <c>#RRGGBB</c> (iOS system alarms).</summary>
     public static string AccentHex { get; } = ReadHex("OnCue.BrandAccent", "#FF4F1A");
 
+    /// <summary>Midnight as <c>#RRGGBB</c>: text on Cue Orange (iOS system alarm buttons).</summary>
+    public static string InkHex { get; } = ReadHex("OnCue.BrandInk", "#16142E");
+
     private static Color Read(string key, string fallback) => Color.FromArgb(ReadHex(key, fallback));
 
     private static string ReadHex(string key, string fallback) =>

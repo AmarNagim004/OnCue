@@ -43,6 +43,21 @@ public class MainActivity : MauiAppCompatActivity
         AndroidIncoming.Handle(this, intent);
     }
 
+    /// <summary>
+    /// While an alarm rings, the volume keys do nothing: they neither turn the alarm down (it's held at 100 %) nor
+    /// dismiss or hide the ringing screen. Only Stop / the mission does.
+    /// </summary>
+    public override bool DispatchKeyEvent(KeyEvent? e)
+    {
+        if (e is not null && AlarmRingService.RingingId is not null
+            && e.KeyCode is Keycode.VolumeUp or Keycode.VolumeDown or Keycode.VolumeMute)
+        {
+            return true;
+        }
+
+        return base.DispatchKeyEvent(e);
+    }
+
     /// <summary>While an alarm rings, the app shows over the lock screen and turns the screen on.</summary>
     public void ShowOverLockScreen(bool on)
     {

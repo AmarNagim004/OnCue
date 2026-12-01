@@ -157,7 +157,8 @@ else
             {
                 Id = Guid.NewGuid(),
                 Time = new TimeOnly(7, 0),
-                RepeatDays = [.. AlarmSchedule.Weekdays],
+                // Rings once unless the user picks days (repeating by default surprised people on the weekend).
+                RepeatDays = [],
             };
         }
 

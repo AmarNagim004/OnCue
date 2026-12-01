@@ -131,9 +131,14 @@ public static class UiFormat
         _ => L["Reminder_Before", $"{L["Duration_Hours", minutes / 60]} {L["Duration_Minutes", minutes % 60]}"],
     };
 
-    /// <summary>"Once", "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri" (plus "skips Tue 8 Dec" when set).</summary>
+    /// <summary>"Once", "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri" (plus "skips Tue 8 Dec" when set); "Quick alarm".</summary>
     public static string Repeat(OnCue.Core.Alarms.Alarm alarm, IStringLocalizer<Strings> L)
     {
+        if (alarm.Quick)
+        {
+            return L["QuickAlarm_Name"];
+        }
+
         var text = OnCue.Core.Alarms.AlarmSchedule.Pattern(alarm) switch
         {
             OnCue.Core.Alarms.RepeatPattern.Once => L["Alarm_Once"].Value,

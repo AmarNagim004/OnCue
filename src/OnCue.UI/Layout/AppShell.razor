@@ -11,9 +11,10 @@
 @inject EventSheetService Sheet
 @inject OnCue.Core.Alarms.AlarmService AlarmRings
 @inject ShellService Shell
+@inject IPlatformInfo Platform
 @*
-    App frame: sidebar (≥900px) or tab bar (phone), the page, the floating "new event" button,
-    quick-add and event-detail sheets and toasts. Page changes run as a View Transition where supported.
+    App frame: sidebar (≥900px) or tab bar (phone), the page, the floating + (new event; on phones a menu with
+    event, alarm and quick alarm), quick-add, quick-alarm and event-detail sheets and toasts. Page changes run as a View Transition where supported.
     Onboarding (/welcome) is immersive: no navigation chrome. A page that throws shows a recoverable error card
     instead of taking the whole app down. Keyboard shortcuts: n, /, ?, t (pages may take t and the arrows first).
 *@
@@ -50,12 +51,14 @@
 
         @if (NavItems.ShowsFab(RelativePath))
         {
-            <OcFab Label="@L["Nav_NewEvent"]" OnClick="OpenQuickAdd" Class="oc-shell-fab" />
+            <FabMenu WithAlarms="Platform.CanRingAlarms" OnEvent="OpenQuickAdd" OnAlarm='() => Nav.NavigateTo("alarms/new")'
+                     OnQuickAlarm="() => _quickAlarmOpen = true" />
         }
     }
 </div>
 
 <QuickAddSheet @bind-IsOpen="_quickAddOpen" />
+<QuickAlarmSheet @bind-IsOpen="_quickAlarmOpen" />
 <OcSheet @bind-IsOpen="_shortcutsOpen" Title="@L["Shortcuts_Title"]" FitContent>
     <dl class="oc-shortcuts">
         @foreach (var (keys, label) in Shortcuts)
@@ -81,6 +84,7 @@
     private IDisposable? _locationChanging;
     private bool _transitionPending;
     private bool _quickAddOpen;
+    private bool _quickAlarmOpen;
     private bool _shortcutsOpen;
     private ErrorBoundary? _boundary;
     private IDisposable? _shortcuts;

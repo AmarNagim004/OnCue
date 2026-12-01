@@ -126,6 +126,26 @@ public sealed class EventActions(CalendarStore store, ManualEventService manual,
         }
     }
 
+    /// <summary>
+    /// Swipe left on an event: deletes one of your own events (only this occurrence of a repeating one) or hides
+    /// a subscribed calendar's event (a feed can't be changed from here). Returns the toast text and an undo.
+    /// </summary>
+    public async Task<(string Message, Func<Task> Undo)> SwipeAwayAsync(CalendarEvent e)
+    {
+        if (IsManual(e) && e.ManualId is { } id && store.GetManual(id) is { } def)
+        {
+            var series = def.Repeat.Repeats;
+            await DeleteManualAsync(e, onlyThisOccurrence: series);
+            return (series ? L["Event_DeletedOne"] : L["Event_Deleted"], () => manual.SaveAsync(def, MyEventsName));
+        }
+
+        await SetHiddenAsync(e, true, wholeSeries: false);
+        return (L["Event_HiddenToast"], () => SetHiddenAsync(e, false, wholeSeries: false));
+    }
+
+    /// <summary>What swiping an event does: "Delete" for your own events, "Hide" for a calendar's.</summary>
+    public bool SwipeDeletes(CalendarEvent e) => IsManual(e);
+
     private async Task UpdateOverlayAsync(CalendarEvent e, Func<EventOverlay, EventOverlay> change)
     {
         var existing = store.GetOverlay(e.Id) ?? new EventOverlay { Id = e.Id, SourceId = e.SourceId };

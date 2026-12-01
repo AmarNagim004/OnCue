@@ -5,7 +5,7 @@
 // The app decides WHAT rings (Core's AlarmPlanner); this file only makes AlarmKit's list match it:
 //   oncue_alarmkit_state         -1 = no AlarmKit (iOS < 26), 0 = not asked, 1 = denied, 2 = allowed
 //   oncue_alarmkit_request       asks for permission; callback(context, state)
-//   oncue_alarmkit_sync          JSON { tint, stop, snooze, alarms: [{ id, at, title, sound, snooze }] };
+//   oncue_alarmkit_sync          JSON { tint, ink, stop, snooze, alarms: [{ id, at, title, sound, snooze }] };
 //                                cancels alarms not in the list (never one that is ringing or snoozed), schedules
 //                                the new ones; callback(context, failures, lastError)
 //   oncue_alarmkit_stop_alerting stops every alarm that is ringing (the app's own ringing screen takes over)
@@ -109,6 +109,8 @@ struct OnCueSyncRequest: Decodable {
     }
 
     let tint: String
+    /// Text on the tint (Midnight: the brand puts dark text on Cue Orange). Optional for older callers.
+    let ink: String?
     let stop: String
     let snooze: String
     let alarms: [Item]
@@ -184,11 +186,12 @@ enum OnCueAlarms {
     }
 
     static func schedule(_ item: OnCueSyncRequest.Item, id: UUID, at date: Date, request: OnCueSyncRequest, snooze: Bool) async throws {
-        let stop = AlarmButton(text: LocalizedStringResource("\(request.stop)"), textColor: .white, systemImageName: "stop.circle")
+        // Stop sits on the system's grey: white. Snooze sits on the tint (Cue Orange): Midnight, as everywhere else.
+        let stop = AlarmButton(text: LocalizedStringResource("\(request.stop)"), textColor: .white, systemImageName: "xmark")
         let alert: AlarmPresentation.Alert
         var countdown: AlarmKit.Alarm.CountdownDuration?
         if snooze {
-            let snoozeButton = AlarmButton(text: LocalizedStringResource("\(request.snooze)"), textColor: .white, systemImageName: "zzz")
+            let snoozeButton = AlarmButton(text: LocalizedStringResource("\(request.snooze)"), textColor: color(request.ink ?? "#16142E"), systemImageName: "zzz")
             alert = AlarmPresentation.Alert(title: LocalizedStringResource("\(item.title)"), stopButton: stop,
                                             secondaryButton: snoozeButton, secondaryButtonBehavior: .countdown)
             countdown = AlarmKit.Alarm.CountdownDuration(preAlert: nil, postAlert: TimeInterval(item.snooze * 60))

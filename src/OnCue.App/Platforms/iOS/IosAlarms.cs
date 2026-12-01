@@ -1,7 +1,9 @@
 using System.Text.Json;
 using AudioToolbox;
 using AVFoundation;
+using CoreGraphics;
 using Foundation;
+using MediaPlayer;
 using OnCue.Core.Abstractions;
 using OnCue.Core.Alarms;
 using Plugin.LocalNotification;
@@ -42,6 +44,9 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
     private bool _gradual;
     private bool _vibrate;
     private NSTimer? _timer;
+    private MPVolumeView? _volumeView;
+    private IDisposable? _volumeObserver;
+    private float? _savedVolume;
 
     public bool CanRing => true;
 
@@ -153,6 +158,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         }
 
         _ringing = sound.AlarmId;
+        MainThread.BeginInvokeOnMainThread(HoldMaxVolume);
         _startedAt = DateTime.UtcNow;
         _gradual = sound.GradualVolume;
         _vibrate = sound.Vibrate;
@@ -175,6 +181,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
     {
         IosAlarmKit.StopAlerting();
         StopPlayer();
+        MainThread.BeginInvokeOnMainThread(ReleaseVolume);
         AVAudioSession.SharedInstance().SetActive(false, AVAudioSessionSetActiveOptions.NotifyOthersOnDeactivation, out _);
         return Task.CompletedTask;
     }
@@ -220,6 +227,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         {
             json.WriteStartObject();
             json.WriteString("tint", OnCue.Services.BrandColors.AccentHex);
+            json.WriteString("ink", OnCue.Services.BrandColors.InkHex);
             json.WriteString("stop", OnCue.UI.Resources.Strings.Get("Ring_Stop"));
             json.WriteString("snooze", OnCue.UI.Resources.Strings.Get("Alarm_Snooze"));
             json.WriteStartArray("alarms");
@@ -367,6 +375,70 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         }
 
         _player.Volume = (float)level;
+    }
+
+    // ---------------------------------------------------------------- System volume while the ringing screen rings
+
+    /// <summary>
+    /// Like Alarmy: the phone's volume goes to 100 % while OnCue's ringing screen rings, and pressing the volume
+    /// buttons can't turn it down (it goes straight back up) or close the screen. iOS has no API for the system
+    /// volume; an off-screen <see cref="MPVolumeView"/>'s slider is the accepted way, and while it's in the window
+    /// iOS shows no volume pop-up. The volume goes back to what it was when the ring ends. A system alarm on the lock
+    /// screen (AlarmKit) is outside the app: there the ringer volume applies and the volume buttons stop it.
+    /// </summary>
+    private void HoldMaxVolume()
+    {
+        var session = AVAudioSession.SharedInstance();
+        _savedVolume ??= session.OutputVolume;
+        if (_volumeView is null)
+        {
+            var window = Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View?.Window;
+            if (window is null)
+            {
+                return;
+            }
+
+            _volumeView = new MPVolumeView(new CGRect(-2000, -2000, 10, 10)) { Alpha = 0.01f, UserInteractionEnabled = false };
+            window.AddSubview(_volumeView);
+        }
+
+        // The slider appears inside the view a moment after it's added.
+        NSTimer.CreateScheduledTimer(0.15, _ => SetSystemVolume(1f));
+        _volumeObserver ??= session.AddObserver("outputVolume", NSKeyValueObservingOptions.New, _ =>
+        {
+            if (_ringing is not null && AVAudioSession.SharedInstance().OutputVolume < 0.99f)
+            {
+                MainThread.BeginInvokeOnMainThread(() => SetSystemVolume(1f));
+            }
+        });
+    }
+
+    private void ReleaseVolume()
+    {
+        _volumeObserver?.Dispose();
+        _volumeObserver = null;
+        if (_savedVolume is { } saved)
+        {
+            SetSystemVolume(saved);
+        }
+
+        _savedVolume = null;
+        var view = _volumeView;
+        _volumeView = null;
+        // Remove it after the restore went through, or iOS shows its volume pop-up for the change.
+        NSTimer.CreateScheduledTimer(0.5, _ => view?.RemoveFromSuperview());
+    }
+
+    private void SetSystemVolume(float value)
+    {
+        var slider = _volumeView?.Subviews.OfType<UISlider>().FirstOrDefault();
+        if (slider is null || Math.Abs(slider.Value - value) < 0.01f)
+        {
+            return;
+        }
+
+        slider.SetValue(value, false);
+        slider.SendActionForControlEvents(UIControlEvent.ValueChanged);
     }
 
     private void StopPlayer()

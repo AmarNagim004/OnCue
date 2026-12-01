@@ -225,6 +225,24 @@ public sealed class AlarmService
         await RearmAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Quick alarm: rings once, <paramref name="after"/> from now (to the second), with the default sound, no
+    /// mission and the default snooze. Returns the saved alarm.
+    /// </summary>
+    public async Task<Alarm> AddQuickAsync(TimeSpan after)
+    {
+        var at = TimeZoneInfo.ConvertTime(_clock.GetUtcNow() + after, _clock.LocalTimeZone);
+        var alarm = new Alarm
+        {
+            Id = Guid.NewGuid(),
+            Time = new TimeOnly(at.Hour, at.Minute, at.Second),
+            Quick = true,
+            Mission = new MissionSettings { Kind = MissionKind.None },
+        };
+        await SaveAsync(alarm).ConfigureAwait(false);
+        return Get(alarm.Id) ?? alarm;
+    }
+
     public async Task SetEnabledAsync(Guid id, bool enabled)
     {
         if (Get(id) is { } alarm && alarm.Enabled != enabled)
@@ -345,6 +363,7 @@ public sealed class AlarmService
         {
             var now = _clock.GetUtcNow();
             ringingNow = await SettlePastRingsAsync(now).ConfigureAwait(false);
+            await RemoveFinishedQuickAlarmsAsync().ConfigureAwait(false);
 
             IReadOnlyList<Alarm> alarms;
             AlarmRuntime runtime;
@@ -611,6 +630,30 @@ public sealed class AlarmService
         }
 
         return ringing;
+    }
+
+    /// <summary>Quick alarms that are off and neither ringing nor snoozed are done: they leave the list.</summary>
+    private async Task RemoveFinishedQuickAlarmsAsync()
+    {
+        List<string> gone = [];
+        lock (_sync)
+        {
+            var done = _alarms.Values
+                .Where(a => a.Quick && !a.Enabled && _runtime.Ringing != a.Id && !_runtime.SnoozedUntil.ContainsKey(a.Id))
+                .Select(a => a.Id)
+                .ToList();
+            foreach (var id in done)
+            {
+                _alarms.Remove(id);
+                _runtime = WithoutSnooze(_runtime, id);
+                gone.Add(id.ToString("N"));
+            }
+        }
+
+        if (gone.Count > 0)
+        {
+            await _storage.WriteAsync(AlarmsCollection, [], gone).ConfigureAwait(false);
+        }
     }
 
     private void RaiseRing(Guid id)

@@ -11,13 +11,15 @@
 @inject ISystemChrome Chrome
 @inject ThemeService Theme
 @*
-    The ringing screen: full-bleed animated gradient, huge clock, Snooze and Stop. With a mission, Stop opens it
+    The ringing screen: night sky with a rising sunrise glow, a ringing bell with ripples, huge clock, the alarm's
+    name, Snooze and Stop. With a mission, Stop opens it
     and the alarm only stops once it's done; the sound ducks while the user works on it and comes back at full
     volume after 20 s without interaction. Back doesn't leave; leaving the app doesn't stop the sound.
 *@
 <PageTitle>@(_session is null ? AppInfo.Name : Alarms.TitleOf(_session.Alarm)) · @AppInfo.Name</PageTitle>
 
 <div class="ring @(_stage == Stage.Done ? "is-done" : null)">
+    <div class="ring-stars" aria-hidden="true"></div>
     <div class="ring-glow" aria-hidden="true"></div>
 
     @if (_session is null)
@@ -37,10 +39,16 @@
             <p class="ring-date">@UiFormat.Capitalize(Local.ToString("dddd d MMMM", CultureInfo.CurrentCulture))</p>
         </div>
         <div class="ring-center">
+            <div class="ring-bell" aria-hidden="true">
+                <span class="ring-ripple"></span>
+                <span class="ring-ripple" style="--d: 1"></span>
+                <span class="ring-ripple" style="--d: 2"></span>
+                <span class="ring-bell-icon"><OcIcon Name="alarm" Size="34" StrokeWidth="2.2" /></span>
+            </div>
             <h1 class="ring-clock" tabindex="-1" aria-live="off">
                 @ClockDigits<small class="ring-clock-ampm">@ClockDesignator</small>
             </h1>
-            <p class="ring-label"><OcIcon Name="alarm" Size="22" /> @Alarms.TitleOf(_session.Alarm)</p>
+            <p class="ring-title">@Alarms.TitleOf(_session.Alarm)</p>
         </div>
         <div class="ring-actions">
             @if (_session.CanSnooze)
@@ -57,6 +65,7 @@
             <button type="button" class="ring-stop" @onclick="StopAsync">
                 @if (_mission.Settings.Kind == MissionKind.None)
                 {
+                    <OcIcon Name="alarm-off" Size="26" />
                     <span>@L["Ring_Stop"]</span>
                 }
                 else

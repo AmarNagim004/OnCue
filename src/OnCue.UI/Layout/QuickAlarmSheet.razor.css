@@ -1,0 +1,85 @@
+.quick-alarm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-2);
+}
+
+.quick-alarm-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-soft);
+  text-align: center;
+}
+
+.quick-alarm-in {
+  font-family: var(--font-display);
+  font-size: var(--text-title1);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.quick-alarm-in.is-empty {
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+  padding-block: var(--space-2);
+}
+
+.quick-alarm-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.quick-alarm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.quick-alarm-add {
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-callout);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast);
+}
+
+.quick-alarm-add:active:not(:disabled) {
+  transform: scale(0.95);
+  background: var(--color-fill-strong);
+}
+
+.quick-alarm-add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.quick-alarm-add:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.quick-alarm-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.quick-alarm-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-footnote);
+  text-align: center;
+}

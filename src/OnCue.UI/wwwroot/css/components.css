@@ -517,6 +517,7 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
   scrollbar-width: none;
   perspective: 500px;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   outline: none;
   border-radius: var(--radius-md);
 }
@@ -1518,3 +1519,129 @@ kbd {
 @media (hover: hover) { .oc-week-col .oc-timeline-event:hover { filter: brightness(0.97); } }
 .oc-week-now { position: absolute; left: -4px; right: 0; height: 2px; background: var(--color-now-line); pointer-events: none; z-index: 2; }
 .oc-week-now::before { content: ""; position: absolute; left: -1px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-now-line); }
+
+/* ======================= Swipe rows (swipe left to delete / hide) ======================= */
+.oc-swipe {
+  --swipe-bg: var(--oc-n-600);
+  --swipe-fg: var(--oc-paper);
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+  border-radius: var(--radius-lg);
+}
+/* Midnight on red: the same contrast rule as the error bar (Paper on this red is under 4.5:1). */
+.oc-swipe--danger { --swipe-bg: var(--color-danger); --swipe-fg: var(--oc-midnight); }
+.oc-swipe-under {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  justify-content: flex-end;
+  border-radius: inherit;
+  background: var(--swipe-bg);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.oc-swipe.is-open .oc-swipe-under,
+.oc-swipe.is-committing .oc-swipe-under { opacity: 1; }
+.oc-swipe-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 88px;
+  border: 0;
+  background: none;
+  color: var(--swipe-fg);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+/* Past half the width the icon grows a little: let go to delete. */
+.oc-swipe-action svg { transform: scale(calc(1 + var(--swipe-progress, 0) * 0.25)); transition: transform var(--dur-fast) var(--ease-spring); }
+.oc-swipe-content {
+  position: relative;
+  border-radius: inherit;
+  transition: transform var(--dur-base) var(--ease-spring);
+  will-change: transform;
+}
+.oc-swipe.is-committing { animation: oc-swipe-out var(--dur-base) 120ms var(--ease-out) forwards; }
+@keyframes oc-swipe-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .oc-swipe-content { transition: none; }
+  .oc-swipe.is-committing { animation: none; }
+}
+
+/* ======================= + menu (Event / Alarm / Quick alarm) ======================= */
+.oc-fab-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-fab) - 1);
+  background: var(--color-scrim);
+  animation: oc-fade-in var(--dur-base) var(--ease-out) both;
+}
+@keyframes oc-fade-in { from { opacity: 0; } }
+.oc-fab-menu {
+  position: fixed;
+  z-index: var(--z-fab);
+  right: calc(var(--space-5) + var(--safe-right));
+  bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-4));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.oc-fab-menu .oc-fab { position: relative; right: auto; bottom: auto; }
+.oc-fab-menu .oc-fab svg { transition: transform var(--dur-base) var(--ease-spring); }
+.oc-fab-menu.is-open .oc-fab svg { transform: rotate(135deg); }
+.oc-fab-items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oc-fab-items[hidden] { display: none; }
+.oc-fab-items li { animation: oc-fab-item-in var(--dur-slow) calc(var(--k) * 40ms) var(--ease-spring) both; }
+@keyframes oc-fab-item-in { from { opacity: 0; transform: translateY(16px) scale(0.9); } }
+.oc-fab-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.oc-fab-item-label {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-semibold);
+}
+.oc-fab-item-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: 6px; /* centred over the 60 px + button */
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-primary-text);
+  box-shadow: var(--shadow-md);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.oc-fab-item:active .oc-fab-item-icon { transform: scale(0.92); }
+.oc-fab-item:focus-visible { outline: none; }
+.oc-fab-item:focus-visible .oc-fab-item-icon { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+@media (prefers-reduced-motion: reduce) {
+  .oc-fab-items li, .oc-fab-scrim { animation: none; }
+}
