@@ -72,7 +72,8 @@ public static class UiFormat
     };
 
     /// <summary>Status line for a calendar row: "Synced 5 min ago · 60 events" or the error.</summary>
-    public static string SourceStatus(CalendarSource s, bool syncing, DateTimeOffset now, IStringLocalizer<Strings> L)
+    public static string SourceStatus(CalendarSource s, bool syncing, DateTimeOffset now, IStringLocalizer<Strings> L,
+        OnCue.Core.Calendars.Manual.WorkSchedule? schedule = null)
     {
         if (syncing)
         {
@@ -82,6 +83,11 @@ public static class UiFormat
         if (s.Kind == SourceKind.File)
         {
             return L["Source_FileStatus", s.EventCount, s.FileName ?? ""];
+        }
+
+        if (s.Kind == SourceKind.WorkSchedule)
+        {
+            return schedule is null ? L["Add_ScheduleTitle"] : $"{L["Add_ScheduleTitle"]} · {ScheduleSummary(schedule, L)}";
         }
 
         return s.LastOutcome == SyncOutcome.Failed
@@ -135,6 +141,26 @@ public static class UiFormat
             var first = (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
             return Enumerable.Range(0, 7).Select(i => (DayOfWeek)((first + i) % 7)).ToList();
         }
+    }
+
+    /// <summary>"09:00–17:00", or "22:00–06:00 (next day)" for a night shift.</summary>
+    public static string ShiftTimes(OnCue.Core.Calendars.Manual.WorkShift shift, IStringLocalizer<Strings> L)
+    {
+        var text = $"{shift.Start.ToString("t", CultureInfo.CurrentCulture)}–{shift.End.ToString("t", CultureInfo.CurrentCulture)}";
+        return shift.EndsNextDay ? $"{text} {L["Editor_NextDay"]}" : text;
+    }
+
+    /// <summary>"Mon, Tue, Fri · 09:00–17:00" (the hours only when every day has the same ones).</summary>
+    public static string ScheduleSummary(OnCue.Core.Calendars.Manual.WorkSchedule schedule, IStringLocalizer<Strings> L)
+    {
+        var shifts = WeekOrder.Select(schedule.ShiftOn).OfType<OnCue.Core.Calendars.Manual.WorkShift>().ToList();
+        if (shifts.Count == 0)
+        {
+            return L["Schedule_NoShifts"];
+        }
+
+        var days = string.Join(", ", shifts.Select(s => ShortDay(s.Day)));
+        return shifts.Select(s => (s.Start, s.End)).Distinct().Count() == 1 ? $"{days} · {ShiftTimes(shifts[0], L)}" : days;
     }
 
     public static string ShortDay(DayOfWeek day) =>

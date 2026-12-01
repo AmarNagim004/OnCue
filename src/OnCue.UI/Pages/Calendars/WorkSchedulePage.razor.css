@@ -1,0 +1,63 @@
+.sched-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.sched-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--space-3);
+  color: var(--color-danger-text);
+  font-size: var(--text-subhead);
+}
+
+.sched-root ::deep .sched-save {
+  margin-top: var(--space-2);
+}
+
+.sched-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sched-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.sched-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-fill);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sched-time.is-open {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.sched-time-label,
+.sched-time-next {
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}
+
+.sched-time-value {
+  font-family: var(--font-display);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-bold);
+}

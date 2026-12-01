@@ -14,6 +14,7 @@ namespace OnCue.Core.Storage;
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(OnCue.Core.Calendars.Manual.ManualEvent))]
 [JsonSerializable(typeof(SeriesOverlay))]
+[JsonSerializable(typeof(OnCue.Core.Calendars.Manual.WorkSchedule))]
 [JsonSerializable(typeof(OnCue.Core.Reminders.ReminderState))]
 [JsonSerializable(typeof(OnCue.Core.Alarms.Alarm))]
 [JsonSerializable(typeof(OnCue.Core.Alarms.AlarmRuntime))]

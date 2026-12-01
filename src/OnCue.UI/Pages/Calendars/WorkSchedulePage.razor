@@ -1,0 +1,318 @@
+@page "/calendars/add/schedule"
+@page "/settings/calendars/{Id:guid}/schedule"
+@using OnCue.Core.Calendars.Manual
+@inject WorkScheduleService Schedules
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@*
+    Create or edit a work schedule calendar: name, optional place, the working days with their hours, and per day
+    whether wake-up rules may ring for it. Saving regenerates the shifts (WorkScheduleService).
+*@
+<PageTitle>@TitleText · @AppInfo.Name</PageTitle>
+
+<div class="sched-root">
+
+<OcPageHeader Title="@TitleText" BackHref="@BackHref" Subtitle="@(IsNew ? L["Schedule_Intro"].Value : null)">
+    <Actions>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Loading="_busy" Disabled="!_loaded || _shifts.Count == 0">@(IsNew ? L["Common_Add"] : L["Common_Save"])</OcButton>
+    </Actions>
+</OcPageHeader>
+
+@if (_notFound)
+{
+    <OcCard><OcEmptyState Icon="calendar" Tone="Tone.Neutral" Title="@L["Calendars_NotFound"]" Compact /></OcCard>
+}
+else if (!_loaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" />
+}
+else
+{
+    <OcListGroup Header="@L["Calendars_General"]">
+        <div class="sched-field">
+            <OcTextField Label="@L["Calendars_Name"]" Placeholder="@L["Schedule_DefaultName"]" @bind-Value="_name" EnterKeyHint="next" />
+            <OcTextField Label="@L["Schedule_Place"]" Icon="pin" Placeholder="@L["Schedule_PlacePlaceholder"]" @bind-Value="_place" EnterKeyHint="done" />
+        </div>
+    </OcListGroup>
+
+    <OcListGroup Header="@L["Schedule_Days"]">
+        <div class="sched-field">
+            <OcDayPicker Value="Days" ValueChanged="SetDays" Label="@L["Schedule_Days"]" />
+        </div>
+    </OcListGroup>
+
+    @if (_shifts.Count > 0)
+    {
+        <OcListGroup Header="@L["Schedule_Hours"]" Footer="@L["Schedule_HoursHint"]">
+            @foreach (var day in Days)
+            {
+                var d = day;
+                <OcListRow Icon="clock" IconTone="Tone.Neutral" Title="@DayName(d)" Value="@UiFormat.ShiftTimes(_shifts[d], L)" OnClick="() => OpenDay(d)" />
+            }
+        </OcListGroup>
+
+        <OcListGroup Header="@L["Schedule_Wake"]" Footer="@L["Schedule_WakeHint"]">
+            @foreach (var day in Days)
+            {
+                var d = day;
+                var on = !_noWake.Contains(d);
+                <OcListRow Icon="@(on ? "sunrise" : "alarm-off")" IconTone="@(on ? Tone.Primary : Tone.Neutral)" Title="@DayName(d)"
+                           Subtitle="@(on ? null : L["Schedule_WakeOff"].Value)" Chevron="false">
+                    <Trailing><OcToggle Checked="on" CheckedChanged="v => SetWake(d, v)" AriaLabel="@($"{L["Schedule_Wake"]}: {DayName(d)}")" /></Trailing>
+                </OcListRow>
+            }
+        </OcListGroup>
+    }
+
+    @if (DaysOff.Count > 0)
+    {
+        <OcListGroup Header="@L["Schedule_DaysOff"]" Footer="@L["Schedule_DaysOffHint"]">
+            @foreach (var date in DaysOff)
+            {
+                var d = date;
+                <OcListRow Icon="calendar-skip" IconTone="Tone.Neutral" Title="@UiFormat.DayTitle(d, Today, L)" Chevron="false">
+                    <Trailing>
+                        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="() => WorkAgainAsync(d)">@L["Schedule_WorkThisDay"]</OcButton>
+                    </Trailing>
+                </OcListRow>
+            }
+        </OcListGroup>
+    }
+
+    @if (_error is not null)
+    {
+        <p class="sched-error" role="alert"><OcIcon Name="warning" Size="14" /> @_error</p>
+    }
+
+    <OcButton Block Icon="@(IsNew ? "plus" : "check")" OnClick="SaveAsync" Loading="_busy" Disabled="_shifts.Count == 0" Class="sched-save">
+        @(IsNew ? L["Schedule_Add"] : L["Schedule_Save"])
+    </OcButton>
+}
+
+<OcSheet IsOpen="_openDay is not null" IsOpenChanged="OnSheetOpenChanged" FitContent Title="@(_openDay is { } od ? DayName(od) : null)">
+    <div class="sched-sheet">
+        @if (_openDay is { } day && _shifts.TryGetValue(day, out var shift))
+        {
+            <div class="sched-times">
+                <button type="button" class="sched-time @(_wheel == Wheel.Start ? "is-open" : null)" aria-expanded="@(_wheel == Wheel.Start ? "true" : "false")"
+                        @onclick="() => _wheel = Wheel.Start">
+                    <span class="sched-time-label">@L["Schedule_From"]</span>
+                    <span class="sched-time-value tabular">@Format(shift.Start)</span>
+                </button>
+                <button type="button" class="sched-time @(_wheel == Wheel.End ? "is-open" : null)" aria-expanded="@(_wheel == Wheel.End ? "true" : "false")"
+                        @onclick="() => _wheel = Wheel.End">
+                    <span class="sched-time-label">@L["Schedule_Until"]</span>
+                    <span class="sched-time-value tabular">@Format(shift.End)</span>
+                    @if (shift.EndsNextDay)
+                    {
+                        <span class="sched-time-next">@L["Editor_NextDay"]</span>
+                    }
+                </button>
+            </div>
+            <OcTimeWheel @key="_wheel" Value="@(_wheel == Wheel.End ? shift.End : shift.Start)" ValueChanged="SetTime"
+                         Label="@(_wheel == Wheel.End ? L["Schedule_Until"] : L["Schedule_From"])" />
+            @if (_shifts.Count > 1)
+            {
+                <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="repeat" OnClick="CopyToAll">@L["Schedule_CopyToAll"]</OcButton>
+            }
+            <OcButton Block OnClick="() => _openDay = null">@L["Common_Done"]</OcButton>
+        }
+    </div>
+</OcSheet>
+
+</div>
+
+@code {
+    private enum Wheel { Start, End }
+
+    private readonly Dictionary<DayOfWeek, WorkShift> _shifts = [];
+    private readonly HashSet<DayOfWeek> _noWake = [];
+    private string? _name;
+    private string? _place;
+    private string? _error;
+    private bool _busy;
+    private bool _loaded;
+    private bool _notFound;
+    private DayOfWeek? _openDay;
+    private Wheel _wheel;
+    // A day that gets added takes the hours last set, so a week of equal shifts is a few taps.
+    private TimeOnly _lastStart = new(9, 0);
+    private TimeOnly _lastEnd = new(17, 0);
+
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    private string TitleText => IsNew ? L["Schedule_NewTitle"] : L["Schedule_EditTitle"];
+
+    private string BackHref => IsNew ? "calendars/add" : $"settings/calendars/{Id}";
+
+    private IReadOnlyList<DayOfWeek> Days => UiFormat.WeekOrder.Where(_shifts.ContainsKey).ToList();
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private IReadOnlyList<DateOnly> DaysOff =>
+        Id is { } id && Store.GetSchedule(id) is { } s ? s.DaysOff.Where(d => d >= Today).Order().ToList() : [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Store.EnsureLoadedAsync();
+        if (Id is { } id)
+        {
+            if (Store.GetSource(id) is not { Kind: SourceKind.WorkSchedule } source || Store.GetSchedule(id) is not { } schedule)
+            {
+                _notFound = true;
+                return;
+            }
+
+            _name = source.Name;
+            _place = schedule.Place;
+            foreach (var shift in schedule.Shifts)
+            {
+                _shifts[shift.Day] = shift;
+                if (!Schedules.MayWake(id, shift.Day))
+                {
+                    _noWake.Add(shift.Day);
+                }
+            }
+
+            if (Days.Count > 0)
+            {
+                (_lastStart, _lastEnd) = (_shifts[Days[0]].Start, _shifts[Days[0]].End);
+            }
+        }
+        else
+        {
+            foreach (var day in OnCue.Core.Alarms.AlarmSchedule.Weekdays)
+            {
+                _shifts[day] = NewShift(day);
+            }
+        }
+
+        _loaded = true;
+    }
+
+    private WorkShift NewShift(DayOfWeek day) => new() { Day = day, Start = _lastStart, End = _lastEnd };
+
+    private static string DayName(DayOfWeek day) =>
+        UiFormat.Capitalize(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day));
+
+    private static string Format(TimeOnly t) => t.ToString("t", System.Globalization.CultureInfo.CurrentCulture);
+
+    private void SetDays(IReadOnlyList<DayOfWeek> days)
+    {
+        foreach (var gone in _shifts.Keys.Where(d => !days.Contains(d)).ToList())
+        {
+            _shifts.Remove(gone);
+        }
+
+        foreach (var added in days.Where(d => !_shifts.ContainsKey(d)))
+        {
+            _shifts[added] = NewShift(added);
+        }
+
+        _error = null;
+    }
+
+    private void SetWake(DayOfWeek day, bool on)
+    {
+        if (on)
+        {
+            _noWake.Remove(day);
+        }
+        else
+        {
+            _noWake.Add(day);
+        }
+    }
+
+    private void OpenDay(DayOfWeek day)
+    {
+        _wheel = Wheel.Start;
+        _openDay = day;
+    }
+
+    private void OnSheetOpenChanged(bool open)
+    {
+        if (!open)
+        {
+            _openDay = null;
+        }
+    }
+
+    private void SetTime(TimeOnly time)
+    {
+        if (_openDay is not { } day || !_shifts.TryGetValue(day, out var shift))
+        {
+            return;
+        }
+
+        shift = _wheel == Wheel.End ? shift with { End = time } : shift with { Start = time };
+        _shifts[day] = shift;
+        (_lastStart, _lastEnd) = (shift.Start, shift.End);
+        _error = null;
+    }
+
+    private void CopyToAll()
+    {
+        if (_openDay is not { } day || !_shifts.TryGetValue(day, out var source))
+        {
+            return;
+        }
+
+        foreach (var d in _shifts.Keys.ToList())
+        {
+            _shifts[d] = _shifts[d] with { Start = source.Start, End = source.End };
+        }
+
+        Haptics.Play(HapticKind.Success);
+        Toasts.Show(L["Schedule_CopyToAll"], ToastKind.Success);
+    }
+
+    private async Task WorkAgainAsync(DateOnly date)
+    {
+        if (Id is { } id)
+        {
+            await Schedules.SetDayOffAsync(id, date, off: false);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_shifts.Count == 0)
+        {
+            _error = L["Schedule_NoDays"];
+            return;
+        }
+
+        if (Days.Where(d => _shifts[d].Start == _shifts[d].End).Take(1).ToList() is [var same])
+        {
+            _error = L["Schedule_SameTimes", DayName(same)];
+            Haptics.Play(HapticKind.Error);
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var name = string.IsNullOrWhiteSpace(_name) ? L["Schedule_DefaultName"].Value : _name.Trim();
+            var source = await Schedules.SaveAsync(Id, new WorkScheduleDraft
+            {
+                Name = name,
+                Place = _place,
+                Shifts = [.. _shifts.Values],
+                NoWakeDays = [.. _noWake.Where(_shifts.ContainsKey)],
+            });
+            Haptics.Play(HapticKind.Success);
+            Toasts.Show(IsNew ? L["Schedule_Added", name] : L["Schedule_Saved"], ToastKind.Success);
+            Nav.NavigateTo($"settings/calendars/{source.Id}", replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

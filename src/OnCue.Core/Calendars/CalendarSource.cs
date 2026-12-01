@@ -8,6 +8,8 @@ public enum SourceKind
     File,
     /// <summary>Events created in OnCue ("My events"). Editable; exportable to .ics.</summary>
     Manual,
+    /// <summary>A work schedule made in OnCue: the same hours every week, per weekday (<see cref="Manual.WorkSchedule"/>).</summary>
+    WorkSchedule,
 }
 
 public enum SourcePreset

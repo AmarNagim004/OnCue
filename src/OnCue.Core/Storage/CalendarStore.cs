@@ -17,12 +17,14 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
     public const string SettingsCollection = "settings";
     public const string ManualCollection = "manual";
     public const string SeriesCollection = "series";
+    public const string SchedulesCollection = "schedules";
 
     private readonly Dictionary<Guid, CalendarSource> _sources = [];
     private readonly Dictionary<string, CalendarEvent> _events = new(StringComparer.Ordinal);
     private readonly Dictionary<string, EventOverlay> _overlays = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, Calendars.Manual.ManualEvent> _manual = [];
     private readonly Dictionary<string, SeriesOverlay> _series = new(StringComparer.Ordinal);
+    private readonly Dictionary<Guid, Calendars.Manual.WorkSchedule> _schedules = [];
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _loadGate = new(1, 1);
     private AppSettings _settings = new();
@@ -52,6 +54,7 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
             var settings = await LoadAsync(SettingsCollection, CoreJson.Default.AppSettings).ConfigureAwait(false);
             var manual = await LoadAsync(ManualCollection, CoreJson.Default.ManualEvent).ConfigureAwait(false);
             var series = await LoadAsync(SeriesCollection, CoreJson.Default.SeriesOverlay).ConfigureAwait(false);
+            var schedules = await LoadAsync(SchedulesCollection, CoreJson.Default.WorkSchedule).ConfigureAwait(false);
             lock (_gate)
             {
                 foreach (var s in sources)
@@ -78,6 +81,11 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
                 foreach (var s in series)
                 {
                     _series[s.Id] = s;
+                }
+
+                foreach (var w in schedules)
+                {
+                    _schedules[w.Id] = w;
                 }
                 IsLoaded = true;
             }
@@ -232,6 +240,7 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         List<string> overlayIds;
         List<string> seriesIds;
         List<string> manualIds = [];
+        List<string> scheduleIds = [];
         lock (_gate)
         {
             _sources.Remove(sourceId, out source);
@@ -248,6 +257,13 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
                 manualIds = _manual.Keys.Select(k => k.ToString("N")).ToList();
                 _manual.Clear();
             }
+
+            var scheduleDeleted = _schedules.Remove(sourceId);
+            if (scheduleDeleted)
+            {
+                scheduleIds.Add(sourceId.ToString("N"));
+            }
+
             foreach (var id in eventIds)
             {
                 _events.Remove(id);
@@ -264,6 +280,7 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         await WriteAsync(OverlaysCollection, [], overlayIds).ConfigureAwait(false);
         await WriteAsync(SeriesCollection, [], seriesIds).ConfigureAwait(false);
         await WriteAsync(ManualCollection, [], manualIds).ConfigureAwait(false);
+        await WriteAsync(SchedulesCollection, [], scheduleIds).ConfigureAwait(false);
         if (source?.SecretRef is not null)
         {
             await secrets.RemoveAsync(source.SecretRef).ConfigureAwait(false);
@@ -369,12 +386,45 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         await WriteAsync(ManualCollection, [], [id.ToString("N")]).ConfigureAwait(false);
     }
 
-    public SeriesOverlay? GetSeriesOverlay(CalendarEvent e)
+    public SeriesOverlay? GetSeriesOverlay(CalendarEvent e) => GetSeriesOverlay(e.SourceId, e.SeriesKey);
+
+    public SeriesOverlay? GetSeriesOverlay(Guid sourceId, string seriesKey)
     {
         lock (_gate)
         {
-            return _series.GetValueOrDefault(SeriesOverlay.MakeId(e.SourceId, e.SeriesKey));
+            return _series.GetValueOrDefault(SeriesOverlay.MakeId(sourceId, seriesKey));
         }
+    }
+
+    // ---------------------------------------------------------------- Work schedules
+
+    public Calendars.Manual.WorkSchedule? GetSchedule(Guid id)
+    {
+        lock (_gate)
+        {
+            return _schedules.GetValueOrDefault(id);
+        }
+    }
+
+    public IReadOnlyList<Calendars.Manual.WorkSchedule> Schedules
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _schedules.Values.ToList();
+            }
+        }
+    }
+
+    public async Task SaveScheduleAsync(Calendars.Manual.WorkSchedule schedule)
+    {
+        lock (_gate)
+        {
+            _schedules[schedule.Id] = schedule;
+        }
+
+        await WriteAsync(SchedulesCollection, [Put(schedule.Id.ToString("N"), schedule, CoreJson.Default.WorkSchedule)], []).ConfigureAwait(false);
     }
 
     public async Task SaveSeriesOverlayAsync(SeriesOverlay overlay)

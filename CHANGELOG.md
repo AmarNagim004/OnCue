@@ -1,5 +1,39 @@
 # Changelog
 
+## Milestone 8: Work schedule calendar (2026-12-01)
+
+### Work schedule
+- **Settings → Calendars → Add calendar → Work schedule** (new): a calendar for a job with the same hours every week.
+  - Name (default "Work") and an optional place.
+  - Working days (Mon–Fri to start, with Weekdays / Every day shortcuts).
+  - **Hours per day:** tap a day to set From and Until. An end time before the start time is a night shift that ends the next morning ("22:00–06:00 (next day)"). **Use these hours for every working day** copies one day's hours to the rest, and a day you add takes the hours you set last.
+  - **Wake-up alarms per day:** a switch for each working day. Turn it off and wake-up rules don't ring for that shift, for example a late shift.
+- Shifts show up everywhere like other events: Today, the calendar, search, reminders (the calendar's default reminders) and wake-up rules. Notes, colour, hide and "Don't wake me for this" work per shift.
+- **Day off:** open a shift and tap **Day off** (with Undo) to remove just that date. Upcoming days off are listed in the schedule editor, each with **Undo**.
+- **Editing:** the calendar's page has **Days and times** (the editor, with a summary such as "Mon, Tue, Fri · 09:00–17:00") and **Export to .ics** (one weekly event per working day). A shift's edit button opens the editor. Renaming the calendar renames its shifts. Notes stay on their shift when its hours change.
+- The calendar list shows "Work schedule · Mon, Tue, Fri · 09:00–17:00".
+
+### How it's built
+- Core: `WorkSchedule` (days with start/end, place, zone, start date, days off) and `WorkScheduleService`. Each working day becomes a weekly series in the **manual-event pipeline** (iCalendar → importer → `SyncDiff`), so recurrence, DST, overlays and export are the tested code paths.
+- Each calendar is its own source (`SourceKind.WorkSchedule`); the schedule is stored in a new `schedules` collection and removed with the calendar.
+- **"May wake me" is the day's series setting** ("Don't wake me for this series"). The editor and the shift's sheet show the same switch, and wake-up rules needed no changes.
+- Schedules are regenerated on app start, like your own events, so a year ahead is always there.
+
+### Tests
+- 344 unit tests (+7):
+  - shifts repeat weekly from the day the schedule was made, keep their wall-clock time across DST, and carry title and place;
+  - a night shift ends the next morning;
+  - changing the hours keeps notes, and removing a day removes its shifts;
+  - a day off can be undone;
+  - "may wake me" is stored per day;
+  - a schedule is stored, renamed, exported and deleted with its calendar;
+  - wake-up rules ring for a shift and skip a day with wake-up off.
+
+### Verified
+- Core tests; the Android, web and iOS (compile) builds.
+- In the web preview (phone size): created a schedule with a name, a place, six days, a night shift and Friday's wake-up off. Then checked the calendar page and list status, the shift's sheet (edit button, hint, **Day off** with toast), the days-off list with Undo, the wake-up rules' coming days (Friday skips the shift and uses the next event) and deleting the calendar. No console errors.
+- **Not verified yet:** on phones; see `docs/test-checklists/m8-work-schedule.md`.
+
 ## Milestone 7: AlarmKit (2026-12-01)
 
 ### Real alarms on iPhone (iOS 26+)
@@ -27,6 +61,7 @@
 ### Verified
 - Core tests; the Android, web and iOS (compile) builds; the iOS build compiles the AlarmKit interop code.
 - **Not verified yet:** the Swift bridge itself has only been written, not compiled; it compiles in CI on the next push (the two iOS workflows). Nothing has run on an iPhone: see `docs/test-checklists/m7-alarmkit.md`.
+- **Update:** the first CI run on this commit (5cca226) compiled the Swift bridge on the first try. The iOS sideload build is green, with the framework and `NSAlarmKitUsageDescription` in the `.ipa`.
 
 ## Milestone 6: Wake-up rules (2026-12-01)
 

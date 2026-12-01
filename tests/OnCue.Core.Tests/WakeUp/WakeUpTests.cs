@@ -530,6 +530,37 @@ public class WakeUpServiceTests
     }
 
     [Fact]
+    public async Task Work_schedule_days_wake_you_unless_may_wake_me_is_off()
+    {
+        var h = new Harness();
+        await h.Store.EnsureLoadedAsync();
+        var schedules = new OnCue.Core.Calendars.Manual.WorkScheduleService(h.Store, h.Clock);
+        var draft = new OnCue.Core.Calendars.Manual.WorkScheduleDraft
+        {
+            Name = "Albert Heijn",
+            Shifts =
+            [
+                new() { Day = DayOfWeek.Wednesday, Start = new TimeOnly(8, 30), End = new TimeOnly(17, 0) },
+                new() { Day = DayOfWeek.Thursday, Start = new TimeOnly(7, 0), End = new TimeOnly(15, 0) },
+            ],
+            NoWakeDays = [DayOfWeek.Thursday],
+        };
+        var source = await schedules.SaveAsync(null, draft);
+        await h.Service.SaveRuleAsync(W.Rule());
+
+        // Wednesday 2 Dec rings for the shift (no place needed); Thursday is left alone.
+        var wake = h.Alarms.Alarms.Where(a => a.IsWakeUp).ToList();
+        Assert.Equal(3, wake.Count);
+        Assert.All(wake, a => Assert.Equal(new DateOnly(2026, 12, 2), a.WakeUp!.Day));
+        Assert.Equal(Ams(2026, 12, 2, 7, 30), h.Rings.Armed[0].At);
+        Assert.Equal("Albert Heijn at 08:30", h.Rings.Armed[0].Title);
+
+        await schedules.SaveAsync(source.Id, draft with { NoWakeDays = [] });
+        await h.Service.RegenerateAsync();
+        Assert.Equal(6, h.Alarms.Alarms.Count(a => a.IsWakeUp));
+    }
+
+    [Fact]
     public async Task Hidden_events_and_hr_placeholders_dont_count()
     {
         var h = new Harness();

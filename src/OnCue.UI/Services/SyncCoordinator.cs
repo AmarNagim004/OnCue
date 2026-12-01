@@ -8,7 +8,7 @@ namespace OnCue.UI.Services;
 /// (each source still only syncs when its own interval is due). Background refresh is platform code.
 /// </summary>
 public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
-    OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
+    OnCue.Core.Calendars.Manual.WorkScheduleService schedules, OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
     TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
@@ -79,18 +79,20 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
             if (OperatingSystem.IsBrowser())
             {
                 await manual.RegenerateAsync();
+                await schedules.RegenerateAllAsync();
             }
             else
             {
                 // Off the UI thread: the first iCalendar pass loads the time-zone database (seconds on a phone).
                 await Task.Run(async () =>
                 {
-                    if (manual.Source is null)
+                    if (manual.Source is null && store.Schedules.Count == 0)
                     {
                         OnCue.Core.Calendars.Manual.ManualEventService.WarmUp(clock);
                     }
 
                     await manual.RegenerateAsync();
+                    await schedules.RegenerateAllAsync();
                 });
             }
         }

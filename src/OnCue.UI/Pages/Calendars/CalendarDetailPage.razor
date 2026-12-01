@@ -8,6 +8,7 @@
 @inject NavigationManager Nav
 @inject ToastService Toasts
 @inject ManualEventService Manual
+@inject WorkScheduleService Schedules
 @inject OnCue.Core.Abstractions.IFileExport Export
 
 <PageTitle>@(_source?.Name ?? L["Settings_Calendars"]) · @AppInfo.Name</PageTitle>
@@ -28,7 +29,7 @@ else
         <div class="cal-detail-status">
             <span class="cal-detail-dot" style="background: var(--event-@s.Color)"></span>
             <span class="cal-detail-status-text">
-                <span>@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L)</span>
+                <span>@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L, Store.GetSchedule(s.Id))</span>
                 @if (s.MaskedUrl is not null)
                 {
                     <span class="cal-detail-url"><OcIcon Name="link" Size="14" /> @s.MaskedUrl</span>
@@ -101,6 +102,15 @@ else
         </OcListGroup>
     }
 
+    @if (s.Kind == SourceKind.WorkSchedule)
+    {
+        <OcListGroup Header="@L["Schedule_Header"]" Footer="@L["Schedule_ExportHint"]">
+            <OcListRow Icon="briefcase" Title="@L["Schedule_EditTitle"]"
+                       Subtitle="@(Store.GetSchedule(s.Id) is { } schedule ? UiFormat.ScheduleSummary(schedule, L) : null)" Href="@($"settings/calendars/{s.Id}/schedule")" />
+            <OcListRow Icon="export" Title="@L["MyEvents_Export"]" OnClick="ExportScheduleAsync" />
+        </OcListGroup>
+    }
+
     @if (s.Kind == SourceKind.Manual)
     {
         <OcListGroup Header="@L["MyEvents_Header"]" Footer="@L["MyEvents_ExportHint"]">
@@ -153,8 +163,19 @@ else
         }
     }
 
-    private Task SaveName() =>
-        string.IsNullOrWhiteSpace(_name) || _name.Trim() == _source?.Name ? Task.CompletedTask : Update(s => s with { Name = _name.Trim() });
+    private async Task SaveName()
+    {
+        if (string.IsNullOrWhiteSpace(_name) || _name.Trim() == _source?.Name)
+        {
+            return;
+        }
+
+        await Update(s => s with { Name = _name.Trim() });
+        if (_source?.Kind == SourceKind.WorkSchedule)
+        {
+            await Schedules.RegenerateAsync(Id); // the name is the shifts' title
+        }
+    }
 
     private Task SetColor(string color) => Update(s => s with { Color = color });
 
@@ -211,7 +232,27 @@ else
             return;
         }
 
-        var ics = Manual.Export(_source.Name);
+        await ExportIcsAsync(Manual.Export(_source.Name));
+    }
+
+    private async Task ExportScheduleAsync()
+    {
+        if (_source is null || Store.GetSchedule(Id) is not { Shifts.Count: > 0 })
+        {
+            Toasts.Show(L["MyEvents_NothingToExport"]);
+            return;
+        }
+
+        await ExportIcsAsync(Schedules.Export(Id));
+    }
+
+    private async Task ExportIcsAsync(string ics)
+    {
+        if (_source is null)
+        {
+            return;
+        }
+
         var invalid = Path.GetInvalidFileNameChars();
         var safe = new string(_source.Name.Select(c => invalid.Contains(c) ? '-' : c).ToArray()).Trim();
         var ok = await Export.ExportAsync($"{(safe.Length == 0 ? "oncue" : safe)}.ics", "text/calendar", ics, _source.Name);

@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<SyncCoordinator>();
         services.TryAddSingleton<IncomingImports>();
         services.TryAddSingleton<OnCue.Core.Calendars.Manual.ManualEventService>();
+        services.TryAddSingleton<OnCue.Core.Calendars.Manual.WorkScheduleService>();
         services.TryAddSingleton(sp => new OnCue.Core.Reminders.ReminderService(
             sp.GetRequiredService<CalendarStore>(),
             sp.GetRequiredService<OnCue.Core.Abstractions.INotificationScheduler>(),

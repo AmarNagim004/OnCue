@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M7)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M8)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 7: AlarmKit)
+Last updated: 2026-12-01 (Milestone 8: work schedule calendar)
 
 ---
 
@@ -249,7 +249,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 The user asked for these before Polish, so the milestones are now: **7 AlarmKit**, **8 work schedule calendar**, **9 Polish** (spec §11).
 
 - **M7, AlarmKit:** iPhone alarms should behave like the Clock app (ring through silent mode and Focus, system alarm UI on the lock screen). AlarmKit isn't in the .NET iOS SDK, so it needs a small Swift wrapper (xcframework) and a Native Library Interop binding. Building the Swift part needs Xcode. There's no Mac here, but GitHub's `xcode-27` runner already builds the `.ipa`, so the wrapper can be built in CI too. Testing still needs a real iPhone on iOS 26+, plus a paid developer account if the AlarmKit entitlement requires one (to check first). The mission has to be enforced through AlarmKit's stop/secondary intents (App Intents); whether a .NET app can ship App Intents metadata is the first spike. The notification chain stays for iOS < 26. **As built: §17** (no binding project and no App Intents were needed).
-- **M8, work schedule calendar:** a new manual calendar type in Settings → Calendars. Pick the days and a start/end time per day (name, optional place), plus a per-day switch for "may trigger wake-up alarms". It is built on the existing manual-event pipeline (DECISIONS §14): a weekly repeat with per-day times. The per-day switch maps onto "Don't wake me for this" at series level, or onto a calendar-level day mask that wake-up rules read.
+- **M8, work schedule calendar:** a new manual calendar type in Settings → Calendars. Pick the days and a start/end time per day (name, optional place), plus a per-day switch for "may trigger wake-up alarms". It is built on the existing manual-event pipeline (DECISIONS §14): a weekly repeat with per-day times. The per-day switch maps onto "Don't wake me for this" at series level, or onto a calendar-level day mask that wake-up rules read. **As built: §18** (the series-level switch).
 
 ## 17. AlarmKit: real iPhone alarms (M7)
 
@@ -274,3 +274,17 @@ The user asked for these before Polish, so the milestones are now: **7 AlarmKit*
   - whether the bundled 24 s WAV loops for as long as the alarm rings;
   - how a countdown (snooze) shows without a Live Activity widget extension (none is shipped; AlarmKit wants one for countdown UI);
   - and whether follow-ups stack when an alarm is left ringing.
+- **(M8) First compile:** the bridge compiled in CI on the first push (iOS sideload build of 5cca226).
+
+## 18. Work schedule calendar (M8)
+
+- **Each work schedule is its own calendar** (`SourceKind.WorkSchedule`), not part of "My events". It has its own name, colour, on/off switch, default reminders and delete, and someone with two jobs adds two. The definition (`WorkSchedule`: shifts per weekday, optional place, IANA zone, start date, days off) is stored in a `schedules` collection under the calendar's id and is deleted with it. The calendar name is the shifts' title, so renaming the calendar regenerates them.
+- **Built on the manual-event pipeline (§14):** each working day becomes one weekly `ManualEvent` (`BYDAY` that day) and goes through the same iCalendar serialiser, importer and `SyncDiff`. Recurrence, DST (wall-clock times), overlays, orphan handling and `.ics` export are the existing tested paths. Occurrences have no `ManualId`, so they never open the event editor. A shift's edit button opens the schedule instead.
+- **Stable identity:** a day's series id is a hash of schedule id + weekday (`WorkSchedule.SeriesId`). Changing a day's hours keeps the series. The occurrence key includes the start time (UID strategy), so a note moves with the overlay re-match (title + date) that subscriptions already use.
+- **Night shifts:** an end time at or before the start time ends the next day. Equal times are refused in the editor (the model would read them as 24 h).
+- **"May wake me" per day is the day's series overlay** (`SeriesOverlay.ExcludeFromWakeUp`), the same switch as "Don't wake me for this series" on a shift's sheet. So there's one place for the setting, both screens always agree, and wake-up rules needed no change. Like "Don't wake me for this", a skipped shift lets the rule fall through to the next event that day. Saving the schedule clears the overlay for days that are no longer working days.
+  - Rejected: a day mask on the calendar that wake-up rules read. It would be a second switch next to the series setting, and the two could disagree.
+- **No made-up history:** shifts start on the day the schedule was made (`StartsOn`). Editing keeps that date and applies to every week, past ones included, like editing a repeating event (§14). Keeping past weeks as they were would need dated versions of the schedule. That isn't worth it for a timetable you only look ahead in.
+- **Day off** = an `EXDATE` on that day's series (a date in `DaysOff`), from the shift's sheet with Undo. Upcoming days off are listed in the editor, where they can be undone. Days off are never pruned, so a past day off stays off in the history.
+- **Defaults:** a new schedule starts as Mon–Fri 09:00–17:00 with every day allowed to wake you. A day you add takes the hours you set last, and "Use these hours for every working day" copies one day's hours to the others. Minutes are in 5-minute steps (the shared time wheel).
+- **Not in M8:** alternating weeks, rotating rosters, per-week exceptions other than a day off, or a different hour on one date. A roster that changes week to week is better served by its own feed (subscription) or by events in "My events".

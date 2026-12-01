@@ -10,14 +10,15 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1–7 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit.
-- **Next: Milestone 8, work schedule calendar** (manual calendar with per-day times and per-day "may wake me"), then **9, Polish**. Plans in DECISIONS §16.
+- Milestones 1–8 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit, Work schedule calendar.
+- **Next: Milestone 9, Polish** (spec §11).
 - AlarmKit (iOS 26+): `src/OnCue.AlarmKit/OnCueAlarmKit.swift` (C interface) → `build.sh` (`swiftc` → xcframework, CI only) → `Platforms/iOS/IosAlarmKit.cs` (P/Invoke) → `IosAlarmScheduler` (`Style`: system alarms or notification chains, per re-arm). Missions are enforced with follow-up alarms, not App Intents (DECISIONS §17). The Swift code can only be compiled by the iOS workflows.
+- Work schedules: each is its own calendar (`SourceKind.WorkSchedule`); `WorkSchedule` (shifts per weekday, days off) → `WorkScheduleService` → one weekly `ManualEvent` per day through the manual-event pipeline. "May wake me" per day is that day's `SeriesOverlay.ExcludeFromWakeUp` (DECISIONS §18). Editor: `Pages/Calendars/WorkSchedulePage.razor`.
 - Wake-up rules: `WakeUpPlanner` (pure: plan per rule/day → reconcile with stored alarms) → `WakeUpService` (settings document, debounced regeneration, notices) → `AlarmService.ApplyWakeUpAsync`. Generated alarms are `Alarm`s with `Date` + `WakeUp` link and stable slot ids; user edits are `WakeUpEdits` overrides (DECISIONS §15). Pages: `/settings/wakeup`, `/settings/wakeup/{id}`; shared alarm pickers in `Components/Alarms`.
 - Alarms: `AlarmService` (Core) → `IAlarmScheduler` (`AndroidAlarmScheduler` + `AlarmRingService` / `IosAlarmScheduler` notification chains / `WebAlarmScheduler` test only). Missions: `MathMission`, `ShakeDetector`, `MissionResolver` in Core; `OcMathMission` / `OcMotionMission` in the UI. Ringing screen: `/ringing`.
 - Reminders: `ReminderPlanner` → `ReminderService` → `INotificationScheduler`. Alarms reserve iOS slots via `ReminderService.ReservedForAlarms`.
 - iPhone builds: GitHub Action `ios-sideload.yml` makes an unsigned `.ipa` (no Mac needed); `docs/ios-sideload.md`.
-- Open: everything on real phones (M3–M7 checklists); iOS has only run in the CI simulator; the Swift bridge is untested on a device.
+- Open: everything on real phones (M3–M8 checklists); iOS has only run in the CI simulator; the Swift bridge compiles in CI but is untested on a device.
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:

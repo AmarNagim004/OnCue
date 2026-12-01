@@ -35,7 +35,7 @@ else
     <OcListGroup Footer="@L["Calendars_Footer"]">
         @foreach (var s in Store.Sources)
         {
-            <OcListRow Dot="@s.Color" Title="@s.Name" Subtitle="@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L)"
+            <OcListRow Dot="@s.Color" Title="@s.Name" Subtitle="@UiFormat.SourceStatus(s, Sync.IsSyncing(s.Id), Clock.GetUtcNow(), L, Store.GetSchedule(s.Id))"
                        Href="@($"settings/calendars/{s.Id}")" Class="@(s.LastOutcome == SyncOutcome.Failed ? "is-failing" : null)">
                 <Trailing>
                     @if (!s.Enabled)

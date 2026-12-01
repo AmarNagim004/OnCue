@@ -15,6 +15,7 @@
   <data name="Common_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Add" xml:space="preserve"><value>Add</value></data>
   <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
   <data name="Common_Loading" xml:space="preserve"><value>Loading</value></data>
   <data name="Common_ComingSoon" xml:space="preserve"><value>Soon</value></data>
@@ -594,4 +595,37 @@
   <data name="Today_WakeAria" xml:space="preserve"><value>Tomorrow's wake-up alarms</value></data>
   <data name="Today_WakeSetUp" xml:space="preserve"><value>Set up wake-up alarms</value></data>
   <data name="Today_WakeNone" xml:space="preserve"><value>No wake-up alarms</value></data>
+  <data name="Add_ScheduleTitle" xml:space="preserve"><value>Work schedule</value></data>
+  <data name="Add_ScheduleDesc" xml:space="preserve"><value>Your working days and hours, the same every week</value></data>
+  <data name="Schedule_NewTitle" xml:space="preserve"><value>Work schedule</value></data>
+  <data name="Schedule_EditTitle" xml:space="preserve"><value>Days and times</value></data>
+  <data name="Schedule_Intro" xml:space="preserve"><value>Your shifts show up in the calendar every week, and wake-up rules can wake you for them.</value></data>
+  <data name="Schedule_DefaultName" xml:space="preserve"><value>Work</value></data>
+  <data name="Schedule_Place" xml:space="preserve"><value>Place (optional)</value></data>
+  <data name="Schedule_PlacePlaceholder" xml:space="preserve"><value>Address or branch</value></data>
+  <data name="Schedule_Days" xml:space="preserve"><value>Working days</value></data>
+  <data name="Schedule_Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Schedule_HoursHint" xml:space="preserve"><value>Tap a day to change its hours. An end time before the start time means the shift ends the next morning.</value></data>
+  <data name="Schedule_From" xml:space="preserve"><value>From</value></data>
+  <data name="Schedule_Until" xml:space="preserve"><value>Until</value></data>
+  <data name="Schedule_CopyToAll" xml:space="preserve"><value>Use these hours for every working day</value></data>
+  <data name="Schedule_Wake" xml:space="preserve"><value>Wake-up alarms</value></data>
+  <data name="Schedule_WakeHint" xml:space="preserve"><value>Wake-up rules can ring before a shift on the days that are on. Turn a day off when you don't need an alarm for it, for example a late shift.</value></data>
+  <data name="Schedule_WakeOff" xml:space="preserve"><value>No wake-up alarms</value></data>
+  <data name="Schedule_DaysOff" xml:space="preserve"><value>Days off</value></data>
+  <data name="Schedule_DaysOffHint" xml:space="preserve"><value>To take a day off, open the shift in the calendar and tap Day off.</value></data>
+  <data name="Schedule_WorkThisDay" xml:space="preserve"><value>Undo</value></data>
+  <data name="Schedule_Add" xml:space="preserve"><value>Add work schedule</value></data>
+  <data name="Schedule_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Schedule_NoDays" xml:space="preserve"><value>Pick at least one working day.</value></data>
+  <data name="Schedule_SameTimes" xml:space="preserve"><value>{0}: the start and end time can't be the same.</value></data>
+  <data name="Schedule_Added" xml:space="preserve"><value>{0} added</value></data>
+  <data name="Schedule_Saved" xml:space="preserve"><value>Work schedule saved</value></data>
+  <data name="Schedule_NoShifts" xml:space="preserve"><value>No working days</value></data>
+  <data name="Schedule_Header" xml:space="preserve"><value>Work schedule</value></data>
+  <data name="Schedule_ExportHint" xml:space="preserve"><value>Export gives one weekly event per working day, for Google Calendar, Outlook or Apple Calendar.</value></data>
+  <data name="Shift_DayOff" xml:space="preserve"><value>Day off</value></data>
+  <data name="Shift_DayOffToast" xml:space="preserve"><value>Day off: {0}</value></data>
+  <data name="Shift_Hint" xml:space="preserve"><value>This shift comes from your work schedule. Change the hours there; notes, reminders and the options above are per shift.</value></data>
+  <data name="Shift_EditSchedule" xml:space="preserve"><value>Edit work schedule</value></data>
 </root>

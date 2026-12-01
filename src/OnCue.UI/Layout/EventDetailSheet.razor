@@ -5,6 +5,7 @@
 @inject ToastService Toasts
 @inject NavigationManager Nav
 @inject TimeProvider Clock
+@inject WorkScheduleService Schedules
 @*
     Event detail as a draggable sheet (peek / half / full): when and where (with the user's room fix),
     notes, reminders and per-event options. Imported events are read-only apart from these overlay settings;
@@ -16,6 +17,10 @@
         @if (_event is { } he && Actions.IsManual(he))
         {
             <OcIconButton Icon="edit" Label="@L["Event_Edit"]" Variant="IconButtonVariant.Tonal" Small OnClick="EditAsync" />
+        }
+        else if (IsShift)
+        {
+            <OcIconButton Icon="edit" Label="@L["Shift_EditSchedule"]" Variant="IconButtonVariant.Tonal" Small OnClick="EditScheduleAsync" />
         }
         <OcIconButton Icon="close" Label="@L["Common_Close"]" Variant="IconButtonVariant.Tonal" Small OnClick="() => OnOpenChanged(false)" />
     </HeaderEnd>
@@ -221,6 +226,13 @@
                     {
                         <OcButton Variant="ButtonVariant.Ghost" Icon="trash" Class="detail-delete" OnClick="() => _confirmDelete = true">@L["Event_Delete"]</OcButton>
                     }
+                </section>
+            }
+            else if (IsShift)
+            {
+                <section class="detail-section">
+                    <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="calendar-skip" OnClick="DayOffAsync">@L["Shift_DayOff"]</OcButton>
+                    <p class="detail-hint"><OcIcon Name="info" Size="14" /> @L["Shift_Hint"]</p>
                 </section>
             }
             else
@@ -465,6 +477,34 @@
         await OnOpenChanged(false);
         await Actions.DeleteManualAsync(e, onlyThis);
         Toasts.Show(onlyThis ? L["Event_DeletedOne"] : L["Event_Deleted"], ToastKind.Success);
+    }
+
+    /// <summary>A shift of a work schedule calendar (edited through the schedule, not the event editor).</summary>
+    private bool IsShift => _event is { } e && Store.GetSource(e.SourceId)?.Kind == SourceKind.WorkSchedule;
+
+    private async Task EditScheduleAsync()
+    {
+        if (_event is not { } e)
+        {
+            return;
+        }
+
+        await OnOpenChanged(false);
+        Nav.NavigateTo($"settings/calendars/{e.SourceId}/schedule");
+    }
+
+    private async Task DayOffAsync()
+    {
+        if (_event is not { } e)
+        {
+            return;
+        }
+
+        var date = Schedules.DateOf(e);
+        await OnOpenChanged(false);
+        await Schedules.SetDayOffAsync(e.SourceId, date, off: true);
+        Toasts.Show(L["Shift_DayOffToast", UiFormat.DayTitle(date, Today, L)], ToastKind.Success, L["Common_Undo"],
+            () => Schedules.SetDayOffAsync(e.SourceId, date, off: false));
     }
 
     private async Task EditAsync()
