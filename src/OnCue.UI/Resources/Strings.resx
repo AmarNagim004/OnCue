@@ -422,8 +422,10 @@
   <data name="AlarmPerm_MotionHint" xml:space="preserve"><value>Allow physical activity so the Steps mission can count.</value></data>
   <data name="AlarmPerm_SystemAlarms" xml:space="preserve"><value>Let your alarms ring like real alarms</value></data>
   <data name="AlarmPerm_SystemAlarmsHint" xml:space="preserve"><value>Allow alarms for OnCue so they ring in silent mode and Focus, with the alarm screen on your lock screen.</value></data>
+  <data name="AlarmPerm_AppearOnTop" xml:space="preserve"><value>A ringing alarm can't come back on top</value></data>
+  <data name="AlarmPerm_AppearOnTopHint" xml:space="preserve"><value>Allow "Display over other apps" so the ringing screen comes back if you leave it before the alarm is stopped.</value></data>
   <data name="Alarm_FollowUpTitle" xml:space="preserve"><value>{0} · finish your mission in OnCue</value></data>
-  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Alarms ring like the Clock app, also in silent mode and Focus. If you tap Stop before finishing the mission, the alarm rings again every {0} minutes until you finish it in OnCue.</value></data>
+  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Leave OnCue open in the background (don't swipe it away): then alarms ring at full volume, also in silent mode, and the volume buttons can't silence them. If OnCue was closed, they ring as system alarms instead. If you tap Stop before finishing the mission, the alarm rings again every {0} minutes until you finish it in OnCue.</value></data>
   <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Alarm</value></data>
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tap to stop</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue and finish your mission to stop the alarm.</value></data>
@@ -460,7 +462,9 @@
   <data name="Alarm_Delete" xml:space="preserve"><value>Delete alarm</value></data>
   <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tap again to delete</value></data>
   <data name="Alarm_Deleted" xml:space="preserve"><value>Alarm deleted</value></data>
-  <data name="Alarms_IosNote" xml:space="preserve"><value>On iPhone, alarms arrive as notifications that keep coming every minute until you finish the mission in OnCue. They don't ring in silent mode or Focus.</value></data>
+  <data name="Alarm_ClosedTitle" xml:space="preserve"><value>OnCue was closed</value></data>
+  <data name="Alarm_ClosedBody" xml:space="preserve"><value>Your alarms still ring, but OnCue can't keep them at full volume. Open OnCue once and leave it in the background.</value></data>
+  <data name="Alarms_IosNote" xml:space="preserve"><value>Leave OnCue open in the background (don't swipe it away): then alarms ring at full volume, also in silent mode, until you stop them in OnCue. If OnCue was closed, they arrive as notifications every minute instead, which don't ring in silent mode or Focus.</value></data>
   <data name="Channel_Alarms" xml:space="preserve"><value>Alarms</value></data>
   <data name="Channel_AlarmsHint" xml:space="preserve"><value>The ringing screen of your alarms</value></data>
   <data name="Common_Less" xml:space="preserve"><value>Less</value></data>

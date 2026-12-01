@@ -613,3 +613,14 @@ public class AlarmServiceTests
         Assert.NotNull(h.Service.Get(normal.Id));
     }
 }
+
+public class AlarmPermissionsTests
+{
+    [Fact]
+    public void Appear_on_top_is_a_problem_only_when_missing()
+    {
+        Assert.Empty(new AlarmPermissions().Problems);
+        Assert.Equal([AlarmPermission.Battery, AlarmPermission.AppearOnTop],
+            new AlarmPermissions { BatteryUnrestricted = false, AppearOnTop = false }.Problems);
+    }
+}

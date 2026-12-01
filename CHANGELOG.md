@@ -1,5 +1,32 @@
 # Changelog
 
+## Milestone 11: Ringing like Alarmy (2026-12-01)
+
+Your follow-up to M10: on an iPhone, Alarmy keeps an alarm at full volume, turns it back up when you lower it, the volume buttons don't stop it, and the alarm stays on top. OnCue now works the same way.
+
+### iPhone
+- **OnCue rings alarms itself while it's open in the background**, the way Alarmy does. Leave OnCue in the background (don't swipe it away in the app switcher) and at an alarm's time OnCue plays the alarm itself instead of the system alarm:
+  - **at 100 % volume**, also in silent mode; turn it down and it goes straight back up;
+  - **the volume buttons can't stop it** (they only stop the system alarm, which isn't used then);
+  - it keeps ringing until you stop it (or finish the mission) in OnCue. A **"Tap to stop"** notification sits on the lock screen and pops up again every 30 seconds over other apps; tapping it opens the ringing screen. iOS doesn't let any app draw over other apps, Alarmy included, so this is as far as "on top" goes on an iPhone.
+- **If OnCue was closed**, alarms still ring as before: as system alarms (AlarmKit) or notifications, at the ringer volume. Swiping OnCue away with alarms set shows "OnCue was closed: open it once and leave it in the background". If you swipe it away while an alarm rings, the system alarm takes over within two minutes.
+- Music, podcasts and calls work as usual while OnCue waits in the background. After a call, OnCue picks up where it was.
+- The note on the Alarms page now says to leave OnCue open in the background.
+
+### Android
+- **The ringing screen comes back on top:** if you leave it (home, recents, another app) while an alarm rings, it returns within a couple of seconds, until you stop the alarm. Android needs **Display over other apps** for this, as Alarmy asks: it's a new item on the Alarms page ("A ringing alarm can't come back on top" → Fix). Without it the alarm keeps ringing and its notification opens the screen, as before.
+
+### Costs
+- **Battery:** waiting in the background with a silent audio loop uses some battery while an alarm is set (Alarmy has the same trade-off).
+- **App Store:** Apple may ask about the background audio if OnCue is ever submitted; it's fine for the sideloaded build. See DECISIONS §21.
+
+### Tests
+- 353 unit tests (+1): the new "Display over other apps" permission shows on the Alarms page only when missing.
+
+### Verified
+- Core tests; the Android (Release), iOS (Release, compile) and web (Release) builds, all with 0 warnings.
+- **Not verified:** everything on phones (`docs/test-checklists/m11-ringing-like-alarmy.md`). The iPhone part can only be tested on a real phone: background audio, the volume hold while locked, the takeover from AlarmKit, the closed-app notice. Whether iOS lets OnCue raise the volume while the phone is locked is the biggest open question (Alarmy and the open-source Flutter `alarm` package rely on it).
+
 ## Milestone 10: Phone feedback (2026-12-01)
 
 Changes from testing the Milestone 8 build on an iPhone.

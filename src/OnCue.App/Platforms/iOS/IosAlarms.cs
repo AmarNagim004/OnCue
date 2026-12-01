@@ -25,9 +25,11 @@ namespace OnCue;
 /// Focus.</item>
 /// </list>
 /// In both, the ringing screen plays the sound in-app (also in silent mode, and on in the background thanks to the
-/// audio background mode) until the mission is done.
+/// audio background mode) until the mission is done. And while OnCue runs in the background it rings alarms itself,
+/// like Alarmy: full volume held, volume buttons can't silence it; the system alarm or notification is the backup for
+/// when OnCue was closed (IosAlarms.Background.cs, DECISIONS §21).
 /// </summary>
-internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : IAlarmScheduler
+internal sealed partial class IosAlarmScheduler(INotificationScheduler notifications) : IAlarmScheduler
 {
     public const string DataPrefix = "alarm:";
 
@@ -53,6 +55,32 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
     public RingStyle Style => IosAlarmKit.State == AlarmKitState.Authorized ? RingStyle.SystemAlarms : RingStyle.NotificationChain;
 
     public async Task ArmAsync(IReadOnlyList<ScheduledRing> rings)
+    {
+        EnsureBackgroundRinger();
+        lock (_sync)
+        {
+            _armed = rings;
+        }
+
+        await ArmPlatformAsync(rings);
+        ScheduleTakeover();
+    }
+
+    /// <summary>The system alarms or notification chains for these rings, minus the rings OnCue rings itself.</summary>
+    private async Task ArmPlatformAsync(IReadOnlyList<ScheduledRing> rings)
+    {
+        await _armGate.WaitAsync();
+        try
+        {
+            await ArmPlatformCoreAsync(rings);
+        }
+        finally
+        {
+            _armGate.Release();
+        }
+    }
+
+    private async Task ArmPlatformCoreAsync(IReadOnlyList<ScheduledRing> rings)
     {
         var kit = IosAlarmKit.State;
         if (!_observing && kit != _loggedState)
@@ -147,6 +175,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         }
 
         StopPlayer();
+        StopKeepAlive();
         var session = AVAudioSession.SharedInstance();
         session.SetCategory(AVAudioSessionCategory.Playback, AVAudioSessionCategoryOptions.DuckOthers, out _);
         session.SetActive(true, out _);
@@ -158,6 +187,8 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         }
 
         _ringing = sound.AlarmId;
+        _ringingTitle = sound.Title;
+        _ringingTest = sound.IsTest;
         MainThread.BeginInvokeOnMainThread(HoldMaxVolume);
         _startedAt = DateTime.UtcNow;
         _gradual = sound.GradualVolume;
@@ -169,10 +200,13 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         _timer = NSTimer.CreateRepeatingScheduledTimer(1.0, _ =>
         {
             ApplyVolume();
+            KeepVolumeUp();
             if (_vibrate && (DateTime.UtcNow - _startedAt).TotalSeconds % 2 < 1)
             {
                 SystemSound.Vibrate.PlaySystemSound();
             }
+
+            OnRingingTick();
         });
         return Task.CompletedTask;
     }
@@ -183,6 +217,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         StopPlayer();
         MainThread.BeginInvokeOnMainThread(ReleaseVolume);
         AVAudioSession.SharedInstance().SetActive(false, AVAudioSessionSetActiveOptions.NotifyOthersOnDeactivation, out _);
+        OnRingingStopped();
         return Task.CompletedTask;
     }
 
@@ -211,7 +246,9 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
     private async Task<(int Failures, string? Error)> ArmSystemAlarmsAsync(IReadOnlyList<ScheduledRing> rings)
     {
         StartObserving();
-        var alarms = AlarmPlanner.SystemAlarms(rings, DateTimeOffset.UtcNow, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"));
+        var alarms = AlarmPlanner.SystemAlarms(rings, DateTimeOffset.UtcNow, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"))
+            .Where(a => !IsClaimed(a.AlarmId, a.At))
+            .ToList();
         lock (_sync)
         {
             _systemAlarms = alarms.ToDictionary(a => a.Id, a => a.AlarmId);
@@ -283,6 +320,13 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                if (_ringing == ringing)
+                {
+                    // OnCue rings this one itself (in front or in the background): no second alarm on top.
+                    IosAlarmKit.StopAlerting();
+                    return;
+                }
+
                 if (UIApplication.SharedApplication.ApplicationState != UIApplicationState.Active
                     || IPlatformApplication.Current?.Services.GetService<AlarmService>() is not { } alarms)
                 {
@@ -309,11 +353,14 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         var requests = new List<NotificationRequest>();
         foreach (var ring in rings)
         {
+            // While OnCue itself rings this alarm, its chain stays a minute or more ahead: the backup for when OnCue
+            // is closed, without notification sounds on top of the alarm (re-armed every minute while it rings).
+            var inApp = ring.IsActive && _ringing == ring.AlarmId;
             var i = 0;
             foreach (var at in ring.ChainTimes())
             {
                 var index = i++;
-                if (at <= now)
+                if (at <= now || IsClaimed(ring.AlarmId, at) || (inApp && at < now + InAppBackupLead))
                 {
                     continue;
                 }
@@ -392,7 +439,8 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         _savedVolume ??= session.OutputVolume;
         if (_volumeView is null)
         {
-            var window = Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View?.Window;
+            // Through the connected scenes: also works in the background (no current view controller needed).
+            var window = AppWindow();
             if (window is null)
             {
                 return;
@@ -413,6 +461,15 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         });
     }
 
+    /// <summary>Back up to 100 % if the volume went down (also in the background, where key-value updates can lag).</summary>
+    private void KeepVolumeUp()
+    {
+        if (_ringing is not null && _volumeView is not null && AVAudioSession.SharedInstance().OutputVolume < 0.99f)
+        {
+            SetSystemVolume(1f);
+        }
+    }
+
     private void ReleaseVolume()
     {
         _volumeObserver?.Dispose();
@@ -427,6 +484,15 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         _volumeView = null;
         // Remove it after the restore went through, or iOS shows its volume pop-up for the change.
         NSTimer.CreateScheduledTimer(0.5, _ => view?.RemoveFromSuperview());
+    }
+
+    private static UIWindow? AppWindow()
+    {
+        var windows = UIApplication.SharedApplication.ConnectedScenes.ToArray()
+            .OfType<UIWindowScene>()
+            .SelectMany(scene => scene.Windows)
+            .ToList();
+        return windows.FirstOrDefault(w => w.IsKeyWindow) ?? windows.FirstOrDefault();
     }
 
     private void SetSystemVolume(float value)
@@ -448,5 +514,6 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
         _player?.Stop();
         _player = null;
         _ringing = null;
+        _ringingTest = false;
     }
 }

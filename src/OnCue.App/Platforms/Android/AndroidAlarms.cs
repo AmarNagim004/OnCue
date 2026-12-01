@@ -82,6 +82,7 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
             ExactAlarms = CanScheduleExact(manager),
             FullScreen = !OperatingSystem.IsAndroidVersionAtLeast(34) || notificationManager.CanUseFullScreenIntent(),
             BatteryUnrestricted = power.IsIgnoringBatteryOptimizations(Ctx.PackageName),
+            AppearOnTop = Android.Provider.Settings.CanDrawOverlays(Ctx),
         };
     }
 
@@ -104,6 +105,8 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
             case AlarmPermission.Battery:
                 // The direct "allow" dialog (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS): alarm-clock apps qualify.
                 return Start(new Intent(Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations, package));
+            case AlarmPermission.AppearOnTop:
+                return Start(new Intent(Android.Provider.Settings.ActionManageOverlayPermission, package));
             case AlarmPermission.Motion:
                 return await new OnCue.Services.MauiMotionSensors().GetStepsAsync(request: true) == SensorAvailability.Available;
             default:
@@ -290,6 +293,8 @@ public sealed class AlarmRingService : Service
     private bool _gradual;
     private AudioManager? _audio;
     private int? _savedAlarmVolume;
+    private Guid _ringingId;
+    private DateTime _broughtBackAt;
 
     public static AlarmRingService? Current { get; private set; }
 
@@ -332,6 +337,7 @@ public sealed class AlarmRingService : Service
         {
             StopSound();
             RingingId = id;
+            _ringingId = id;
             _startedAt = DateTime.UtcNow;
             _gradual = intent.GetBooleanExtra(ExtraGradual, true);
             StartSound(intent.GetStringExtra(ExtraSound) ?? AlarmSounds.Default, intent.GetBooleanExtra(ExtraVibrate, true));
@@ -455,9 +461,34 @@ public sealed class AlarmRingService : Service
 
             ForceMaxVolume();
             ApplyVolume();
+            BringBackOnTop();
             _handler?.PostDelayed(_tick!, 500);
         });
         _handler.PostDelayed(_tick, 500);
+    }
+
+    /// <summary>
+    /// Like Alarmy: leaving the ringing screen (home, recents, another app) doesn't get you out of the alarm. While
+    /// it rings and OnCue isn't on screen, the ringing screen is brought back on top. Android only lets an app start
+    /// its screen from the background with "Display over other apps"; without it the alarm keeps ringing and its
+    /// notification opens the screen. A permission dialog over OnCue (Steps mission) doesn't count as leaving.
+    /// </summary>
+    private void BringBackOnTop()
+    {
+        if (MainActivity.IsVisible || DateTime.UtcNow - _broughtBackAt < TimeSpan.FromSeconds(1.5)
+            || !Android.Provider.Settings.CanDrawOverlays(this))
+        {
+            return;
+        }
+
+        _broughtBackAt = DateTime.UtcNow;
+        try
+        {
+            StartActivity(MainActivity.RingIntent(this, _ringingId).AddFlags(ActivityFlags.ReorderToFront));
+        }
+        catch (Android.Util.AndroidRuntimeException)
+        {
+        }
     }
 
     private void ApplyVolume()

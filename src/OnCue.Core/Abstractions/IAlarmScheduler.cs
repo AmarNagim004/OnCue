@@ -15,6 +15,8 @@ public enum AlarmPermission
     Motion,
     /// <summary>iOS 26+: AlarmKit (real alarms through silent mode and Focus). Without it iOS falls back to notifications.</summary>
     SystemAlarms,
+    /// <summary>Android: "Display over other apps", so the ringing screen comes back on top when the user leaves it.</summary>
+    AppearOnTop,
 }
 
 /// <summary>How the platform makes a ring keep going until the mission is done.</summary>
@@ -47,6 +49,9 @@ public sealed record AlarmPermissions
 
     public bool BatteryUnrestricted { get; init; } = true;
 
+    /// <summary>Android: may bring the ringing screen back over other apps. True where it doesn't apply.</summary>
+    public bool AppearOnTop { get; init; } = true;
+
     public IEnumerable<AlarmPermission> Problems
     {
         get
@@ -56,6 +61,7 @@ public sealed record AlarmPermissions
             if (!ExactAlarms) yield return AlarmPermission.ExactAlarms;
             if (!FullScreen) yield return AlarmPermission.FullScreen;
             if (!BatteryUnrestricted) yield return AlarmPermission.Battery;
+            if (!AppearOnTop) yield return AlarmPermission.AppearOnTop;
         }
     }
 }

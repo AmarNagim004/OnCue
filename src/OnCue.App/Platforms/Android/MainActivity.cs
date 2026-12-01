@@ -36,6 +36,21 @@ public class MainActivity : MauiAppCompatActivity
         AndroidIncoming.Handle(this, Intent);
     }
 
+    /// <summary>OnCue is on screen (started and not yet stopped; a permission dialog on top keeps it so).</summary>
+    public static bool IsVisible { get; private set; }
+
+    protected override void OnStart()
+    {
+        base.OnStart();
+        IsVisible = true;
+    }
+
+    protected override void OnStop()
+    {
+        IsVisible = false;
+        base.OnStop();
+    }
+
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);

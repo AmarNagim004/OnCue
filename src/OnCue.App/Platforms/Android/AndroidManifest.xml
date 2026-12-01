@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Direct "don't optimise" dialog; alarm-clock apps qualify under Play policy. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- "Display over other apps" (asked on the Alarms page, like Alarmy): the ringing screen comes back on top
+         when the user leaves it before stopping the alarm. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Steps mission (step detector). -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 </manifest>
