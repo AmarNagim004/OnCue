@@ -152,7 +152,8 @@ public sealed partial class HrLocationParser : ILocationParser
         return true;
     }
 
-    private static bool IsNotApplicable(string text) =>
+    /// <summary>"n.v.t." / "nvt" (Dutch for "not applicable"): HR's way of saying there is no room.</summary>
+    public static bool IsNotApplicable(string text) =>
         text.Trim().TrimEnd('.').Equals("n.v.t", StringComparison.OrdinalIgnoreCase) ||
         text.Trim().Equals("nvt", StringComparison.OrdinalIgnoreCase);
 

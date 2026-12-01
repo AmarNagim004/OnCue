@@ -85,7 +85,7 @@ public class AlarmPlannerTests
         var a = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0) };
         var b = new Alarm { Id = Guid.NewGuid(), Time = new(6, 30) };
         var runtime = new AlarmRuntime { SnoozedUntil = new Dictionary<Guid, DateTimeOffset> { [a.Id] = Now + TimeSpan.FromMinutes(5) } };
-        var rings = AlarmPlanner.Plan([a, b], runtime, Now, Amsterdam, x => "Alarm", useChains: false);
+        var rings = AlarmPlanner.Plan([a, b], runtime, Now, Amsterdam, x => "Alarm", RingStyle.Single);
 
         Assert.Equal([Now + TimeSpan.FromMinutes(5), Ams(2026, 12, 1, 6, 30), Ams(2026, 12, 1, 7)], rings.Select(r => r.At));
         Assert.True(rings[0].IsSnooze);
@@ -97,12 +97,64 @@ public class AlarmPlannerTests
     public void Chains_shrink_to_fit_the_ios_budget()
     {
         var alarms = Enumerable.Range(0, 8).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(6 + i, 0) }).ToList();
-        var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", useChains: true);
+        var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.NotificationChain);
         Assert.Equal(5, rings[0].ChainLength); // 40 / 8
         Assert.Equal(40, AlarmPlanner.Slots(rings));
 
         Assert.Equal(AlarmPlanner.MaxChainLength, AlarmPlanner.ChainLength(1));
         Assert.Equal(AlarmPlanner.MinChainLength, AlarmPlanner.ChainLength(30));
+    }
+
+    private static readonly MissionSettings Math3 = new() { Kind = MissionKind.Math, Count = 3 };
+    private static readonly MissionSettings NoMission = new() { Kind = MissionKind.None };
+
+    [Fact]
+    public void System_alarms_give_only_mission_alarms_follow_ups_until_the_next_ring()
+    {
+        var first = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3 };
+        var plain = new Alarm { Id = Guid.NewGuid(), Time = new(7, 5), Mission = NoMission };
+        var last = new Alarm { Id = Guid.NewGuid(), Time = new(8, 0), Mission = Math3 };
+        var rings = AlarmPlanner.Plan([last, plain, first], new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
+
+        Assert.Equal([2, 1, AlarmPlanner.FollowUps + 1], rings.Select(r => r.ChainLength)); // 07:00 + 07:02, then 07:05 takes over
+        Assert.All(rings, r => Assert.Equal(AlarmPlanner.FollowUpEvery, r.ChainEvery));
+        Assert.Equal([Ams(2026, 12, 1, 7), Ams(2026, 12, 1, 7, 2)], rings[0].ChainTimes());
+    }
+
+    [Fact]
+    public void System_alarms_stop_at_the_budget()
+    {
+        var alarms = Enumerable.Range(0, 8).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(6 + i, 30), Mission = Math3 }).ToList();
+        var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
+        Assert.Equal(AlarmPlanner.MaxSystemAlarms / (AlarmPlanner.FollowUps + 1), rings.Count);
+        Assert.True(rings.Sum(r => r.ChainLength) <= AlarmPlanner.MaxSystemAlarms);
+    }
+
+    [Fact]
+    public void System_alarm_list_has_stable_ids_follow_up_titles_and_snooze_only_without_mission()
+    {
+        var snooze = new SnoozeSettings { Enabled = true, Minutes = 9 };
+        var mission = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3, Snooze = snooze };
+        var plain = new Alarm { Id = Guid.NewGuid(), Time = new(9, 0), Snooze = snooze, Mission = NoMission };
+        var rings = AlarmPlanner.Plan([mission, plain], new AlarmRuntime(), Now, Amsterdam, _ => "Wake up", RingStyle.SystemAlarms);
+
+        var list = AlarmPlanner.SystemAlarms(rings, Now, "{0} · finish your mission");
+        Assert.Equal(AlarmPlanner.FollowUps + 2, list.Count);
+        Assert.Equal("Wake up", list[0].Title);
+        Assert.False(list[0].IsFollowUp);
+        Assert.Equal(0, list[0].SnoozeMinutes); // mission: snooze is in the app, the follow-ups would collide
+        Assert.All(list.Skip(1).Take(AlarmPlanner.FollowUps), a => Assert.Equal(("Wake up · finish your mission", true, 0), (a.Title, a.IsFollowUp, a.SnoozeMinutes)));
+        Assert.Equal(9, list[^1].SnoozeMinutes);
+        Assert.Equal("alarm_sunrise.wav", list[^1].Sound);
+        Assert.Equal(list.Count, list.Select(a => a.Id).Distinct().Count());
+
+        // Same input → same ids (re-arming leaves them alone); a change of time or look → a new id.
+        Assert.Equal(list.Select(a => a.Id), AlarmPlanner.SystemAlarms(rings, Now, "{0} · finish your mission").Select(a => a.Id));
+        var moved = AlarmPlanner.Plan([mission with { Time = new(7, 1) }, plain], new AlarmRuntime(), Now, Amsterdam, _ => "Wake up", RingStyle.SystemAlarms);
+        Assert.NotEqual(list[0].Id, AlarmPlanner.SystemAlarms(moved, Now, "{0}")[0].Id);
+
+        // Rings in the past are left out: at 07:02, 9 follow-ups are left, plus the 09:00 alarm.
+        Assert.Equal(10, AlarmPlanner.SystemAlarms(rings, Ams(2026, 12, 1, 7, 2), "{0}").Count);
     }
 
     [Fact]
@@ -232,7 +284,7 @@ public class AlarmServiceTests
         public IReadOnlyList<ScheduledRing> Armed { get; private set; } = [];
         public RingingSound? Ringing { get; private set; }
         public bool CanRing => true;
-        public bool UsesNotificationChains => chains;
+        public RingStyle Style { get; set; } = chains ? RingStyle.NotificationChain : RingStyle.Single;
 
         public Task ArmAsync(IReadOnlyList<ScheduledRing> rings)
         {
@@ -407,6 +459,38 @@ public class AlarmServiceTests
         await h.Service.CompleteAsync();
         var left = Assert.Single(h.Scheduler.Armed);
         Assert.Equal(Ams(2026, 12, 2, 7), left.At);
+    }
+
+    [Fact]
+    public async Task System_alarms_keep_a_mission_ringing_until_it_is_done_but_not_a_plain_alarm()
+    {
+        var h = new Harness();
+        h.Scheduler.Style = RingStyle.SystemAlarms;
+        var mission = New(7, 0);
+        var plain = New(7, 30) with { Mission = new MissionSettings { Kind = MissionKind.None } };
+        await h.Service.SaveAsync(mission);
+        await h.Service.SaveAsync(plain);
+        Assert.Equal(0, h.Reminders.ReservedForAlarms); // system alarms aren't notifications
+        Assert.Equal(AlarmPlanner.FollowUps + 1, h.Scheduler.Armed.Single(r => r.AlarmId == mission.Id).ChainLength);
+
+        // 07:03: "Stop" was pressed on the lock screen and the app is opened: the mission is still due.
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 3));
+        Guid? asked = null;
+        h.Service.RingRequested += id => asked = id;
+        await h.Service.RearmAsync();
+        Assert.Equal(mission.Id, asked);
+        var active = Assert.Single(h.Scheduler.Armed, r => r.IsActive);
+        Assert.Equal(Ams(2026, 12, 1, 7, 5), active.At); // rings again if the app is left without finishing
+        await h.Service.CompleteAsync();
+        Assert.DoesNotContain(h.Scheduler.Armed, r => r.AlarmId == mission.Id);
+
+        // 07:31: the plain alarm was answered on the lock screen: no ringing screen, and the one-off is off.
+        asked = null;
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 31));
+        await h.Service.RearmAsync();
+        Assert.Null(asked);
+        Assert.Null(h.Service.Current);
+        Assert.False(h.Service.Get(plain.Id)!.Enabled);
     }
 
     [Fact]

@@ -1,0 +1,2 @@
+# Shell scripts run on the Mac CI runner: keep LF line endings.
+*.sh text eol=lf

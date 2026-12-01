@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AudioToolbox;
 using AVFoundation;
 using Foundation;
@@ -6,19 +7,32 @@ using OnCue.Core.Alarms;
 using Plugin.LocalNotification;
 using Plugin.LocalNotification.Core.Models;
 using Plugin.LocalNotification.Core.Models.AppleOption;
+using UIKit;
 
 namespace OnCue;
 
 /// <summary>
-/// iOS alarms without AlarmKit (it isn't bound in the .NET iOS SDK and needs a Mac to wrap; see DECISIONS §10):
-/// each ring is a chain of notifications one minute apart, each playing a bundled ≤ 30 s alarm sound. Opening the
-/// app from one shows the ringing screen, which plays the sound in-app (also in silent mode, and on in the
-/// background thanks to the audio background mode) until the mission is done; then the rest of the chain is
-/// cancelled. Honest limits: notifications don't break through the ring/silent switch or Focus.
+/// iOS alarms, two ways (DECISIONS §10, §17):
+/// <list type="bullet">
+/// <item><b>iOS 26+ with AlarmKit allowed:</b> real system alarms (ring through silent mode and Focus, system alarm UI
+/// on the lock screen) through the Swift bridge. A mission alarm also gets follow-up alarms that ring again after
+/// "Stop" until the mission is done in the app. When the app is in front, it takes over the ring with its own ringing
+/// screen and silences the system alert.</item>
+/// <item><b>Otherwise:</b> each ring is a chain of notifications one minute apart, each playing a bundled ≤ 30 s
+/// alarm sound. Opening the app from one shows the ringing screen. Notifications don't break through silent mode or
+/// Focus.</item>
+/// </list>
+/// In both, the ringing screen plays the sound in-app (also in silent mode, and on in the background thanks to the
+/// audio background mode) until the mission is done.
 /// </summary>
 internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : IAlarmScheduler
 {
     public const string DataPrefix = "alarm:";
+
+    private readonly Lock _sync = new();
+    private Dictionary<Guid, Guid> _systemAlarms = []; // AlarmKit id → alarm id
+    private bool _observing;
+    private AlarmKitState? _loggedState;
 
     private AVAudioPlayer? _player;
     private AVAudioPlayer? _preview;
@@ -31,63 +45,79 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
 
     public bool CanRing => true;
 
-    public bool UsesNotificationChains => true;
+    public RingStyle Style => IosAlarmKit.State == AlarmKitState.Authorized ? RingStyle.SystemAlarms : RingStyle.NotificationChain;
 
     public async Task ArmAsync(IReadOnlyList<ScheduledRing> rings)
     {
-        var now = DateTimeOffset.UtcNow;
-        var requests = new List<NotificationRequest>();
-        foreach (var ring in rings)
+        var kit = IosAlarmKit.State;
+        if (!_observing && kit != _loggedState)
         {
-            for (var i = 0; i < ring.ChainLength; i++)
+            // Once per state: shows in the simulator smoke test's console that the Swift bridge is linked.
+            _loggedState = kit;
+            Console.WriteLine($"OnCue AlarmKit: {kit}");
+        }
+
+        if (kit == AlarmKitState.Authorized)
+        {
+            var (failures, error) = await ArmSystemAlarmsAsync(rings);
+            if (failures >= 0)
             {
-                var at = ring.At + TimeSpan.FromMinutes(i);
-                if (at <= now)
+                await ArmNotificationsAsync([]); // chains from before AlarmKit was allowed
+                if (failures > 0)
                 {
-                    continue;
+                    Console.WriteLine($"OnCue AlarmKit: {failures} alarm(s) failed: {error}");
                 }
 
-                requests.Add(new NotificationRequest
-                {
-                    NotificationId = AlarmNotificationIds.For(ring.Key, i),
-                    Title = ring.Title,
-                    Description = OnCue.UI.Resources.Strings.Get(i == 0 ? "Alarm_RingingBody" : "Alarm_ChainBody"),
-                    ReturningData = DataPrefix + ring.AlarmId.ToString("N"),
-                    Sound = AlarmSounds.FileName(ring.Sound),
-                    Schedule = { NotifyTime = at.LocalDateTime },
-                    Apple =
-                    {
-                        // Time-sensitive needs a paid-account entitlement; without it iOS delivers as "active".
-                        Priority = ApplePriority.TimeSensitive,
-                        // In the app, the ringing screen takes over (its own sound); no banner on top.
-                        HideForegroundAlert = true,
-                        PlayForegroundSound = false,
-                    },
-                });
+                return;
             }
+
+            // AlarmKit refused everything (it was turned off a moment ago?): notifications keep the alarms going.
+            Console.WriteLine($"OnCue AlarmKit unavailable, falling back to notifications: {error}");
+        }
+        else if (kit == AlarmKitState.Denied)
+        {
+            await IosAlarmKit.SyncAsync(SyncJson([])); // system alarms from when it was allowed, if iOS kept them
         }
 
-        var wanted = requests.Select(r => r.NotificationId).ToHashSet();
-        var pending = await notifications.GetPendingIdsAsync();
-        var stale = pending.Where(id => AlarmNotificationIds.IsAlarm(id) && !wanted.Contains(id)).ToArray();
-        if (stale.Length > 0)
-        {
-            LocalNotificationCenter.Current.Cancel(stale);
-        }
-
-        foreach (var request in requests)
-        {
-            await LocalNotificationCenter.Current.Show(request);
-        }
+        await ArmNotificationsAsync(rings);
     }
 
-    public async Task<AlarmPermissions> GetPermissionsAsync() =>
-        new() { Notifications = await notifications.GetAccessAsync() };
+    public async Task<AlarmPermissions> GetPermissionsAsync()
+    {
+        var access = await notifications.GetAccessAsync();
+        return IosAlarmKit.State switch
+        {
+            AlarmKitState.Authorized => new AlarmPermissions(),
+            // Asking for AlarmKit is the fix; notifications only matter if that's refused.
+            AlarmKitState.NotDetermined => new AlarmPermissions { SystemAlarms = NotificationAccess.NotAsked },
+            AlarmKitState.Denied => new AlarmPermissions { SystemAlarms = NotificationAccess.Denied, Notifications = access },
+            _ => new AlarmPermissions { Notifications = access },
+        };
+    }
 
     public async Task<bool> FixAsync(AlarmPermission permission)
     {
         switch (permission)
         {
+            case AlarmPermission.SystemAlarms:
+                if (IosAlarmKit.State == AlarmKitState.NotDetermined)
+                {
+                    if (await IosAlarmKit.RequestAsync() == AlarmKitState.Authorized)
+                    {
+                        // Move the alarms from notifications to system alarms now.
+                        if (IPlatformApplication.Current?.Services.GetService<AlarmService>() is { } alarms)
+                        {
+                            await alarms.RearmAsync();
+                        }
+                    }
+                }
+                else
+                {
+                    // Refused once: only OnCue's page in the Settings app can change it.
+                    await MainThread.InvokeOnMainThreadAsync(AppInfo.Current.ShowSettingsUI);
+                }
+
+                return true;
             case AlarmPermission.Notifications:
                 if (await notifications.RequestAccessAsync() != NotificationAccess.Granted)
                 {
@@ -104,6 +134,8 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
 
     public Task StartRingingAsync(RingingSound sound)
     {
+        // The app's ringing screen takes over from a system alarm that is still sounding.
+        IosAlarmKit.StopAlerting();
         if (_ringing == sound.AlarmId && _player?.Playing == true)
         {
             return Task.CompletedTask;
@@ -141,6 +173,7 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
 
     public Task StopRingingAsync()
     {
+        IosAlarmKit.StopAlerting();
         StopPlayer();
         AVAudioSession.SharedInstance().SetActive(false, AVAudioSessionSetActiveOptions.NotifyOthersOnDeactivation, out _);
         return Task.CompletedTask;
@@ -165,6 +198,153 @@ internal sealed class IosAlarmScheduler(INotificationScheduler notifications) : 
 
         return Task.CompletedTask;
     }
+
+    // ---------------------------------------------------------------- System alarms (AlarmKit)
+
+    private async Task<(int Failures, string? Error)> ArmSystemAlarmsAsync(IReadOnlyList<ScheduledRing> rings)
+    {
+        StartObserving();
+        var alarms = AlarmPlanner.SystemAlarms(rings, DateTimeOffset.UtcNow, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"));
+        lock (_sync)
+        {
+            _systemAlarms = alarms.ToDictionary(a => a.Id, a => a.AlarmId);
+        }
+
+        return await IosAlarmKit.SyncAsync(SyncJson(alarms));
+    }
+
+    private static string SyncJson(IReadOnlyList<SystemAlarm> alarms)
+    {
+        using var buffer = new MemoryStream();
+        using (var json = new Utf8JsonWriter(buffer))
+        {
+            json.WriteStartObject();
+            json.WriteString("tint", OnCue.Services.BrandColors.AccentHex);
+            json.WriteString("stop", OnCue.UI.Resources.Strings.Get("Ring_Stop"));
+            json.WriteString("snooze", OnCue.UI.Resources.Strings.Get("Alarm_Snooze"));
+            json.WriteStartArray("alarms");
+            foreach (var a in alarms)
+            {
+                json.WriteStartObject();
+                json.WriteString("id", a.Id.ToString("D"));
+                json.WriteNumber("at", a.At.ToUnixTimeMilliseconds() / 1000.0);
+                json.WriteString("title", a.Title);
+                json.WriteString("sound", a.Sound);
+                json.WriteNumber("snooze", a.SnoozeMinutes);
+                json.WriteEndObject();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    /// <summary>
+    /// A system alarm starts ringing while OnCue is open: the app's ringing screen takes over (with the mission),
+    /// like a notification arriving in the app does. In the background, the system alarm UI handles it.
+    /// </summary>
+    private void StartObserving()
+    {
+        if (_observing)
+        {
+            return;
+        }
+
+        _observing = true;
+        IosAlarmKit.Observe(ids =>
+        {
+            Guid? alarmId = null;
+            lock (_sync)
+            {
+                foreach (var part in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (Guid.TryParse(part, out var kitId) && _systemAlarms.TryGetValue(kitId, out var id))
+                    {
+                        alarmId = id;
+                        break;
+                    }
+                }
+            }
+
+            if (alarmId is not { } ringing)
+            {
+                return;
+            }
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (UIApplication.SharedApplication.ApplicationState != UIApplicationState.Active
+                    || IPlatformApplication.Current?.Services.GetService<AlarmService>() is not { } alarms)
+                {
+                    return;
+                }
+
+                if (alarms.Current?.Alarm.Id == ringing)
+                {
+                    IosAlarmKit.StopAlerting(); // a follow-up while the mission is on screen
+                }
+                else
+                {
+                    _ = alarms.OnRingAsync(ringing);
+                }
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------- Notification chains
+
+    private async Task ArmNotificationsAsync(IReadOnlyList<ScheduledRing> rings)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var requests = new List<NotificationRequest>();
+        foreach (var ring in rings)
+        {
+            var i = 0;
+            foreach (var at in ring.ChainTimes())
+            {
+                var index = i++;
+                if (at <= now)
+                {
+                    continue;
+                }
+
+                requests.Add(new NotificationRequest
+                {
+                    NotificationId = AlarmNotificationIds.For(ring.Key, index),
+                    Title = ring.Title,
+                    Description = OnCue.UI.Resources.Strings.Get(index == 0 ? "Alarm_RingingBody" : "Alarm_ChainBody"),
+                    ReturningData = DataPrefix + ring.AlarmId.ToString("N"),
+                    Sound = AlarmSounds.FileName(ring.Sound),
+                    Schedule = { NotifyTime = at.LocalDateTime },
+                    Apple =
+                    {
+                        // Time-sensitive needs a paid-account entitlement; without it iOS delivers as "active".
+                        Priority = ApplePriority.TimeSensitive,
+                        // In the app, the ringing screen takes over (its own sound); no banner on top.
+                        HideForegroundAlert = true,
+                        PlayForegroundSound = false,
+                    },
+                });
+            }
+        }
+
+        var wanted = requests.Select(r => r.NotificationId).ToHashSet();
+        var pending = await notifications.GetPendingIdsAsync();
+        var stale = pending.Where(id => AlarmNotificationIds.IsAlarm(id) && !wanted.Contains(id)).ToArray();
+        if (stale.Length > 0)
+        {
+            LocalNotificationCenter.Current.Cancel(stale);
+        }
+
+        foreach (var request in requests)
+        {
+            await LocalNotificationCenter.Current.Show(request);
+        }
+    }
+
+    // ---------------------------------------------------------------- In-app sound
 
     private static AVAudioPlayer? Load(string soundKey)
     {

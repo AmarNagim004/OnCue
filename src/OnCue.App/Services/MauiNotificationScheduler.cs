@@ -204,7 +204,7 @@ internal sealed class MauiNotificationScheduler : INotificationScheduler
             NotificationId = item.Id,
             Title = item.Title,
             Description = item.Body,
-            CategoryType = item.Kind == ReminderKind.Nudge ? NotificationCategoryType.None : NotificationCategoryType.Reminder,
+            CategoryType = item.Kind is ReminderKind.Nudge or ReminderKind.Notice ? NotificationCategoryType.None : NotificationCategoryType.Reminder,
             ReturningData = Pack(item.Key, item.EventId),
             Silent = item.Silent,
             Group = ReminderChannel,

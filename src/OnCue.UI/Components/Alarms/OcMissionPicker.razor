@@ -1,0 +1,76 @@
+@using OnCue.Core.Alarms
+@inject IPlatformInfo Platform
+@inject IMotionSensors Sensors
+@* Mission to stop an alarm: kind, difficulty (math), how many problems/shakes/steps, and why a sensor may not work here. *@
+<OcListGroup Header="@(Header ?? L["Alarm_Mission"])" Footer="@Footer">
+    <div class="oc-list-field">
+        <OcSegmented TValue="MissionKind" Options="_kinds" Value="Value.Kind" ValueChanged="SetKindAsync" Block Label="@L["Alarm_Mission"]" />
+        @if (Value.Kind == MissionKind.Math)
+        {
+            <OcSegmented TValue="MissionDifficulty" Options="_difficulties" Value="Value.Difficulty"
+                         ValueChanged="v => ValueChanged.InvokeAsync(Value with { Difficulty = v })" Block Label="@L["Mission_Difficulty"]" />
+            <p class="oc-list-field-hint tabular">@L["Mission_Example", MathMission.Generate(Value.Difficulty, new Random(3)).Text]</p>
+        }
+        @if (Value.Kind != MissionKind.None)
+        {
+            var (min, max) = MissionSettings.CountRange(Value.Kind);
+            <OcStepper Label="@CountLabel" Value="Value.Count" Min="min" Max="max" Step="@(Value.Kind == MissionKind.Math ? 1 : 10)"
+                       ValueChanged="v => ValueChanged.InvokeAsync(Value with { Count = v })" />
+        }
+    </div>
+    @ChildContent
+</OcListGroup>
+
+@code {
+    private SegmentOption<MissionKind>[] _kinds = [];
+    private SegmentOption<MissionDifficulty>[] _difficulties = [];
+    private SensorAvailability _steps = SensorAvailability.Available;
+
+    [Parameter, EditorRequired] public MissionSettings Value { get; set; } = new();
+    [Parameter] public EventCallback<MissionSettings> ValueChanged { get; set; }
+    [Parameter] public string? Header { get; set; }
+    /// <summary>Extra rows under the picker (the wake-up rule's "only on the last alarm").</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string CountLabel => Value.Kind switch
+    {
+        MissionKind.Math => L["Mission_Problems"],
+        MissionKind.Shake => L["Mission_Shakes"],
+        _ => L["Mission_StepsCount"],
+    };
+
+    private string? Footer => Value.Kind switch
+    {
+        MissionKind.None => L["Mission_NoneHint"].Value,
+        MissionKind.Steps when _steps == SensorAvailability.Denied => L["Mission_StepsDenied"].Value,
+        MissionKind.Steps when _steps != SensorAvailability.Available => L["Mission_StepsMissing"].Value,
+        MissionKind.Shake when Sensors.Shake != SensorAvailability.Available => L["Mission_ShakeMissing"].Value,
+        MissionKind.Math => L["Mission_MathHint"].Value,
+        MissionKind.Shake => L["Mission_ShakeHint"].Value,
+        MissionKind.Steps => L["Mission_StepsHint"].Value,
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _kinds =
+        [
+            new(MissionKind.None, L["Mission_None"], "alarm-check"),
+            new(MissionKind.Math, L["Mission_Math"], "mission-math"),
+            new(MissionKind.Shake, L["Mission_Shake"], "mission-shake"),
+            new(MissionKind.Steps, L["Mission_Steps"], "mission-steps"),
+        ];
+        _difficulties = [new(MissionDifficulty.Easy, L["Mission_Easy"]), new(MissionDifficulty.Medium, L["Mission_Medium"]), new(MissionDifficulty.Hard, L["Mission_Hard"])];
+        _steps = await Sensors.GetStepsAsync(request: false);
+    }
+
+    private async Task SetKindAsync(MissionKind kind)
+    {
+        await ValueChanged.InvokeAsync(Value with { Kind = kind, Count = MissionSettings.DefaultCount(kind) });
+        if (kind == MissionKind.Steps && Platform.IsNative)
+        {
+            // Ask now, while the user is choosing it, rather than at 07:00 with the alarm ringing.
+            _steps = await Sensors.GetStepsAsync(request: true);
+        }
+    }
+}

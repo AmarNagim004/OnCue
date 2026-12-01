@@ -50,6 +50,32 @@ public static class ServiceCollectionExtensions
                     DefaultTitle = L["Alarm_DefaultTitle"],
                     ChainBody = L["Alarm_ChainBody"],
                     RingingBody = L["Alarm_RingingBody"],
+                    WakeUpTitle = L["WakeText_AlarmTitle"],
+                    Culture = System.Globalization.CultureInfo.CurrentCulture,
+                },
+            };
+        });
+        services.TryAddSingleton(sp =>
+        {
+            var L = sp.GetRequiredService<IStringLocalizer<Strings>>();
+            return new OnCue.Core.WakeUp.WakeUpService(
+                sp.GetRequiredService<CalendarStore>(),
+                sp.GetRequiredService<OnCue.Core.Alarms.AlarmService>(),
+                sp.GetRequiredService<OnCue.Core.Abstractions.INotificationScheduler>(),
+                sp.GetRequiredService<IKeyValueStore>(),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<CalendarSyncService>())
+            {
+                Strings = new OnCue.Core.WakeUp.WakeUpStrings
+                {
+                    MovedTodayTitle = L["WakeText_MovedToday"],
+                    MovedTomorrowTitle = L["WakeText_MovedTomorrow"],
+                    MovedBody = L["WakeText_MovedBody"],
+                    MovedBodyOne = L["WakeText_MovedBodyOne"],
+                    GoneTodayTitle = L["WakeText_GoneToday"],
+                    GoneTomorrowTitle = L["WakeText_GoneTomorrow"],
+                    GoneBody = L["WakeText_GoneBody"],
+                    Culture = System.Globalization.CultureInfo.CurrentCulture,
                 },
             };
         });

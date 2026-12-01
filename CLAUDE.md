@@ -10,12 +10,14 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1–5 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms.
-- **Next: Milestone 6, Wake-up rules** (spec §7). Hooks in place: `EventOverlay.ExcludeFromWakeUp` / `SeriesOverlay.ExcludeFromWakeUp`; `AlarmService` arms alarms and settles rings; generated alarms will need a "source event" link on `Alarm` and idempotent regeneration.
+- Milestones 1–7 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit.
+- **Next: Milestone 8, work schedule calendar** (manual calendar with per-day times and per-day "may wake me"), then **9, Polish**. Plans in DECISIONS §16.
+- AlarmKit (iOS 26+): `src/OnCue.AlarmKit/OnCueAlarmKit.swift` (C interface) → `build.sh` (`swiftc` → xcframework, CI only) → `Platforms/iOS/IosAlarmKit.cs` (P/Invoke) → `IosAlarmScheduler` (`Style`: system alarms or notification chains, per re-arm). Missions are enforced with follow-up alarms, not App Intents (DECISIONS §17). The Swift code can only be compiled by the iOS workflows.
+- Wake-up rules: `WakeUpPlanner` (pure: plan per rule/day → reconcile with stored alarms) → `WakeUpService` (settings document, debounced regeneration, notices) → `AlarmService.ApplyWakeUpAsync`. Generated alarms are `Alarm`s with `Date` + `WakeUp` link and stable slot ids; user edits are `WakeUpEdits` overrides (DECISIONS §15). Pages: `/settings/wakeup`, `/settings/wakeup/{id}`; shared alarm pickers in `Components/Alarms`.
 - Alarms: `AlarmService` (Core) → `IAlarmScheduler` (`AndroidAlarmScheduler` + `AlarmRingService` / `IosAlarmScheduler` notification chains / `WebAlarmScheduler` test only). Missions: `MathMission`, `ShakeDetector`, `MissionResolver` in Core; `OcMathMission` / `OcMotionMission` in the UI. Ringing screen: `/ringing`.
 - Reminders: `ReminderPlanner` → `ReminderService` → `INotificationScheduler`. Alarms reserve iOS slots via `ReminderService.ReservedForAlarms`.
 - iPhone builds: GitHub Action `ios-sideload.yml` makes an unsigned `.ipa` (no Mac needed); `docs/ios-sideload.md`.
-- Open: everything on real phones (M3–M5 checklists); iOS has never run (compile + CI build only); AlarmKit needs a Mac.
+- Open: everything on real phones (M3–M7 checklists); iOS has only run in the CI simulator; the Swift bridge is untested on a device.
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:
@@ -59,6 +61,9 @@ dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check
 - SQLite `PRAGMA journal_mode` must be read with `ExecuteScalarAsync<string>`.
 - `autofocus` doesn't work after in-app navigation; use `focusSelector` from oncue.js.
 - Directive attributes like `@onkeydown` / `@onfocusout` can't go on components; add an `EventCallback` parameter instead.
+- A page's `::deep .x` rule only matches under an element the page itself renders. Pages whose top level is only components (`OcCard`, `OcListGroup`) need a root `<div>` (see the Alarms and wake-up pages).
+- The Bash tool fails on heredocs containing an odd number of apostrophes; write scripts with the Write tool instead.
+- Windows PowerShell 5.1 `Get-Content`/`Set-Content` read BOM-less UTF-8 as ANSI and write a BOM: a round trip garbles `→`, `·`, `…`. Edit with the Edit tool or `sed` in Bash.
 - The first Ical.Net/NodaTime pass is slow on phones; it's warmed up off the UI thread at start-up (`SyncCoordinator`).
 - JS interop: passing an `object[]` as the only argument to `InvokeVoidAsync` spreads it into separate JS arguments. Cast it to `object`.
 - Static JS modules are fingerprinted through the import map (`./js/notify.js` → `./js/notify.<hash>.js`); to poke a module from DevTools, import the mapped URL or you get a second instance.

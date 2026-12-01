@@ -8,7 +8,8 @@ namespace OnCue.UI.Services;
 /// (each source still only syncs when its own interval is due). Background refresh is platform code.
 /// </summary>
 public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
-    OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, TimeProvider clock) : IDisposable
+    OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
+    TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
     private ITimer? _timer;
@@ -29,6 +30,8 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         _ = RearmAlarmsAsync();
         // Follows every data change from here on (debounced) and plans the first window now.
         reminders.Start();
+        // Wake-up alarms follow data changes too (debounced) and are generated for the coming week now.
+        wakeUp.Start();
         _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
     }
 
@@ -38,6 +41,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         _ = RunDueAsync();
         reminders.RequestReschedule(); // time moved on: roll the reminder window forward
         _ = RearmAlarmsAsync();         // settles rings that happened while away (iOS chains)
+        wakeUp.RequestRegenerate();     // a new day: roll the wake-up week forward
     }
 
     private async Task RearmAlarmsAsync()
@@ -60,6 +64,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         {
             await sync.SyncDueAsync();
             reminders.RequestReschedule(); // also when nothing changed: the window rolls forward every tick
+            wakeUp.RequestRegenerate();
         }
         catch (Exception)
         {

@@ -46,6 +46,9 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install maui-ios
 
+      - name: Build the AlarmKit bridge (Swift xcframework)
+        run: bash src/OnCue.AlarmKit/build.sh
+
       - name: Build for the simulator
         run: >
           dotnet build src/OnCue.App/OnCue.App.csproj

@@ -1,0 +1,238 @@
+@page "/settings/wakeup"
+@implements IDisposable
+@using OnCue.Core.WakeUp
+@inject WakeUpService WakeUp
+@inject CalendarStore Store
+@inject IPlatformInfo Platform
+@inject TimeProvider Clock
+@inject IHaptics Haptics
+@*
+    Wake-up rules: the next wake-up, the rules, the coming week day by day (each day can be skipped), and the guard
+    rails that apply to all rules (earliest time, vacation mode, words that never count).
+*@
+<PageTitle>@L["WakeUp_Title"] · @AppInfo.Name</PageTitle>
+
+<div class="wake-root">
+
+<OcPageHeader Title="@L["WakeUp_Title"]" BackHref="settings" />
+
+@if (!Platform.CanRingAlarms)
+{
+    <OcCard Flat Class="wake-banner">
+        <OcIcon Name="smartphone" Size="20" />
+        <span>@L["WakeUp_WebNote"]</span>
+    </OcCard>
+}
+
+<OcCard Class="wake-status">
+    @if (Settings.Vacation)
+    {
+        <div class="wake-status-row">
+            <span class="wake-status-icon oc-tone--neutral"><OcIcon Name="vacation" Size="22" /></span>
+            <span class="wake-status-text">
+                <strong>@L["WakeUp_VacationOn"]</strong>
+                <span>@(Settings.VacationUntil is { } until ? L["WakeUp_VacationUntil", WakeUpFormat.Date(until)] : L["WakeUp_VacationOpen"])</span>
+            </span>
+        </div>
+    }
+    else if (Settings.Rules.Count == 0)
+    {
+        <div class="wake-status-row">
+            <span class="wake-status-icon oc-tone--accent"><OcIcon Name="sunrise" Size="22" /></span>
+            <span class="wake-status-text">
+                <strong>@L["WakeUp_IntroTitle"]</strong>
+                <span>@L["WakeUp_IntroBody"]</span>
+            </span>
+        </div>
+        <OcButton Block Icon="plus" OnClick="@(() => Nav.NavigateTo("settings/wakeup/new"))">@L["WakeUp_AddRule"]</OcButton>
+    }
+    else if (_next is { Anchor: { } anchor } next)
+    {
+        <div class="wake-status-row">
+            <span class="wake-status-icon oc-tone--primary"><OcIcon Name="alarm" Size="22" /></span>
+            <span class="wake-status-text">
+                <strong>@L["WakeUp_Next", UiFormat.DayTitle(next.Day, Today, L), WakeUpFormat.Range(NextTimes, Zone)]</strong>
+                <span>@L["WakeUp_For", anchor.Title, UiFormat.Time(anchor.Start, Zone)]</span>
+            </span>
+        </div>
+    }
+    else
+    {
+        <div class="wake-status-row">
+            <span class="wake-status-icon oc-tone--neutral"><OcIcon Name="moon" Size="22" /></span>
+            <span class="wake-status-text">
+                <strong>@L["WakeUp_NoneSoon"]</strong>
+                <span>@L["WakeUp_NoneSoonBody"]</span>
+            </span>
+        </div>
+    }
+</OcCard>
+
+@if (Settings.Rules.Count > 0)
+{
+    <OcListGroup Header="@L["WakeUp_Rules"]">
+        @foreach (var rule in Settings.Rules)
+        {
+            <OcListRow Icon="sunrise" IconTone="@(rule.Enabled ? Tone.Warning : Tone.Neutral)" Title="@WakeUpFormat.Name(rule, L)"
+                       Subtitle="@WakeUpFormat.Summary(rule, L)" Value="@(rule.Enabled ? null : L["Reminders_Off"].Value)" Href="@($"settings/wakeup/{rule.Id}")" />
+        }
+        <OcListRow Icon="plus" IconTone="Tone.Accent" Title="@L["WakeUp_AddRule"]" Href="settings/wakeup/new" />
+    </OcListGroup>
+
+    @if (_days.Count > 0)
+    {
+        <OcListGroup Header="@L["WakeUp_Week"]" Footer="@L["WakeUp_WeekHint"]">
+            @foreach (var day in _days)
+            {
+                var d = day;
+                var times = TimesFor(d);
+                <OcListRow Title="@UiFormat.DayTitle(d.Day, Today, L)" Subtitle="@DaySubtitle(d)" Value="@WakeUpFormat.Range(times, Zone)" Chevron="false"
+                           Class="@(times.Count == 0 ? "wake-day-off" : null)">
+                    <Trailing>
+                        <OcToggle Checked="!WakeUp.IsSkipped(d.Day) && !Settings.IsOnVacation(d.Day)" Disabled="Settings.IsOnVacation(d.Day)"
+                                  CheckedChanged="on => SkipAsync(d.Day, !on)" AriaLabel="@L["WakeUp_DayToggle", UiFormat.DayTitle(d.Day, Today, L)]" />
+                    </Trailing>
+                </OcListRow>
+            }
+        </OcListGroup>
+    }
+}
+
+<OcListGroup Header="@L["WakeUp_Guards"]">
+    <OcListRow Icon="clock" IconTone="Tone.Neutral" Title="@L["WakeUp_Earliest"]" Subtitle="@L["WakeUp_EarliestHint"]" Chevron="false">
+        <Trailing><OcToggle Checked="Settings.EarliestTime is not null" CheckedChanged="SetEarliestOnAsync" AriaLabel="@L["WakeUp_Earliest"]" /></Trailing>
+    </OcListRow>
+    @if (Settings.EarliestTime is { } earliest)
+    {
+        <OcListRow Title="@L["WakeUp_EarliestAt"]" Value="@Time(earliest)" OnClick="@(() => _wheel = true)" />
+    }
+    <OcListRow Icon="vacation" IconTone="Tone.Neutral" Title="@L["WakeUp_Vacation"]" Subtitle="@L["WakeUp_VacationHint"]" Chevron="false">
+        <Trailing><OcToggle Checked="Settings.Vacation" CheckedChanged="SetVacationAsync" AriaLabel="@L["WakeUp_Vacation"]" /></Trailing>
+    </OcListRow>
+    @if (Settings.Vacation)
+    {
+        <div class="oc-list-field">
+            <label class="oc-field">
+                <span class="oc-field-label">@L["WakeUp_VacationLastDay"]</span>
+                <span class="oc-field-control">
+                    <input type="date" class="oc-field-input" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                           value="@Settings.VacationUntil?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="SetVacationUntilAsync" />
+                </span>
+            </label>
+            <p class="oc-list-field-hint">@L["WakeUp_VacationLastDayHint"]</p>
+        </div>
+    }
+</OcListGroup>
+
+<OcListGroup Header="@L["WakeUp_Ignore"]" Footer="@L["WakeUp_IgnoreHint"]">
+    <div class="oc-list-field">
+        @if (Settings.IgnoreKeywords.Count > 0)
+        {
+            <div class="wake-keywords">
+                @foreach (var word in Settings.IgnoreKeywords)
+                {
+                    var w = word;
+                    <OcChip Label="@w" OnRemove="() => RemoveKeywordAsync(w)" />
+                }
+            </div>
+        }
+        <div class="wake-keyword-add">
+            <OcTextField Label="@L["WakeUp_IgnoreAdd"]" Value="@_keyword" ValueChanged="v => _keyword = v" Placeholder="@L["WakeUp_IgnorePlaceholder"]" EnterKeyHint="done" />
+            <OcButton Variant="ButtonVariant.Tonal" Icon="plus" Disabled="string.IsNullOrWhiteSpace(_keyword)" OnClick="AddKeywordAsync">@L["WakeUp_IgnoreAddButton"]</OcButton>
+        </div>
+    </div>
+</OcListGroup>
+
+<OcSheet IsOpen="_wheel" IsOpenChanged="open => _wheel = open" FitContent Title="@L["WakeUp_EarliestAt"]">
+    <div class="wake-wheel">
+        @if (_wheel)
+        {
+            <OcTimeWheel Value="@(Settings.EarliestTime ?? new TimeOnly(5, 30))" ValueChanged="SetEarliestAsync" MinuteStep="15" Label="@L["WakeUp_EarliestAt"]" />
+        }
+        <OcButton Block OnClick="() => _wheel = false">@L["Common_Done"]</OcButton>
+    </div>
+</OcSheet>
+
+</div>
+
+@code {
+    private List<WakeUpDayPlan> _days = [];
+    private WakeUpDayPlan? _next;
+    private bool _wheel;
+    private string? _keyword;
+
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private WakeUpSettings Settings => WakeUp.Settings;
+    private TimeZoneInfo Zone => Clock.LocalTimeZone;
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private IReadOnlyList<DateTimeOffset> NextTimes => _next is null ? [] : TimesFor(_next);
+
+    protected override async Task OnInitializedAsync()
+    {
+        WakeUp.Changed += OnChanged;
+        await WakeUp.EnsureLoadedAsync();
+        await Store.EnsureLoadedAsync();
+        Compute();
+        await WakeUp.RegenerateAsync(); // a fresh week
+    }
+
+    private void Compute()
+    {
+        var now = Clock.GetUtcNow();
+        _days = WakeUp.LastPlan.Select(p => p.Day).Distinct().Order().Select(d => WakeUp.DayPlan(d)!).ToList();
+        _next = _days.FirstOrDefault(d => TimesFor(d).Any(t => t > now));
+    }
+
+    /// <summary>The day's alarm times as they will ring (the user's edits included), or the plan's when none exist.</summary>
+    private IReadOnlyList<DateTimeOffset> TimesFor(WakeUpDayPlan plan)
+    {
+        var alarms = WakeUp.AlarmsFor(plan.Day).Where(a => a.Enabled && a.Date is not null).ToList();
+        return alarms.Count > 0
+            ? alarms.Select(a => OnCue.Core.Alarms.AlarmSchedule.At(a.Date!.Value, a.Time, Zone)).Order().ToList()
+            : [];
+    }
+
+    private string DaySubtitle(WakeUpDayPlan plan) =>
+        plan.Anchor is { } a && plan.Gap is WakeUpGap.None
+            ? L["WakeUp_For", a.Title, UiFormat.Time(a.Start, Zone)]
+            : plan.Anchor is { } b && plan.Gap == WakeUpGap.TooEarly
+                ? $"{L["WakeUp_For", b.Title, UiFormat.Time(b.Start, Zone)]} · {WakeUpFormat.Gap(plan.Gap, L)}"
+                : WakeUpFormat.Gap(plan.Gap, L);
+
+    private string Time(TimeOnly t) => t.ToString("t", CultureInfo.CurrentCulture);
+
+    private async Task SkipAsync(DateOnly day, bool skip)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await WakeUp.SetSkipAsync(day, skip);
+    }
+
+    private Task SetEarliestOnAsync(bool on) => WakeUp.SaveSettingsAsync(s => s with { EarliestTime = on ? new TimeOnly(5, 30) : null });
+
+    private Task SetEarliestAsync(TimeOnly t) => WakeUp.SaveSettingsAsync(s => s with { EarliestTime = t });
+
+    private Task SetVacationAsync(bool on) => WakeUp.SaveSettingsAsync(s => s with { Vacation = on, VacationUntil = on ? s.VacationUntil : null });
+
+    private Task SetVacationUntilAsync(ChangeEventArgs e) =>
+        WakeUp.SaveSettingsAsync(s => s with
+        {
+            VacationUntil = DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null,
+        });
+
+    private async Task AddKeywordAsync()
+    {
+        var word = _keyword?.Trim();
+        if (string.IsNullOrEmpty(word)) return;
+        _keyword = null;
+        await WakeUp.SaveSettingsAsync(s => s with { IgnoreKeywords = [.. s.IgnoreKeywords, word] });
+    }
+
+    private Task RemoveKeywordAsync(string word) =>
+        WakeUp.SaveSettingsAsync(s => s with { IgnoreKeywords = s.IgnoreKeywords.Where(k => k != word).ToList() });
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose() => WakeUp.Changed -= OnChanged;
+}

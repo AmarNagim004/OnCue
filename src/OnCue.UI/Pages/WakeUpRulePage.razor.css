@@ -1,0 +1,47 @@
+::deep .rule-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.rule-preview-label {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rule-preview-empty,
+.rule-preview-note {
+  color: var(--color-text-secondary);
+  font-size: var(--text-subhead);
+}
+
+.rule-preview-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rule-preview-day + .rule-preview-day {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-separator, var(--color-border));
+}
+
+.rule-preview-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.rule-preview-when span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-subhead);
+}
+
+.rule-actions {
+  margin-top: var(--space-5);
+}

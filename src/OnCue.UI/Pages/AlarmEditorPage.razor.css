@@ -15,119 +15,41 @@
   min-height: 1.4em;
 }
 
-.alarm-ed-field {
+::deep .alarm-ed-wake {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  background: var(--color-primary-soft);
 }
 
-.alarm-ed-days {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
-.alarm-ed-day {
+.alarm-ed-wake-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--color-fill);
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease-spring), transform var(--dur-fast) var(--ease-spring);
-}
-
-.alarm-ed-day:active {
-  transform: scale(0.92);
-}
-
-.alarm-ed-day.is-on {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--radius-md);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.alarm-ed-chips {
+.alarm-ed-wake-text {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-subhead);
 }
 
-.alarm-ed-hint,
-.alarm-ed-example {
-  color: var(--color-text-tertiary);
+.alarm-ed-wake-text span {
+  color: var(--color-text-secondary);
+}
+
+.alarm-ed-wake-text .alarm-ed-wake-edited {
+  color: var(--color-accent-text);
   font-size: var(--text-footnote);
-}
-
-.alarm-ed-example {
-  font-variant-numeric: tabular-nums;
-}
-
-.alarm-ed-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.alarm-ed-stepper-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.alarm-ed-stepper-value {
-  min-width: 2.5ch;
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: var(--text-title3);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.alarm-ed-sound {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3) 0 0;
-}
-
-.alarm-ed-sound + .alarm-ed-sound {
-  border-top: 1px solid var(--color-separator, var(--color-border));
-}
-
-.alarm-ed-sound-pick {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 52px;
-  padding: 0 var(--space-4);
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.alarm-ed-radio {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border: 2px solid var(--color-border-strong, var(--color-text-tertiary));
-  border-radius: 50%;
-  transition: border-width var(--dur-fast) var(--ease-spring), border-color var(--dur-fast);
-}
-
-.alarm-ed-sound.is-selected .alarm-ed-radio {
-  border-width: 7px;
-  border-color: var(--color-primary);
+  font-weight: var(--weight-medium);
 }
 
 .alarm-ed-actions {

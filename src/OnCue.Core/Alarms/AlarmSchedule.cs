@@ -15,6 +15,12 @@ public static class AlarmSchedule
             return null;
         }
 
+        if (alarm.Date is { } date)
+        {
+            var once = At(date, alarm.Time, zone);
+            return once > now && alarm.SkipDate != date ? once : null;
+        }
+
         var from = alarm.NotBefore is { } nb && nb > now ? nb : now;
         var localFrom = TimeZoneInfo.ConvertTime(from, zone);
         var day = DateOnly.FromDateTime(localFrom.DateTime);

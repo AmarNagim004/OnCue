@@ -1,0 +1,60 @@
+@using OnCue.Core.Alarms
+@implements IDisposable
+@inject AlarmService Alarms
+@inject IHaptics Haptics
+@* Alarm sound (with preview), gradual volume and vibration. *@
+<OcListGroup Header="@L["Alarm_Sound"]">
+    @foreach (var key in AlarmSounds.All)
+    {
+        var k = key;
+        var selected = Sound == k;
+        <div class="oc-sound @(selected ? "is-selected" : null)">
+            <button type="button" class="oc-sound-pick" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => PickAsync(k)">
+                <span class="oc-radio" aria-hidden="true"></span>
+                @L[$"Sound_{k}"]
+            </button>
+            <OcIconButton Icon="@(_previewing == k ? "stop" : "play")" Label="@L["Alarm_Preview"]" Small OnClick="() => PreviewAsync(k)" />
+        </div>
+    }
+    <OcListRow Icon="volume" IconTone="Tone.Neutral" Title="@L["Alarm_Gradual"]" Subtitle="@L["Alarm_GradualHint"]" Chevron="false">
+        <Trailing><OcToggle Checked="GradualVolume" CheckedChanged="GradualVolumeChanged" AriaLabel="@L["Alarm_Gradual"]" /></Trailing>
+    </OcListRow>
+    <OcListRow Icon="vibrate" IconTone="Tone.Neutral" Title="@L["Alarm_Vibrate"]" Chevron="false">
+        <Trailing><OcToggle Checked="Vibrate" CheckedChanged="VibrateChanged" AriaLabel="@L["Alarm_Vibrate"]" /></Trailing>
+    </OcListRow>
+</OcListGroup>
+
+@code {
+    private string? _previewing;
+
+    [Parameter] public string Sound { get; set; } = AlarmSounds.Default;
+    [Parameter] public EventCallback<string> SoundChanged { get; set; }
+    [Parameter] public bool GradualVolume { get; set; }
+    [Parameter] public EventCallback<bool> GradualVolumeChanged { get; set; }
+    [Parameter] public bool Vibrate { get; set; }
+    [Parameter] public EventCallback<bool> VibrateChanged { get; set; }
+
+    private async Task PickAsync(string key)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await SoundChanged.InvokeAsync(key);
+        _previewing = key;
+        await Alarms.Scheduler.PreviewAsync(key);
+    }
+
+    private async Task PreviewAsync(string key)
+    {
+        _previewing = _previewing == key ? null : key;
+        await Alarms.Scheduler.PreviewAsync(_previewing);
+    }
+
+    /// <summary>Stops a preview that is playing (before saving or testing).</summary>
+    public Task StopPreviewAsync()
+    {
+        _previewing = null;
+        StateHasChanged();
+        return Alarms.Scheduler.PreviewAsync(null);
+    }
+
+    public void Dispose() => _ = Alarms.Scheduler.PreviewAsync(null);
+}

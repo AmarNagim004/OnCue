@@ -3,6 +3,7 @@
 @inject ThemeService Theme
 @inject IPlatformInfo Platform
 @inject CalendarStore Store
+@inject OnCue.Core.WakeUp.WakeUpService WakeUp
 
 <PageTitle>@L["Settings_Title"] · @AppInfo.Name</PageTitle>
 
@@ -13,9 +14,8 @@
                Value="@(Store.Sources.Count > 0 ? Store.Sources.Count.ToString(CultureInfo.CurrentCulture) : null)" />
     <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Settings_Reminders"]" Subtitle="@L["Settings_RemindersHint"]" Href="settings/reminders"
                Value="@(Store.Settings.Reminders.Enabled ? null : L["Reminders_Off"].Value)" />
-    <OcListRow Icon="sunrise" IconTone="Tone.Warning" Title="@L["Settings_WakeUp"]" Chevron="false">
-        <Trailing><OcBadge>@L["Common_ComingSoon"]</OcBadge></Trailing>
-    </OcListRow>
+    <OcListRow Icon="sunrise" IconTone="Tone.Warning" Title="@L["Settings_WakeUp"]" Subtitle="@L["Settings_WakeUpHint"]" Href="settings/wakeup"
+               Value="@WakeUpValue" />
 </OcListGroup>
 
 <OcListGroup Header="@L["Settings_Appearance"]">
@@ -40,6 +40,18 @@
 @code {
     private SegmentOption<ThemePreference>[] _themeOptions = [];
 
+    /// <summary>"Vacation", the number of rules that are on, or "Off".</summary>
+    private string WakeUpValue
+    {
+        get
+        {
+            var s = WakeUp.Settings;
+            if (s.Vacation) return L["WakeUp_VacationShort"];
+            var on = s.Rules.Count(r => r.Enabled);
+            return on > 0 ? on.ToString(CultureInfo.CurrentCulture) : L["Reminders_Off"];
+        }
+    }
+
 #if DEBUG
     private static readonly bool ShowDeveloperTools = true;
 #else
@@ -56,6 +68,7 @@
         ];
         Theme.Changed += OnThemeChanged;
         _ = Store.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
+        _ = WakeUp.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
     }
 
     private void OnThemeChanged() => InvokeAsync(StateHasChanged);

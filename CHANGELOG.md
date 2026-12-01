@@ -1,5 +1,74 @@
 # Changelog
 
+## Milestone 7: AlarmKit (2026-12-01)
+
+### Real alarms on iPhone (iOS 26+)
+- On iOS 26 and later, OnCue alarms (your own and wake-up rules) are now **system alarms through AlarmKit**: they ring in silent mode and Focus and show Apple's alarm screen on the lock screen, tinted Cue Orange, with **Stop** and, for alarms without a mission, **Snooze**.
+- **Missions are still enforced:** an alarm with a mission rings again every **2 minutes** (10 times) after Stop, titled "… · finish your mission in OnCue", until you finish the mission in the app. Opening OnCue during that time goes straight to the mission, and finishing it cancels the rest. In a wake-up series the follow-ups stop where the next alarm begins.
+- **With OnCue open,** a system alarm becomes OnCue's own ringing screen (mission, ducking, snooze limit) and the system alert is silenced.
+- **Permission:** asked once, when you save your first alarm or wake-up rule. If it's not given, the Alarms page shows "Let your alarms ring like real alarms" with **Fix** (asks, or opens OnCue in Settings). Until then, and on iOS 17–25, alarms work as before (notification chains), and the Alarms page says which of the two is in use.
+
+### How it's built
+- **`src/OnCue.AlarmKit`:** one Swift file with a C interface (`OnCueAlarmKit.swift`) and `build.sh`, which compiles it with `swiftc` into `OnCueAlarmKit.xcframework` (iPhone + simulator). There's no Xcode project and no binding project. AlarmKit is weak-linked, so older iOS versions still start.
+- Both iOS workflows build the framework before the app. The `.ipa` job fails if the framework or `NSAlarmKitUsageDescription` is missing from the app.
+- The C# side is `Platforms/iOS/IosAlarmKit.cs` (P/Invoke + unmanaged callbacks). `IosAlarmScheduler` picks system alarms or notification chains per re-arm.
+- Core:
+  - `IAlarmScheduler.Style` (`Single` / `NotificationChain` / `SystemAlarms`) replaces `UsesNotificationChains`.
+  - `AlarmPlanner` plans follow-ups and the system-alarm list. Ids are stable hashes, so a re-arm only touches what changed.
+  - `RingWindow` decides when an unanswered ring still counts as ringing.
+- Cue Orange for the alarm tint comes from `brand.css` at build time (`BrandAccent`).
+
+### Fixes found while building
+- A one-off alarm the app picked up mid-chain (iOS, app opened while it was going) stayed on and would have rung again the next day after its mission. It now turns off like any one-off that rang.
+
+### Tests
+- 337 unit tests (+4): follow-ups only for mission alarms and trimmed to the next ring; the 48-alarm budget; the system-alarm list (stable ids, new id on change, follow-up titles, snooze only without a mission, past times left out); the service end to end (no notification slots reserved, a mission still due after Stop, the ring's follow-ups moved after opening the app, completion clears them, a plain alarm answered on the lock screen shows nothing and turns off).
+
+### Verified
+- Core tests; the Android, web and iOS (compile) builds; the iOS build compiles the AlarmKit interop code.
+- **Not verified yet:** the Swift bridge itself has only been written, not compiled; it compiles in CI on the next push (the two iOS workflows). Nothing has run on an iPhone: see `docs/test-checklists/m7-alarmkit.md`.
+
+## Milestone 6: Wake-up rules (2026-12-01)
+
+### Wake-up rules
+- **Settings → Wake-up rules** (was "Soon"): the next wake-up ("Tomorrow · 8:00 – 8:10 for Web App. Development at 9:00"), your rules, the **coming days** one by one (each can be switched off), and settings for all rules:
+  - **Never before** (default 05:30): an earlier series moves later and keeps its spacing;
+  - **Vacation mode**, with an optional last day;
+  - **Never wake me for**: words in a title that never count (case and accents ignored).
+- **Rule editor:**
+  - days; first alarm 5 min – 4 h before; 1–10 alarms, 1–30 min apart;
+  - optional different lead time for **online** events;
+  - which **calendars** count (default: all, including ones added later);
+  - mission, with **only on the last alarm** (default); sound; snooze (off by default); name; on/off; delete.
+  - A live **"With your calendar"** preview shows the next three days with your real events.
+- **What counts as the first event:** timed, not cancelled or hidden, in a chosen calendar, not marked "Don't wake me for this" (event or series), no ignored word in the title, and not an HR "n.v.t." placeholder.
+- Alarms are generated for **today plus 7 days** and regenerated after every sync, edit or rule change, on app open and resume, every 15 minutes, in background refresh (Android job, iOS refresh task), and after a time-zone change on Android. **Never duplicated:** each slot has a stable id and is updated in place.
+- **Timetable changes:** when a sync moves or cancels the first event of today or tomorrow, the alarms move, and a **quiet notification** says so ("Tomorrow now starts at 11:00 · Software construction · alarms moved to 10:00 – 10:10", or "No wake-up alarm tomorrow"). Tapping it opens the event. Your own edits don't trigger it, and nothing moves once the morning's first alarm has rung.
+- Finishing a **mission** on a wake-up alarm turns off the rest of that morning; stopping an alarm that has no mission doesn't.
+
+### Alarms page, editor, Today
+- **Alarms page:** a **Wake-up** section with a card per day (event, time pills, mission icon on the last one, a switch to skip the day with Undo) above **Your alarms**. Without rules, a card invites you to set one up.
+- **Wake-up alarm editor:** shows where the alarm comes from ("Alarm 2 of 3 before Web App. Development at 9:00"), has an on/off switch for just this alarm, no repeat or delete, **Reset to the rule**, and a link to the rule. Changes you make are kept when the alarms are regenerated; a moved time stays moved by the same number of minutes if the event moves. Edited alarms get a dot on their pill.
+- **Today:** the Tomorrow card shows the event the alarms are for and the alarm times, with **Skip** (and Undo). Without rules it links to the setup.
+- The alarm editor's mission, sound, snooze and day pickers are now shared components (`Components/Alarms`), also used by the rule editor.
+
+### iPhone
+- A week of wake-up series is far more than the 40 alarm notification slots. Each ring's chain now stops where the next ring begins (the series takes over), and rings are armed nearest first until the budget is full. Later ones are armed on the next open, resume or background refresh, which now also regenerates and re-arms.
+- Opening the app halfway through an unanswered series shows the **latest** alarm (the one that may carry the mission), not the first.
+
+### Roadmap
+- Added at your request (spec §11, DECISIONS §16): **M7 AlarmKit** (iPhone alarms that behave like the Clock app) and **M8 work schedule calendar** (a manual calendar with times per day and a per-day "may wake me" switch). Polish moves to **M9**.
+
+### Fixes found while building
+- Page-scoped `::deep` styles never applied on the Alarms page and in the alarm editor (no page-rendered element above the cards). The alarm editor's time card is now centred as intended, and the permission warnings get their styling.
+
+### Tests
+- 333 unit tests (+34): planning (first event, 8-day window, every exclusion incl. "n.v.t." and keywords, calendar filter, online lead, earliest-time shift and drop, skip and vacation, DST weekend, stable slot ids), reconciling (dated alarms with the mission on the last, idempotency, moved and cancelled first event with notices, no notice without a sync or for a skipped day, user edits surviving a moved event, frozen morning, only future slots, clean-up, ringing/snoozed never deleted, no two rules at the same minute, edits keep an alarm dated), iOS chain trimming within the budget, and the service end to end (generate and arm, restart, sync notice text, "Don't wake me" on event and series, hidden and HR placeholder, mission silences the rest, no-mission keeps the series, edits kept and reset, skip and delete, iOS mid-series ring).
+
+### Verified
+- **Web (preview browser):** imported a test week; the rule editor preview matched the calendar (8:00/8:05/8:10 for a 9:00 class; online event with its own lead time); saving generated the alarms on the Alarms page and the Coming days list; an ignore word moved Friday to the next event; Today's Tomorrow card showed the times; Skip and Undo worked; editing a wake-up alarm's sound marked it as edited. No console errors.
+- **Not verified:** ringing on real phones, the move/cancel notification after a real feed change, overnight background refresh, iPhone budget behaviour.
+
 ## Milestone 5: Alarms (2026-12-01)
 
 ### Alarms

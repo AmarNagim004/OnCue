@@ -205,7 +205,6 @@
   <data name="Today_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
   <data name="Today_TomorrowFree" xml:space="preserve"><value>Nothing planned tomorrow. Sleep in.</value></data>
   <data name="Today_TomorrowStarts" xml:space="preserve"><value>Your day starts with</value></data>
-  <data name="Today_WakeUpSoon" xml:space="preserve"><value>Automatic wake-up alarms arrive in a later update.</value></data>
   <data name="UrlProblem_Empty" xml:space="preserve"><value>Paste a link first.</value></data>
   <data name="UrlProblem_HasCredentials" xml:space="preserve"><value>Links with a username and password aren't supported.</value></data>
   <data name="UrlProblem_None" xml:space="preserve"><value>OK</value></data>
@@ -411,6 +410,10 @@
   <data name="AlarmPerm_BatteryHint" xml:space="preserve"><value>Let OnCue run without battery restrictions so alarms always ring.</value></data>
   <data name="AlarmPerm_Motion" xml:space="preserve"><value>Step counting is off</value></data>
   <data name="AlarmPerm_MotionHint" xml:space="preserve"><value>Allow physical activity so the Steps mission can count.</value></data>
+  <data name="AlarmPerm_SystemAlarms" xml:space="preserve"><value>Let your alarms ring like real alarms</value></data>
+  <data name="AlarmPerm_SystemAlarmsHint" xml:space="preserve"><value>Allow alarms for OnCue so they ring in silent mode and Focus, with the alarm screen on your lock screen.</value></data>
+  <data name="Alarm_FollowUpTitle" xml:space="preserve"><value>{0} · finish your mission in OnCue</value></data>
+  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Alarms ring like the Clock app, also in silent mode and Focus. If you tap Stop before finishing the mission, the alarm rings again every {0} minutes until you finish it in OnCue.</value></data>
   <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Alarm</value></data>
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tap to stop</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue and finish your mission to stop the alarm.</value></data>
@@ -497,4 +500,98 @@
   <data name="Ring_NothingRinging" xml:space="preserve"><value>No alarm is ringing.</value></data>
   <data name="Ring_DoneLead" xml:space="preserve"><value>Alarm stopped. Have a good day.</value></data>
   <data name="Ring_DoneGo" xml:space="preserve"><value>Go to Today</value></data>
+  <data name="Settings_WakeUpHint" xml:space="preserve"><value>Alarms before your first event</value></data>
+  <data name="WakeUp_Title" xml:space="preserve"><value>Wake-up rules</value></data>
+  <data name="WakeUp_WebNote" xml:space="preserve"><value>Wake-up alarms ring only in the OnCue app on your phone. You can see and set up rules here.</value></data>
+  <data name="WakeUp_IntroTitle" xml:space="preserve"><value>Wake up for your first event</value></data>
+  <data name="WakeUp_IntroBody" xml:space="preserve"><value>OnCue sets alarms before the first event of each day, and moves them when your timetable changes.</value></data>
+  <data name="WakeUp_AddRule" xml:space="preserve"><value>Add a rule</value></data>
+  <data name="WakeUp_Next" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="WakeUp_For" xml:space="preserve"><value>For {0} at {1}</value></data>
+  <data name="WakeUp_NoneSoon" xml:space="preserve"><value>No wake-up alarms this week</value></data>
+  <data name="WakeUp_NoneSoonBody" xml:space="preserve"><value>None of your rules found a first event in the next 7 days.</value></data>
+  <data name="WakeUp_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="WakeUp_Week" xml:space="preserve"><value>Coming days</value></data>
+  <data name="WakeUp_WeekHint" xml:space="preserve"><value>Turn a day off to skip its wake-up alarms (for example, "Skip tomorrow").</value></data>
+  <data name="WakeUp_DayToggle" xml:space="preserve"><value>Wake-up alarms on {0}</value></data>
+  <data name="WakeUp_Skipped" xml:space="preserve"><value>Wake-up alarms off · {0}</value></data>
+  <data name="WakeUp_Guards" xml:space="preserve"><value>For all rules</value></data>
+  <data name="WakeUp_Earliest" xml:space="preserve"><value>Never before</value></data>
+  <data name="WakeUp_EarliestHint" xml:space="preserve"><value>If the first alarm would be earlier, the alarms start at this time instead.</value></data>
+  <data name="WakeUp_EarliestAt" xml:space="preserve"><value>Earliest alarm</value></data>
+  <data name="WakeUp_Vacation" xml:space="preserve"><value>Vacation mode</value></data>
+  <data name="WakeUp_VacationHint" xml:space="preserve"><value>No wake-up alarms. Your own alarms still ring.</value></data>
+  <data name="WakeUp_VacationShort" xml:space="preserve"><value>Vacation</value></data>
+  <data name="WakeUp_VacationOn" xml:space="preserve"><value>Vacation mode is on</value></data>
+  <data name="WakeUp_VacationUntil" xml:space="preserve"><value>No wake-up alarms through {0}.</value></data>
+  <data name="WakeUp_VacationOpen" xml:space="preserve"><value>No wake-up alarms until you turn it off.</value></data>
+  <data name="WakeUp_VacationLastDay" xml:space="preserve"><value>Last day off (optional)</value></data>
+  <data name="WakeUp_VacationLastDayHint" xml:space="preserve"><value>Wake-up alarms come back the day after. Leave empty to turn it off yourself.</value></data>
+  <data name="WakeUp_Ignore" xml:space="preserve"><value>Never wake me for</value></data>
+  <data name="WakeUp_IgnoreHint" xml:space="preserve"><value>Events whose title contains one of these words never count as the first event. Events with location "n.v.t." never count either.</value></data>
+  <data name="WakeUp_IgnoreAdd" xml:space="preserve"><value>Word in the title</value></data>
+  <data name="WakeUp_IgnorePlaceholder" xml:space="preserve"><value>Reservation, Placeholder…</value></data>
+  <data name="WakeUp_IgnoreAddButton" xml:space="preserve"><value>Add</value></data>
+  <data name="WakeUp_NoDays" xml:space="preserve"><value>No days</value></data>
+  <data name="WakeUp_LeadBefore" xml:space="preserve"><value>{0} before</value></data>
+  <data name="WakeUp_OneAlarm" xml:space="preserve"><value>1 alarm</value></data>
+  <data name="WakeUp_Series" xml:space="preserve"><value>{0} alarms, {1} min apart</value></data>
+  <data name="WakeUp_GapNoEvents" xml:space="preserve"><value>No event that counts</value></data>
+  <data name="WakeUp_GapSkipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="WakeUp_GapVacation" xml:space="preserve"><value>Vacation</value></data>
+  <data name="WakeUp_GapTooEarly" xml:space="preserve"><value>Starts before your earliest alarm time</value></data>
+  <data name="WakeRule_New" xml:space="preserve"><value>New wake-up rule</value></data>
+  <data name="WakeRule_Edit" xml:space="preserve"><value>Wake-up rule</value></data>
+  <data name="WakeRule_NotFound" xml:space="preserve"><value>This rule no longer exists</value></data>
+  <data name="WakeRule_Preview" xml:space="preserve"><value>With your calendar</value></data>
+  <data name="WakeRule_PickDays" xml:space="preserve"><value>Pick the days this rule wakes you.</value></data>
+  <data name="WakeRule_PreviewEmpty" xml:space="preserve"><value>No events on these days in the coming week.</value></data>
+  <data name="WakeRule_Days" xml:space="preserve"><value>Days</value></data>
+  <data name="WakeRule_DaysHint" xml:space="preserve"><value>The day of the first event. A very early event can wake you the evening before.</value></data>
+  <data name="WakeRule_Timing" xml:space="preserve"><value>Alarms</value></data>
+  <data name="WakeRule_Lead" xml:space="preserve"><value>First alarm</value></data>
+  <data name="WakeRule_Count" xml:space="preserve"><value>Number of alarms</value></data>
+  <data name="WakeRule_Gap" xml:space="preserve"><value>Every</value></data>
+  <data name="WakeRule_Online" xml:space="preserve"><value>Different time for online events</value></data>
+  <data name="WakeRule_OnlineHint" xml:space="preserve"><value>No travel needed, so you can sleep a bit longer.</value></data>
+  <data name="WakeRule_OnlineLead" xml:space="preserve"><value>First alarm (online)</value></data>
+  <data name="WakeRule_Calendars" xml:space="preserve"><value>Calendars that count</value></data>
+  <data name="WakeRule_CalendarsHint" xml:space="preserve"><value>All-day, cancelled and hidden events never count, nor events you marked "Don't wake me for this".</value></data>
+  <data name="WakeRule_AllCalendars" xml:space="preserve"><value>All calendars</value></data>
+  <data name="WakeRule_LastOnly" xml:space="preserve"><value>Mission only on the last alarm</value></data>
+  <data name="WakeRule_LastOnlyHint" xml:space="preserve"><value>Earlier alarms stop with one tap. Finishing the mission turns off the rest of that morning.</value></data>
+  <data name="WakeRule_SnoozeHint" xml:space="preserve"><value>Off by default: the next alarm in the series is your snooze.</value></data>
+  <data name="WakeRule_Name" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="WakeRule_NamePlaceholder" xml:space="preserve"><value>School days, Work…</value></data>
+  <data name="WakeRule_Enabled" xml:space="preserve"><value>Rule on</value></data>
+  <data name="WakeRule_Delete" xml:space="preserve"><value>Delete rule</value></data>
+  <data name="WakeRule_Deleted" xml:space="preserve"><value>Rule deleted</value></data>
+  <data name="WakeRule_Saved" xml:space="preserve"><value>Saved: {0} wake-up alarms set for the coming week</value></data>
+  <data name="WakeRule_SavedNone" xml:space="preserve"><value>Saved. No wake-up alarms needed this week.</value></data>
+  <data name="WakeAlarm_Title" xml:space="preserve"><value>Wake-up alarm</value></data>
+  <data name="WakeAlarm_From" xml:space="preserve"><value>Wake-up alarm · {0}</value></data>
+  <data name="WakeAlarm_Detail" xml:space="preserve"><value>Alarm {0} of {1} before {2} at {3}.</value></data>
+  <data name="WakeAlarm_Edited" xml:space="preserve"><value>You changed this alarm. Your changes stay if the event moves.</value></data>
+  <data name="WakeAlarm_Passed" xml:space="preserve"><value>Already rang</value></data>
+  <data name="WakeAlarm_Reset" xml:space="preserve"><value>Reset to the rule</value></data>
+  <data name="WakeAlarm_ResetDone" xml:space="preserve"><value>Back to the rule's settings</value></data>
+  <data name="WakeAlarm_On" xml:space="preserve"><value>This alarm on</value></data>
+  <data name="WakeAlarm_OnHint" xml:space="preserve"><value>Turn off just this one; the rest of the series still rings.</value></data>
+  <data name="WakeAlarm_EditRule" xml:space="preserve"><value>Edit the wake-up rule</value></data>
+  <data name="WakeText_AlarmTitle" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="WakeText_MovedToday" xml:space="preserve"><value>Today now starts at {0}</value></data>
+  <data name="WakeText_MovedTomorrow" xml:space="preserve"><value>Tomorrow now starts at {0}</value></data>
+  <data name="WakeText_MovedBody" xml:space="preserve"><value>{0} · alarms moved to {1}</value></data>
+  <data name="WakeText_MovedBodyOne" xml:space="preserve"><value>{0} · alarm moved to {1}</value></data>
+  <data name="WakeText_GoneToday" xml:space="preserve"><value>No wake-up alarm today</value></data>
+  <data name="WakeText_GoneTomorrow" xml:space="preserve"><value>No wake-up alarm tomorrow</value></data>
+  <data name="WakeText_GoneBody" xml:space="preserve"><value>{0} was cancelled or moved, so its alarms are off.</value></data>
+  <data name="Alarms_WakeUp" xml:space="preserve"><value>Wake-up</value></data>
+  <data name="Alarms_WakeUpRules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Alarms_Yours" xml:space="preserve"><value>Your alarms</value></data>
+  <data name="Today_WakeSkip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Today_WakeSkipped" xml:space="preserve"><value>Wake-up alarms skipped</value></data>
+  <data name="Today_WakeAria" xml:space="preserve"><value>Tomorrow's wake-up alarms</value></data>
+  <data name="Today_WakeSetUp" xml:space="preserve"><value>Set up wake-up alarms</value></data>
+  <data name="Today_WakeNone" xml:space="preserve"><value>No wake-up alarms</value></data>
 </root>

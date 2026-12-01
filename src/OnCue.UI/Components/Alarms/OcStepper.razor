@@ -1,0 +1,29 @@
+@* A number with − and + buttons ("Alarms  − 3 +"). Format turns the number into its display text ("60 min"). *@
+<div class="oc-stepper @Class">
+    <span class="oc-stepper-text">
+        <span class="oc-stepper-label">@Label</span>
+        @if (Hint is not null)
+        {
+            <span class="oc-stepper-hint">@Hint</span>
+        }
+    </span>
+    <span class="oc-stepper-controls">
+        <OcIconButton Icon="minus" Label="@($"{L["Common_Less"]}: {Label}")" Variant="IconButtonVariant.Tonal" Disabled="Value <= Min" OnClick="() => SetAsync(Value - Step)" />
+        <span class="oc-stepper-value" aria-live="polite">@(Format?.Invoke(Value) ?? Value.ToString(CultureInfo.CurrentCulture))</span>
+        <OcIconButton Icon="plus" Label="@($"{L["Common_More"]}: {Label}")" Variant="IconButtonVariant.Tonal" Disabled="Value >= Max" OnClick="() => SetAsync(Value + Step)" />
+    </span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 100;
+    [Parameter] public int Step { get; set; } = 1;
+    [Parameter] public Func<int, string>? Format { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private Task SetAsync(int value) => ValueChanged.InvokeAsync(Math.Clamp(value, Min, Max));
+}

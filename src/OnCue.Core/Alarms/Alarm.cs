@@ -95,11 +95,22 @@ public sealed record Alarm
     /// </summary>
     public DateTimeOffset? NotBefore { get; init; }
 
+    /// <summary>
+    /// Rings once on exactly this date (wake-up alarms), never on a later day. Null = the next occurrence of
+    /// <see cref="Time"/> (or the repeat days).
+    /// </summary>
+    public DateOnly? Date { get; init; }
+
+    /// <summary>Set when a wake-up rule made this alarm (see <see cref="WakeUp.WakeUpPlanner"/>).</summary>
+    public WakeUp.WakeUpLink? WakeUp { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
 
-    public bool Repeats => RepeatDays.Count > 0;
+    public bool Repeats => Date is null && RepeatDays.Count > 0;
+
+    public bool IsWakeUp => WakeUp is not null;
 }
 
 /// <summary>The alarm sounds bundled with the app (wwwroot/sounds; linked into Android raw and the iOS bundle).</summary>

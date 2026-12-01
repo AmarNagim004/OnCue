@@ -14,7 +14,7 @@ internal sealed class WebAlarmScheduler(IJSRuntime js) : IAlarmScheduler
 
     public bool CanRing => false;
 
-    public bool UsesNotificationChains => false;
+    public RingStyle Style => RingStyle.Single;
 
     private Task<IJSObjectReference> Module() => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./js/alarm.js").AsTask();
 

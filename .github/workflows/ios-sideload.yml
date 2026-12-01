@@ -45,6 +45,10 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install maui-ios
 
+      - name: Build the AlarmKit bridge (Swift xcframework)
+        # OnCue.App links it when it exists (iOS 26+ system alarms); see src/OnCue.AlarmKit and DECISIONS §17.
+        run: bash src/OnCue.AlarmKit/build.sh
+
       - name: Build (Release, device, unsigned)
         # OnCueIosOnly limits the App project to net10.0-ios, so this runner doesn't need the Android workload.
         run: >
@@ -63,6 +67,9 @@ jobs:
           if [ -z "$app" ]; then echo "No .app bundle found"; exit 1; fi
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
           name="OnCue-${version}-${GITHUB_SHA::7}-unsigned.ipa"
+          # The AlarmKit bridge must be inside the app, or iPhones on iOS 26+ fall back to notification chains.
+          test -x "$app/Frameworks/OnCueAlarmKit.framework/OnCueAlarmKit" || { echo "::error::OnCueAlarmKit.framework is missing from the app"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :NSAlarmKitUsageDescription' "$app/Info.plist"
           mkdir -p out/Payload
           cp -R "$app" out/Payload/
           (cd out && zip -qry "$name" Payload)

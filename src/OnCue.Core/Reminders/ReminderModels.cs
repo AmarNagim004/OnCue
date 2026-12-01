@@ -45,6 +45,8 @@ public enum ReminderKind
     Snooze,
     /// <summary>The rolling window was full: a quiet "open OnCue to keep reminders coming".</summary>
     Nudge,
+    /// <summary>A quiet heads-up shown once (e.g. "Tomorrow now starts at 11:00"). No actions.</summary>
+    Notice,
 }
 
 /// <summary>One local notification the platform should have pending.</summary>

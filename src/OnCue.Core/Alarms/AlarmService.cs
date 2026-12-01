@@ -2,6 +2,7 @@ using System.Text.Json;
 using OnCue.Core.Abstractions;
 using OnCue.Core.Reminders;
 using OnCue.Core.Storage;
+using OnCue.Core.WakeUp;
 
 namespace OnCue.Core.Alarms;
 
@@ -23,6 +24,11 @@ public sealed record AlarmStrings
     public string ChainBody { get; init; } = "Open OnCue and finish your mission to stop the alarm.";
 
     public string RingingBody { get; init; } = "Tap to stop";
+
+    /// <summary>Wake-up alarms without a label: {0} = event title, {1} = its start time.</summary>
+    public string WakeUpTitle { get; init; } = "{0} at {1}";
+
+    public System.Globalization.CultureInfo Culture { get; init; } = System.Globalization.CultureInfo.InvariantCulture;
 }
 
 /// <summary>
@@ -124,7 +130,23 @@ public sealed class AlarmService
         return snoozed is { } s && (next is null || s < next) ? s : next;
     }
 
-    public string TitleOf(Alarm alarm) => string.IsNullOrWhiteSpace(alarm.Label) ? Strings.DefaultTitle : alarm.Label.Trim();
+    public string TitleOf(Alarm alarm)
+    {
+        if (!string.IsNullOrWhiteSpace(alarm.Label))
+        {
+            return alarm.Label.Trim();
+        }
+
+        if (alarm.WakeUp is { } link)
+        {
+            var culture = Strings.Culture;
+            var pattern = culture.Equals(System.Globalization.CultureInfo.InvariantCulture) ? "HH:mm" : culture.DateTimeFormat.ShortTimePattern;
+            var start = TimeZoneInfo.ConvertTime(link.EventStart, _clock.LocalTimeZone).ToString(pattern, culture);
+            return string.Format(culture, Strings.WakeUpTitle, link.EventTitle, start);
+        }
+
+        return Strings.DefaultTitle;
+    }
 
     public async Task EnsureLoadedAsync()
     {
@@ -167,13 +189,24 @@ public sealed class AlarmService
         await EnsureLoadedAsync().ConfigureAwait(false);
         var now = _clock.GetUtcNow();
         var previous = Get(alarm.Id);
+        if (previous?.WakeUp is not null)
+        {
+            // A generated alarm: remember what the user changed so regenerating it keeps their edits.
+            alarm = WakeUpPlanner.RecordEdits(previous, alarm with
+            {
+                Mission = alarm.Mission.Normalized(),
+                Label = string.IsNullOrWhiteSpace(alarm.Label) ? null : alarm.Label.Trim(),
+            }, _clock.LocalTimeZone);
+        }
+
         var normalized = alarm with
         {
             Mission = alarm.Mission.Normalized(),
             RepeatDays = alarm.RepeatDays.Distinct().OrderBy(d => ((int)d + 6) % 7).ToList(),
             Label = string.IsNullOrWhiteSpace(alarm.Label) ? null : alarm.Label.Trim(),
             // A one-off alarm that is (re)armed rings at the next occurrence of its time from now on.
-            NotBefore = alarm.Repeats ? null : alarm.Enabled && (previous is null || !previous.Enabled || previous.Time != alarm.Time) ? now : alarm.NotBefore,
+            NotBefore = alarm.Repeats || alarm.Date is not null ? null
+                : alarm.Enabled && (previous is null || !previous.Enabled || previous.Time != alarm.Time) ? now : alarm.NotBefore,
             SkipDate = alarm.SkipDate is { } skip && skip < DateOnly.FromDateTime(_clock.GetLocalNow().DateTime) ? null : alarm.SkipDate,
             CreatedAt = previous?.CreatedAt ?? (alarm.CreatedAt == default ? now : alarm.CreatedAt),
             UpdatedAt = now,
@@ -238,6 +271,64 @@ public sealed class AlarmService
         await RearmAsync().ConfigureAwait(false);
     }
 
+    // ---------------------------------------------------------------- Wake-up alarms
+
+    /// <summary>
+    /// Replaces generated (wake-up) alarms in one step. <paramref name="reconcile"/> sees the stored generated
+    /// alarms and the runtime under the lock, so an edit saved at the same moment can't be overwritten.
+    /// Re-arms when anything changed.
+    /// </summary>
+    public async Task<WakeUpChanges> ApplyWakeUpAsync(Func<IReadOnlyCollection<Alarm>, AlarmRuntime, WakeUpChanges> reconcile)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        WakeUpChanges changes;
+        lock (_sync)
+        {
+            changes = reconcile(_alarms.Values.Where(a => a.WakeUp is not null).ToList(), _runtime);
+            foreach (var id in changes.Deletes)
+            {
+                _alarms.Remove(id);
+                _runtime = WithoutSnooze(_runtime, id);
+            }
+
+            foreach (var alarm in changes.Upserts)
+            {
+                _alarms[alarm.Id] = alarm;
+            }
+        }
+
+        if (changes.IsEmpty)
+        {
+            return changes;
+        }
+
+        await _storage.WriteAsync(AlarmsCollection,
+            changes.Upserts.Select(a => new KeyValuePair<string, string>(a.Id.ToString("N"), JsonSerializer.Serialize(a, CoreJson.Default.Alarm))).ToList(),
+            changes.Deletes.Select(id => id.ToString("N")).ToList()).ConfigureAwait(false);
+        await RearmAsync().ConfigureAwait(false);
+        return changes;
+    }
+
+    /// <summary>Forgets the user's edits of a generated alarm (the next regeneration restores the rule's settings).</summary>
+    public async Task ClearWakeUpEditsAsync(Guid id)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        Alarm? cleared = null;
+        lock (_sync)
+        {
+            if (_alarms.TryGetValue(id, out var alarm) && alarm.WakeUp is { } link)
+            {
+                cleared = alarm with { WakeUp = link with { Edits = WakeUpEdits.None, ShiftMinutes = 0 }, UpdatedAt = _clock.GetUtcNow() };
+                _alarms[id] = cleared;
+            }
+        }
+
+        if (cleared is not null)
+        {
+            await WriteAlarmAsync(cleared).ConfigureAwait(false);
+        }
+    }
+
     // ---------------------------------------------------------------- Arming
 
     /// <summary>
@@ -263,23 +354,13 @@ public sealed class AlarmService
                 runtime = _runtime;
             }
 
-            var rings = AlarmPlanner.Plan(alarms, runtime, now, _clock.LocalTimeZone, TitleOf, _scheduler.UsesNotificationChains).ToList();
+            var style = _scheduler.Style;
+            var rings = AlarmPlanner.Plan(alarms, runtime, now, _clock.LocalTimeZone, TitleOf, style).ToList();
 
-            // iOS: keep the chain of the ring in progress going until its mission is done.
-            if (_scheduler.UsesNotificationChains && runtime.Ringing is { } ringing && runtime.RingingSince is { } since && Get(ringing) is { } active)
+            // iOS: keep the ring in progress going until its mission is done.
+            if (style != RingStyle.Single && runtime.Ringing is { } ringing && runtime.RingingSince is { } since && Get(ringing) is { } active)
             {
-                var chain = rings.Count == 0 ? AlarmPlanner.MaxChainLength : rings[0].ChainLength;
-                rings.Insert(0, new ScheduledRing
-                {
-                    AlarmId = active.Id,
-                    Key = $"{active.Id:N}:active",
-                    At = since,
-                    Title = TitleOf(active),
-                    Sound = active.Sound,
-                    Vibrate = active.Vibrate,
-                    GradualVolume = active.GradualVolume,
-                    ChainLength = chain,
-                });
+                rings.Insert(0, AlarmPlanner.ActiveRing(active, since, now, TitleOf(active), style, rings));
             }
 
             await _scheduler.ArmAsync(rings).ConfigureAwait(false);
@@ -295,7 +376,7 @@ public sealed class AlarmService
 
             await WriteRuntimeAsync().ConfigureAwait(false);
 
-            var slots = _scheduler.UsesNotificationChains ? AlarmPlanner.Slots(rings.Where(r => r.At + TimeSpan.FromMinutes(r.ChainLength) > now).ToList()) : 0;
+            var slots = style == RingStyle.NotificationChain ? AlarmPlanner.Slots(rings.Where(r => r.At + r.ChainEvery * r.ChainLength > now).ToList()) : 0;
             if (_reminders.ReservedForAlarms != slots)
             {
                 _reminders.ReservedForAlarms = slots;
@@ -427,9 +508,29 @@ public sealed class AlarmService
         }
 
         var id = session.Alarm.Id;
+        List<Alarm> rest = [];
         lock (_sync)
         {
             _runtime = WithoutSnooze(_runtime, id) with { Ringing = null, RingingSince = null };
+
+            // A wake-up mission done means you're up: the rest of that morning's series stays quiet.
+            if (session.Alarm is { WakeUp: { } link, Mission.Kind: not MissionKind.None })
+            {
+                var now = _clock.GetUtcNow();
+                rest = _alarms.Values
+                    .Where(a => a.Enabled && a.WakeUp is { } l && l.RuleId == link.RuleId && l.Day == link.Day && l.Index > link.Index)
+                    .Select(a => a with { Enabled = false, WakeUp = a.WakeUp! with { Edits = a.WakeUp.Edits | WakeUpEdits.Enabled }, UpdatedAt = now })
+                    .ToList();
+                foreach (var a in rest)
+                {
+                    _alarms[a.Id] = a;
+                }
+            }
+        }
+
+        foreach (var a in rest)
+        {
+            await WriteAlarmAsync(a).ConfigureAwait(false);
         }
 
         await WriteRuntimeAsync().ConfigureAwait(false);
@@ -458,26 +559,38 @@ public sealed class AlarmService
 
     // ---------------------------------------------------------------- Helpers
 
-    /// <summary>Looks at rings that were armed for the past. Returns an alarm that is still ringing (iOS chain).</summary>
+    /// <summary>Looks at rings that were armed for the past. Returns an alarm that is still ringing (iOS).</summary>
     private async Task<Guid?> SettlePastRingsAsync(DateTimeOffset now)
     {
         Guid? ringing = null;
         List<Alarm> turnedOff = [];
+        var style = _scheduler.Style;
         lock (_sync)
         {
+            // iOS: the latest ring whose chain or follow-ups are still going and that nobody finished in the app is
+            // ringing (in a wake-up series that is the later alarm, which may be the one with the mission). A system
+            // alarm without a mission was answered on the lock screen: nothing left to do.
+            if (style != RingStyle.Single && _runtime.Ringing is null)
+            {
+                var going = _runtime.Armed
+                    .Where(r => r.Value <= now && _alarms.TryGetValue(r.Key, out var a) && now < r.Value + AlarmPlanner.RingWindow(a, style))
+                    .OrderByDescending(r => r.Value)
+                    .Select(r => (Guid?)r.Key)
+                    .FirstOrDefault();
+                if (going is { } id && _runtime.Armed.TryGetValue(id, out var since))
+                {
+                    _runtime = _runtime with { Ringing = id, RingingSince = since, SnoozedUntil = _runtime.SnoozedUntil.Where(s => s.Key != id).ToDictionary() };
+                    ringing = id;
+                }
+            }
+
             foreach (var (id, at) in _runtime.Armed)
             {
-                if (at > now || !_alarms.TryGetValue(id, out var alarm) || _runtime.Ringing == id)
+                // A one-off that rang is off now, also the one still ringing (it already rang; it rings on as the
+                // active ring until its mission is done).
+                if (at > now || !_alarms.TryGetValue(id, out var alarm))
                 {
                     continue;
-                }
-
-                var chainEnd = at + TimeSpan.FromMinutes(_scheduler.UsesNotificationChains ? AlarmPlanner.MaxChainLength : 0);
-                if (_scheduler.UsesNotificationChains && now < chainEnd && _runtime.Ringing is null)
-                {
-                    // iOS: the chain is still going and nobody stopped it in the app: it's ringing.
-                    _runtime = _runtime with { Ringing = id, RingingSince = at, SnoozedUntil = _runtime.SnoozedUntil.Where(s => s.Key != id).ToDictionary() };
-                    ringing = id;
                 }
 
                 if (!alarm.Repeats && alarm.Enabled && (alarm.NotBefore is null || at >= alarm.NotBefore))

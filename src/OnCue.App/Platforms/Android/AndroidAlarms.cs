@@ -27,7 +27,7 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
 
     public bool CanRing => true;
 
-    public bool UsesNotificationChains => false;
+    public RingStyle Style => RingStyle.Single;
 
     private static Context Ctx => Application.Context;
 
@@ -223,6 +223,7 @@ public sealed class AlarmSystemReceiver : BroadcastReceiver
     {
         var alarms = IPlatformApplication.Current?.Services.GetService<AlarmService>();
         var reminders = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Reminders.ReminderService>();
+        var wakeUp = IPlatformApplication.Current?.Services.GetService<OnCue.Core.WakeUp.WakeUpService>();
         if (alarms is null)
         {
             return;
@@ -234,6 +235,12 @@ public sealed class AlarmSystemReceiver : BroadcastReceiver
             try
             {
                 await alarms.RearmAsync();
+                if (wakeUp is not null)
+                {
+                    // A new time zone moves the wall-clock times of wake-up alarms (the events stay put).
+                    await wakeUp.RegenerateAsync();
+                }
+
                 if (reminders is not null)
                 {
                     await reminders.RescheduleAsync();

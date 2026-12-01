@@ -1,0 +1,246 @@
+@page "/settings/wakeup/new"
+@page "/settings/wakeup/{Id:guid}"
+@using OnCue.Core.Alarms
+@using OnCue.Core.WakeUp
+@inject WakeUpService WakeUp
+@inject CalendarStore Store
+@inject IPlatformInfo Platform
+@inject INotificationScheduler Notifications
+@inject OnCue.Core.Alarms.AlarmService Alarms
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@*
+    Create or edit a wake-up rule: days, timing (lead time, number of alarms, spacing, online lead time) with a
+    live preview of the coming days, which calendars count, mission (optionally only on the last alarm), sound
+    and snooze.
+*@
+<PageTitle>@TitleText · @AppInfo.Name</PageTitle>
+
+<div class="rule-root">
+
+<OcPageHeader Title="@TitleText" BackHref="settings/wakeup">
+    <Actions>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Loading="_busy" Disabled="_draft is null || _draft.Days.Count == 0">@L["Common_Save"]</OcButton>
+    </Actions>
+</OcPageHeader>
+
+@if (_notFound)
+{
+    <OcEmptyState Icon="sunrise" Title="@L["WakeRule_NotFound"]" />
+}
+else if (_draft is null)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" />
+}
+else
+{
+    var r = _draft;
+    <OcCard Class="rule-preview">
+        <p class="rule-preview-label">@L["WakeRule_Preview"]</p>
+        @if (_preview.Count == 0)
+        {
+            <p class="rule-preview-empty">@(r.Days.Count == 0 ? L["WakeRule_PickDays"] : L["WakeRule_PreviewEmpty"])</p>
+        }
+        @foreach (var day in _preview)
+        {
+            <div class="rule-preview-day">
+                <span class="rule-preview-when">
+                    <strong>@UiFormat.DayTitle(day.Day, Today, L)</strong>
+                    <span>@(day.Anchor is { } a ? L["WakeUp_For", a.Title, UiFormat.Time(a.Start, Zone)] : WakeUpFormat.Gap(day.Gap, L))</span>
+                </span>
+                @if (day.Times.Count > 0)
+                {
+                    <span class="oc-wake-times">
+                        @foreach (var t in day.Times)
+                        {
+                            <span class="oc-wake-time">@UiFormat.Time(t, Zone)</span>
+                        }
+                    </span>
+                }
+                else if (day.Gap == WakeUpGap.TooEarly)
+                {
+                    <span class="rule-preview-note">@WakeUpFormat.Gap(day.Gap, L)</span>
+                }
+            </div>
+        }
+    </OcCard>
+
+    <OcListGroup Header="@L["WakeRule_Days"]" Footer="@L["WakeRule_DaysHint"]">
+        <div class="oc-list-field">
+            <OcDayPicker Value="r.Days" ValueChanged="days => Change(x => x with { Days = days })" Label="@L["WakeRule_Days"]" />
+        </div>
+    </OcListGroup>
+
+    <OcListGroup Header="@L["WakeRule_Timing"]">
+        <div class="oc-list-field">
+            <OcStepper Label="@L["WakeRule_Lead"]" Value="r.LeadMinutes" Min="WakeUpRule.MinLeadMinutes" Max="WakeUpRule.MaxLeadMinutes" Step="5"
+                       Format="m => WakeUpFormat.Duration(m, L)" ValueChanged="v => Change(x => x with { LeadMinutes = v })" />
+            <OcStepper Label="@L["WakeRule_Count"]" Value="r.AlarmCount" Min="1" Max="WakeUpRule.MaxAlarms"
+                       ValueChanged="v => Change(x => x with { AlarmCount = v })" />
+            @if (r.AlarmCount > 1)
+            {
+                <OcStepper Label="@L["WakeRule_Gap"]" Value="r.GapMinutes" Min="1" Max="WakeUpRule.MaxGapMinutes"
+                           Format="Minutes" ValueChanged="v => Change(x => x with { GapMinutes = v })" />
+            }
+        </div>
+        <OcListRow Icon="online" IconTone="Tone.Neutral" Title="@L["WakeRule_Online"]" Subtitle="@L["WakeRule_OnlineHint"]" Chevron="false">
+            <Trailing><OcToggle Checked="r.OnlineLeadMinutes is not null" CheckedChanged="on => Change(x => x with { OnlineLeadMinutes = on ? Math.Max(WakeUpRule.MinLeadMinutes, x.LeadMinutes / 2) : null })" AriaLabel="@L["WakeRule_Online"]" /></Trailing>
+        </OcListRow>
+        @if (r.OnlineLeadMinutes is { } online)
+        {
+            <div class="oc-list-field">
+                <OcStepper Label="@L["WakeRule_OnlineLead"]" Value="online" Min="WakeUpRule.MinLeadMinutes" Max="WakeUpRule.MaxLeadMinutes" Step="5"
+                           Format="m => WakeUpFormat.Duration(m, L)" ValueChanged="v => Change(x => x with { OnlineLeadMinutes = v })" />
+            </div>
+        }
+    </OcListGroup>
+
+    <OcListGroup Header="@L["WakeRule_Calendars"]" Footer="@L["WakeRule_CalendarsHint"]">
+        <OcListRow Icon="calendar" IconTone="Tone.Neutral" Title="@L["WakeRule_AllCalendars"]" Chevron="false">
+            <Trailing><OcToggle Checked="r.CalendarIds is null" CheckedChanged="on => Change(x => x with { CalendarIds = on ? null : Store.Sources.Select(s => s.Id).ToList() })" AriaLabel="@L["WakeRule_AllCalendars"]" /></Trailing>
+        </OcListRow>
+        @if (r.CalendarIds is { } ids)
+        {
+            @foreach (var source in Store.Sources)
+            {
+                var s = source;
+                <OcListRow Dot="@s.Color" Title="@s.Name" Chevron="false">
+                    <Trailing><OcToggle Checked="ids.Contains(s.Id)" CheckedChanged="on => ToggleCalendar(s.Id, on)" AriaLabel="@s.Name" /></Trailing>
+                </OcListRow>
+            }
+        }
+    </OcListGroup>
+
+    <OcMissionPicker Value="r.Mission" ValueChanged="m => Change(x => x with { Mission = m })">
+        @if (r.AlarmCount > 1 && r.Mission.Kind != MissionKind.None)
+        {
+            <OcListRow Icon="alarm-check" IconTone="Tone.Neutral" Title="@L["WakeRule_LastOnly"]" Subtitle="@L["WakeRule_LastOnlyHint"]" Chevron="false">
+                <Trailing><OcToggle Checked="r.MissionOnLastOnly" CheckedChanged="v => Change(x => x with { MissionOnLastOnly = v })" AriaLabel="@L["WakeRule_LastOnly"]" /></Trailing>
+            </OcListRow>
+        }
+    </OcMissionPicker>
+
+    <OcSoundPicker @ref="_sounds" Sound="@r.Sound" SoundChanged="v => Change(x => x with { Sound = v })"
+                   GradualVolume="r.GradualVolume" GradualVolumeChanged="v => Change(x => x with { GradualVolume = v })"
+                   Vibrate="r.Vibrate" VibrateChanged="v => Change(x => x with { Vibrate = v })" />
+
+    <OcSnoozePicker Value="r.Snooze" ValueChanged="v => Change(x => x with { Snooze = v })" Footer="@L["WakeRule_SnoozeHint"]" />
+
+    <OcListGroup>
+        <div class="oc-list-field">
+            <OcTextField Label="@L["WakeRule_Name"]" Value="@r.Name" ValueChanged="v => Change(x => x with { Name = v })" Placeholder="@L["WakeRule_NamePlaceholder"]" EnterKeyHint="done" />
+        </div>
+        @if (!IsNew)
+        {
+            <OcListRow Icon="sunrise" IconTone="Tone.Warning" Title="@L["WakeRule_Enabled"]" Chevron="false">
+                <Trailing><OcToggle Checked="r.Enabled" CheckedChanged="v => Change(x => x with { Enabled = v })" AriaLabel="@L["WakeRule_Enabled"]" /></Trailing>
+            </OcListRow>
+        }
+    </OcListGroup>
+
+    @if (!IsNew)
+    {
+        <div class="rule-actions">
+            <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">@(_confirmDelete ? L["Alarm_DeleteConfirm"] : L["WakeRule_Delete"])</OcButton>
+        </div>
+    }
+}
+
+</div>
+
+@code {
+    private WakeUpRule? _draft;
+    private bool _notFound;
+    private bool _busy;
+    private bool _confirmDelete;
+    private OcSoundPicker? _sounds;
+    private List<WakeUpDayPlan> _preview = [];
+
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+    private string Minutes(int m) => L["Duration_Minutes", m];
+    private string TitleText => IsNew ? L["WakeRule_New"] : L["WakeRule_Edit"];
+    private TimeZoneInfo Zone => Clock.LocalTimeZone;
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await WakeUp.EnsureLoadedAsync();
+        await Store.EnsureLoadedAsync();
+        if (Id is { } id)
+        {
+            _draft = WakeUp.GetRule(id);
+            _notFound = _draft is null;
+        }
+        else
+        {
+            _draft = new WakeUpRule { Id = Guid.NewGuid() };
+        }
+
+        UpdatePreview();
+    }
+
+    private void Change(Func<WakeUpRule, WakeUpRule> change)
+    {
+        if (_draft is null) return;
+        _draft = change(_draft);
+        UpdatePreview();
+    }
+
+    /// <summary>The next three days this rule wakes you on, computed from the real calendar.</summary>
+    private void UpdatePreview()
+    {
+        if (_draft is null) return;
+        var now = Clock.GetUtcNow();
+        _preview = WakeUp.Preview(_draft)
+            .Where(p => p.Anchor is not null && (p.Times.Count == 0 || p.Times[^1] > now))
+            .Take(3)
+            .ToList();
+    }
+
+    private void ToggleCalendar(Guid id, bool on) => Change(x => x with
+    {
+        CalendarIds = on ? [.. (x.CalendarIds ?? []).Where(c => c != id), id] : (x.CalendarIds ?? []).Where(c => c != id).ToList(),
+    });
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null) return;
+        _busy = true;
+        try
+        {
+            if (_sounds is not null) await _sounds.StopPreviewAsync();
+            await WakeUp.SaveRuleAsync(_draft);
+
+            // Ask now, once, for what ringing needs (iOS 26+: alarms; elsewhere: notifications).
+            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications);
+
+            Haptics.Play(HapticKind.Success);
+            var count = WakeUp.LastPlan.Where(p => p.Rule.Id == _draft.Id).Sum(p => p.Times.Count(t => t > Clock.GetUtcNow()));
+            Toasts.Show(count > 0 ? L["WakeRule_Saved", count] : L["WakeRule_SavedNone"], ToastKind.Success);
+            Nav.NavigateTo("settings/wakeup", replace: true);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_draft is null) return;
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            Haptics.Play(HapticKind.Impact);
+            return;
+        }
+
+        await WakeUp.DeleteRuleAsync(_draft.Id);
+        Toasts.Show(L["WakeRule_Deleted"]);
+        Nav.NavigateTo("settings/wakeup", replace: true);
+    }
+}

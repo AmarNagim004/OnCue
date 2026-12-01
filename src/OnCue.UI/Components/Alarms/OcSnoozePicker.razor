@@ -1,0 +1,31 @@
+@using OnCue.Core.Alarms
+@* Snooze: allowed or not, how long, and how often per ring. *@
+<OcListGroup Header="@L["Alarm_Snooze"]" Footer="@Footer">
+    <OcListRow Icon="snooze" IconTone="Tone.Neutral" Title="@L["Alarm_SnoozeAllow"]" Chevron="false">
+        <Trailing><OcToggle Checked="Value.Enabled" CheckedChanged="v => ValueChanged.InvokeAsync(Value with { Enabled = v })" AriaLabel="@L["Alarm_SnoozeAllow"]" /></Trailing>
+    </OcListRow>
+    @if (Value.Enabled)
+    {
+        <div class="oc-list-field">
+            <p class="oc-field-label">@L["Alarm_SnoozeLength"]</p>
+            <OcSegmented TValue="int" Options="_minutes" Value="Value.Minutes" ValueChanged="v => ValueChanged.InvokeAsync(Value with { Minutes = v })" Block Label="@L["Alarm_SnoozeLength"]" />
+            <p class="oc-field-label">@L["Alarm_SnoozeMax"]</p>
+            <OcSegmented TValue="int" Options="_max" Value="Value.MaxCount" ValueChanged="v => ValueChanged.InvokeAsync(Value with { MaxCount = v })" Block Label="@L["Alarm_SnoozeMax"]" />
+        </div>
+    }
+</OcListGroup>
+
+@code {
+    private SegmentOption<int>[] _minutes = [];
+    private SegmentOption<int>[] _max = [];
+
+    [Parameter, EditorRequired] public SnoozeSettings Value { get; set; } = new();
+    [Parameter] public EventCallback<SnoozeSettings> ValueChanged { get; set; }
+    [Parameter] public string? Footer { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _minutes = [new(5, L["Duration_Minutes", 5]), new(10, L["Duration_Minutes", 10]), new(15, L["Duration_Minutes", 15])];
+        _max = [new(1, "1×"), new(3, "3×"), new(5, "5×"), new(0, L["Alarm_SnoozeUnlimited"])];
+    }
+}

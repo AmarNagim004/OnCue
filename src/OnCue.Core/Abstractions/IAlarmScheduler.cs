@@ -13,11 +13,32 @@ public enum AlarmPermission
     Battery,
     /// <summary>Android 10+ physical activity, iOS motion: only for the Steps mission.</summary>
     Motion,
+    /// <summary>iOS 26+: AlarmKit (real alarms through silent mode and Focus). Without it iOS falls back to notifications.</summary>
+    SystemAlarms,
+}
+
+/// <summary>How the platform makes a ring keep going until the mission is done.</summary>
+public enum RingStyle
+{
+    /// <summary>Android: one OS alarm per ring; the ringing service keeps sounding until the mission is done.</summary>
+    Single,
+
+    /// <summary>iOS without AlarmKit: a chain of notifications one minute apart (they count against the 64 budget).</summary>
+    NotificationChain,
+
+    /// <summary>
+    /// iOS 26+ (AlarmKit): one system alarm per ring. An alarm with a mission also gets follow-up alarms that ring
+    /// again after "Stop" on the lock screen, until the mission is done in the app.
+    /// </summary>
+    SystemAlarms,
 }
 
 /// <summary>What could stop an alarm from ringing properly on this device.</summary>
 public sealed record AlarmPermissions
 {
+    /// <summary>iOS 26+: AlarmKit authorisation. Granted where it doesn't apply.</summary>
+    public NotificationAccess SystemAlarms { get; init; } = NotificationAccess.Granted;
+
     public NotificationAccess Notifications { get; init; } = NotificationAccess.Granted;
 
     public bool ExactAlarms { get; init; } = true;
@@ -30,6 +51,7 @@ public sealed record AlarmPermissions
     {
         get
         {
+            if (SystemAlarms != NotificationAccess.Granted) yield return AlarmPermission.SystemAlarms;
             if (Notifications != NotificationAccess.Granted) yield return AlarmPermission.Notifications;
             if (!ExactAlarms) yield return AlarmPermission.ExactAlarms;
             if (!FullScreen) yield return AlarmPermission.FullScreen;
@@ -43,16 +65,17 @@ public sealed record RingingSound(Guid AlarmId, string Title, string Sound, bool
 
 /// <summary>
 /// Arms alarms with the OS and controls the ringing sound. Android: AlarmManager alarm-clocks and a foreground
-/// service that rings until the mission is done. iOS: chains of notifications plus in-app sound. Web: nothing rings
-/// (alarms can be set up there; a test plays in the page).
+/// service that rings until the mission is done. iOS 26+: AlarmKit system alarms with follow-ups; older iOS (or
+/// AlarmKit not allowed): chains of notifications plus in-app sound. Web: nothing rings (alarms can be set up there;
+/// a test plays in the page).
 /// </summary>
 public interface IAlarmScheduler
 {
     /// <summary>Alarms ring with the app closed.</summary>
     bool CanRing { get; }
 
-    /// <summary>iOS: each ring is a chain of notifications that count against the 64-notification budget.</summary>
-    bool UsesNotificationChains { get; }
+    /// <summary>How rings are kept going. Can change at runtime (iOS: AlarmKit allowed or not).</summary>
+    RingStyle Style { get; }
 
     /// <summary>Makes exactly these rings armed (rings in the past are ignored; others armed before are cancelled).</summary>
     Task ArmAsync(IReadOnlyList<ScheduledRing> rings);

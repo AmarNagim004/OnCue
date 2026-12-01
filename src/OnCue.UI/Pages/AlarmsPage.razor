@@ -7,11 +7,14 @@
 @inject NavigationManager Nav
 @inject IHaptics Haptics
 @inject ToastService Toasts
+@inject OnCue.Core.WakeUp.WakeUpService WakeUp
 @*
     Alarms: large time cards with a toggle, repeat days, mission icon and "rings in …". Problems that would stop
     an alarm from ringing (Android permissions, notifications) are listed on top with a fix button.
 *@
 <PageTitle>@L["Nav_Alarms"] · @AppInfo.Name</PageTitle>
+
+<div class="alarms-root">
 
 <OcPageHeader Title="@L["Nav_Alarms"]">
     <Actions><OcIconButton Icon="plus" Label="@L["Alarms_EmptyAction"]" OnClick="New" Class="alarms-add-desktop" /></Actions>
@@ -31,7 +34,7 @@
 }
 else if (Platform.Platform == AppPlatform.iOS && Alarms.Alarms.Count > 0)
 {
-    <p class="alarms-ios-note"><OcIcon Name="info" Size="16" /> @L["Alarms_IosNote"]</p>
+    <p class="alarms-ios-note"><OcIcon Name="info" Size="16" /> @(Alarms.Scheduler.Style == RingStyle.SystemAlarms ? L["Alarms_IosSystemNote", AlarmPlanner.FollowUpEvery.TotalMinutes] : L["Alarms_IosNote"])</p>
 }
 
 @foreach (var problem in _problems)
@@ -47,11 +50,66 @@ else if (Platform.Platform == AppPlatform.iOS && Alarms.Alarms.Count > 0)
     </OcCard>
 }
 
+@if (_loaded && WakeUp.Settings.Rules.Count == 0)
+{
+    <OcCard Flat Class="alarms-wake-promo" OnClick="@(() => Nav.NavigateTo("settings/wakeup/new"))">
+        <span class="alarms-wake-promo-icon"><OcIcon Name="sunrise" Size="22" /></span>
+        <span class="alarms-wake-promo-text">
+            <strong>@L["WakeUp_IntroTitle"]</strong>
+            <span>@L["WakeUp_IntroBody"]</span>
+        </span>
+        <OcIcon Name="chevron-right" Size="18" />
+    </OcCard>
+}
+else if (_loaded)
+{
+    <OcSectionHeader Title="@L["Alarms_WakeUp"]">
+        <Action><a class="alarms-section-link" href="settings/wakeup">@L["Alarms_WakeUpRules"]</a></Action>
+    </OcSectionHeader>
+    @if (_wakeDays.Count == 0)
+    {
+        <OcCard Flat Class="alarms-wake-empty">
+            <OcIcon Name="moon" Size="18" /> @(WakeUp.Settings.Vacation ? L["WakeUp_VacationOn"] : L["WakeUp_NoneSoon"])
+        </OcCard>
+    }
+    <div class="alarms-wake-days">
+        @foreach (var (day, alarms) in _wakeDays)
+        {
+            var dd = day;
+            var link = alarms[0].WakeUp!;
+            var allOff = alarms.All(a => !a.Enabled);
+            <div class="alarms-wake-day @(allOff ? "is-off" : null)" @key="dd">
+                <div class="alarms-wake-head">
+                    <span class="alarms-wake-title">
+                        <strong>@UiFormat.DayTitle(dd, Today, L)</strong>
+                        <span>@L["WakeUp_For", link.EventTitle, UiFormat.Time(link.EventStart, Clock.LocalTimeZone)]</span>
+                    </span>
+                    <OcToggle Checked="!WakeUp.IsSkipped(dd)" CheckedChanged="on => SkipDayAsync(dd, !on)" AriaLabel="@L["WakeUp_DayToggle", UiFormat.DayTitle(dd, Today, L)]" />
+                </div>
+                <div class="oc-wake-times">
+                    @foreach (var a in alarms)
+                    {
+                        <a class="oc-wake-time @(a.Enabled ? null : "is-off") @(a.WakeUp!.Edits != OnCue.Core.WakeUp.WakeUpEdits.None ? "is-edited" : null)"
+                           href="@($"alarms/{a.Id}")" aria-label="@L["Alarm_EditAria", Time(a.Time)]">
+                            @if (a.Mission.Kind != MissionKind.None)
+                            {
+                                <OcIcon Name="@UiFormat.MissionIcon(a.Mission.Kind)" Size="14" />
+                            }
+                            @Time(a.Time)
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <OcSectionHeader Title="@L["Alarms_Yours"]" />
+}
+
 @if (!_loaded)
 {
     <OcSkeleton Height="112px" />
 }
-else if (Alarms.Alarms.Count == 0)
+else if (Manual.Count == 0)
 {
     <OcCard>
         <OcEmptyState Icon="alarm" Title="@L["Alarms_EmptyTitle"]" Body="@L["Alarms_EmptyBody"]">
@@ -65,7 +123,7 @@ else
 {
     <ul class="alarms-list oc-stagger" role="list">
         @{ var i = 0; }
-        @foreach (var alarm in Alarms.Alarms)
+        @foreach (var alarm in Manual)
         {
             var a = alarm;
             var next = Alarms.NextRing(a);
@@ -98,15 +156,26 @@ else
 
 <OcFab Label="@L["Alarms_EmptyAction"]" OnClick="New" Class="oc-shell-fab" />
 
+</div>
+
 @code {
     private bool _loaded;
     private List<AlarmPermission> _problems = [];
     private ITimer? _tick;
 
+    private List<(DateOnly Day, List<Alarm> Alarms)> _wakeDays = [];
+
+    private IReadOnlyList<Alarm> Manual => Alarms.Alarms.Where(a => !a.IsWakeUp).ToList();
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
     protected override async Task OnInitializedAsync()
     {
         Alarms.Changed += OnChanged;
+        WakeUp.Changed += OnChanged;
         await Alarms.EnsureLoadedAsync();
+        await WakeUp.EnsureLoadedAsync();
+        ComputeWake();
         _loaded = true;
         _tick = Clock.CreateTimer(_ => OnChanged(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         await RefreshProblemsAsync();
@@ -145,9 +214,33 @@ else
 
     private void New() => Nav.NavigateTo("alarms/new");
 
+    /// <summary>Upcoming wake-up alarms grouped by the day of their first event (a day still to come or ringing today).</summary>
+    private void ComputeWake()
+    {
+        var now = Clock.GetUtcNow();
+        _wakeDays = Alarms.Alarms
+            .Where(a => a.WakeUp is not null && a.Date is not null && a.WakeUp.Day >= Today)
+            .GroupBy(a => a.WakeUp!.Day)
+            .Where(g => g.Any(a => AlarmSchedule.At(a.Date!.Value, a.Time, Clock.LocalTimeZone) > now))
+            .OrderBy(g => g.Key)
+            .Select(g => (g.Key, g.OrderBy(a => a.Date).ThenBy(a => a.Time).ToList()))
+            .ToList();
+    }
+
+    private async Task SkipDayAsync(DateOnly day, bool skip)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await WakeUp.SetSkipAsync(day, skip);
+        if (skip)
+        {
+            Toasts.Show(L["WakeUp_Skipped", UiFormat.DayTitle(day, Today, L)], ToastKind.Neutral, L["Common_Undo"], () => WakeUp.SetSkipAsync(day, false));
+        }
+    }
+
     /// <summary>Also runs when returning from a system settings screen (the app resumes and re-arms).</summary>
     private void OnChanged() => InvokeAsync(async () =>
     {
+        ComputeWake();
         await RefreshProblemsAsync();
         StateHasChanged();
     });
@@ -155,6 +248,7 @@ else
     public void Dispose()
     {
         Alarms.Changed -= OnChanged;
+        WakeUp.Changed -= OnChanged;
         _tick?.Dispose();
     }
 }

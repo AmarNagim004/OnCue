@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M5)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M7)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 5: alarms)
+Last updated: 2026-12-01 (Milestone 7: AlarmKit)
 
 ---
 
@@ -45,7 +45,7 @@ src/
                               PWA manifest/service worker, and the ICS proxy endpoint.
   OnCue.Web.Client/           Blazor WebAssembly. Web platform services: IndexedDB, Notifications API, "mobile only" stubs.
 native/
-  OnCue.AlarmKit/             (later; needs a Mac) Swift framework wrapping AlarmKit + slim binding project.
+  OnCue.AlarmKit/             (M7) Swift AlarmKit bridge with a C interface, built into an xcframework by CI (§17).
 branding/                     (M2) Brand-kit guide, boards, store icons and extras not wired into the build yet.
 tests/
   OnCue.Core.Tests/           xUnit v3.
@@ -91,7 +91,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
   - The logo is never given shadows or glows, so the onboarding glow was removed.
 - **App name** stays in `<OnCueAppName>` (`Directory.Build.props`), plus the kit's `site.webmanifest`.
 - **Native colours** (icon and splash tile, window background) are still read from `brand.css` by MSBuild property functions: `--oc-midnight`, `--oc-paper`, `--oc-n-950`.
-- **Not wired yet:** the Android themed-icon layer and the iOS dark/tinted icons. MAUI's resizetizer doesn't generate them. The assets are in `branding/` for milestone 7.
+- **Not wired yet:** the Android themed-icon layer and the iOS dark/tinted icons. MAUI's resizetizer doesn't generate them. The assets are in `branding/` for the Polish milestone (now milestone 9).
 
 ## 6. Data
 
@@ -161,7 +161,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **Android:** written against the native APIs (not the notification plugin). `AlarmManager.setAlarmClock` → receiver → foreground service that plays audio with `USAGE_ALARM` attributes, plus a full-screen-intent notification.
   - FGS type `systemExempted` is allowed for apps holding the exact-alarm permission; `mediaPlayback` is the fallback.
   - **Cold-start budget (~2 s):** sound starts from the service, independent of the UI. The ringing activity shows a native clock-and-gradient view immediately and swaps to the Blazor mission screen once the WebView is ready. Measured on a mid-range device.
-- **iOS: AlarmKit isn't bound in the .NET iOS SDK (26.5).** Checked: `Microsoft.iOS.dll` has no `AlarmKit` or `AppIntents` types. Plan: a Swift xcframework wrapper plus a .NET MAUI Native Library Interop slim binding. **This needs a Mac with Xcode 26.x.**
+- **iOS: AlarmKit isn't bound in the .NET iOS SDK (26.5).** Checked: `Microsoft.iOS.dll` has no `AlarmKit` or `AppIntents` types. Plan: a Swift xcframework wrapper plus a .NET MAUI Native Library Interop slim binding. **This needs a Mac with Xcode 26.x.** (M7: solved with a Swift bridge built by `swiftc` on the CI Mac, §17.)
   - **Mission enforcement baseline:** when an alarm is scheduled, a chain of follow-up alarms is pre-scheduled one minute apart (default 15). The rest are cancelled when the mission is completed in the app. This doesn't depend on App Intents.
   - **Enhancement:** AlarmKit `stopIntent`/`secondaryIntent` (App Intents) to re-arm dynamically and open the mission. Whether App Intents metadata can be produced for a .NET-built app is uncertain, so this gets a time-boxed spike at the start of the iOS part of Milestone 5.
   - **iOS < 26:** a chain of time-sensitive notifications with a ≤ 30 s bundled sound, every minute, counted against the 64-notification budget. Time-sensitive delivery needs the matching entitlement, which requires a paid Apple Developer account.
@@ -226,3 +226,51 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **Search** is in-memory over all stored occurrences of enabled calendars (a timetable is a few thousand at most). It's accent- and case-insensitive (Unicode decomposition), every term must match, upcoming results come first, then past ones.
 - **Export:** `IFileExport` per platform: a Blob download on the web, `Share.RequestAsync` with a cache file on MAUI. Reminders are exported as `VALARM DISPLAY` triggers.
 - **Warm-up on phones:** the first Ical.Net/NodaTime pass loads the time-zone database (several seconds on Android). The MAUI head runs one throwaway expansion plus the regeneration on a background thread at start-up. On the web (single-threaded WASM) it runs inline, where it is fast.
+
+## 15. Wake-up rules (M6)
+
+- **Generated alarms are ordinary `Alarm` records** with a `WakeUp` link (rule, day of the first event, position in the series, event id/title/start) and a fixed **`Date`** (a dated alarm rings once, on that date, never "the next occurrence"). So ringing, missions, snooze, the Android service, iOS chains and the editor all work unchanged.
+- **Idempotent by construction:** a slot's alarm id is a stable hash of rule + day + position (`WakeUpPlanner.SlotId`), so regenerating updates the same alarms in place and never duplicates. `WakeUpPlanner` is pure (rules + events + stored alarms → upserts, deletes, notices) and unit-tested; `WakeUpService` runs it.
+- **When it regenerates:** right away after a rule or guard-rail change; debounced (1.5 s) after any calendar change (sync, edits, overlays such as "Don't wake me for this"); on start, resume and the 15-minute tick (the 7-day window rolls forward); in the Android sync job and the iOS background refresh; after a time-zone change on Android (wall-clock times move, the events don't). The window is **today plus 7 days**.
+- **What counts as the first event:** timed (not all-day), not cancelled, not hidden, in an enabled calendar the rule includes (default: every calendar, also ones added later), not excluded with "Don't wake me for this" (event or series), title not containing a keyword (case- and accent-insensitive), and not a placeholder. **"n.v.t." placeholders:** HR's parser turns `n.v.t.` into "no location", so an HR event without a location doesn't count; other calendars only skip a literal "n.v.t." location (a manual "Dentist" without a place still counts). "Online" uses the effective location (room override applied).
+- **Times:** first alarm = start − lead (online events may have their own lead), then every gap minutes; alarms at or after the start are dropped. **Earliest time** (default 05:30, can be turned off): if the first alarm would be earlier, the whole series moves later, keeping its spacing; if that pushes everything past the start, the day has no alarms ("starts before your earliest alarm time"). The rule's days are the days of the **event** (a 00:30 event can ring the evening before).
+- **Guard rails are global, not per rule:** earliest time, ignore keywords, skipped days ("Skip tomorrow" = skip a date, also per day on the Alarms page and in Wake-up rules), vacation mode with an optional last day. Lead time, count, gap, online lead, calendars, mission, sound and snooze are per rule.
+- **Two rules never ring at the same minute** (the first rule in the list wins that minute).
+- **A morning is frozen once it has started:** after one alarm of a rule's day has rung (or is ringing/snoozed), regeneration leaves that day alone, so a late sync can't delete or move a ringing series. Past days are cleaned up the next day.
+- **Manual edits are overrides per field.** Saving a generated alarm records which settings differ from before (`WakeUpEdits`: on/off, time, label, sound, vibration, gradual volume, snooze, mission). Regeneration rebuilds the alarm from the rule and re-applies only those fields. **A moved time is kept as a shift** (e.g. 10 min earlier), so if the event moves the alarm moves with it and stays 10 minutes earlier. "Reset to the rule" clears the overrides. Generated alarms can't be deleted (they'd come back); they're turned off instead, or the day is skipped.
+- **Mission only on the last alarm** (default on): earlier alarms stop with one tap. **Finishing a mission on a wake-up alarm turns off the rest of that morning's series** ("you're up"); stopping an alarm without a mission doesn't. Snooze is off by default for rules (the next alarm is the snooze).
+- **Notices:** only after a sync that changed events (`CalendarSyncService.Synced`), not after the user's own changes. When the first event of **today or tomorrow** moved to another start time, or disappeared, one quiet notification per day: "Tomorrow now starts at 11:00 · Software construction · alarms moved to 10:00 – 10:10", or "No wake-up alarm tomorrow". Not for a skipped or vacation day, and not once the morning has started. Fixed ids just below the reminder range (a reminder reschedule never cancels them), `ReminderKind.Notice` (no actions, quiet channel); tapping opens the event.
+- **iOS budget:** with a week of series there are far more rings than the 40 alarm slots. The planner now (1) ends each ring's chain where the next ring starts (a series takes over from itself) and (2) arms rings in time order until the budget is full. Later rings are armed on the next app open, resume or background refresh. When the app opens mid-series, the **latest** unanswered ring is the one shown (it may carry the mission).
+- **Web:** rules and generated alarms work (to set up and preview); nothing rings and no notices are sent.
+- **(M6) UI fix:** page-scoped `::deep` rules only work under an element the page itself renders. The Alarms, alarm editor and wake-up pages now have a root `<div>`; this also fixes M5's alarm-editor time card, which was never centred.
+
+## 16. Roadmap after M6 (decided 2026-12-01)
+
+The user asked for these before Polish, so the milestones are now: **7 AlarmKit**, **8 work schedule calendar**, **9 Polish** (spec §11).
+
+- **M7, AlarmKit:** iPhone alarms should behave like the Clock app (ring through silent mode and Focus, system alarm UI on the lock screen). AlarmKit isn't in the .NET iOS SDK, so it needs a small Swift wrapper (xcframework) and a Native Library Interop binding. Building the Swift part needs Xcode. There's no Mac here, but GitHub's `xcode-27` runner already builds the `.ipa`, so the wrapper can be built in CI too. Testing still needs a real iPhone on iOS 26+, plus a paid developer account if the AlarmKit entitlement requires one (to check first). The mission has to be enforced through AlarmKit's stop/secondary intents (App Intents); whether a .NET app can ship App Intents metadata is the first spike. The notification chain stays for iOS < 26. **As built: §17** (no binding project and no App Intents were needed).
+- **M8, work schedule calendar:** a new manual calendar type in Settings → Calendars. Pick the days and a start/end time per day (name, optional place), plus a per-day switch for "may trigger wake-up alarms". It is built on the existing manual-event pipeline (DECISIONS §14): a weekly repeat with per-day times. The per-day switch maps onto "Don't wake me for this" at series level, or onto a calendar-level day mask that wake-up rules read.
+
+## 17. AlarmKit: real iPhone alarms (M7)
+
+- **A Swift bridge with a C interface, built by `swiftc` in CI.** AlarmKit is Swift-only (generics, async), so it can't be bound for .NET. `src/OnCue.AlarmKit/OnCueAlarmKit.swift` exposes five `@_cdecl` functions (state, request, sync, stop-alerting, observe) that take C strings (JSON) and C callbacks. `build.sh` compiles it into a dynamic `OnCueAlarmKit.xcframework` (device arm64 + simulator arm64/x86_64) with plain `swiftc`, so there is no Xcode project to maintain. Both iOS workflows run it before `dotnet build`. The C# side (`Platforms/iOS/IosAlarmKit.cs`) is `DllImport("__Internal")` plus `[UnmanagedCallersOnly]` callbacks.
+  - **Rejected: a Native Library Interop binding project.** It needs an Xcode project and a Mac at build time, and generates Objective-C glue for an API we only call five ways.
+  - `OnCue.App.csproj` links the framework **only when it has been built** and then defines `ONCUE_ALARMKIT`. The Windows compile check also defines it (nothing is linked there), so the interop code is always compiled. A Mac build without the framework gets a stub and keeps notification chains.
+  - **AlarmKit is weak-linked** (`-weak_framework AlarmKit`) and every call is behind `#available(iOS 26.0, *)`, so the app still starts on iOS 17–25. `build.sh` prints the load commands to show this.
+- **Which way an iPhone rings is decided at run time** (`IAlarmScheduler.Style`, replacing `UsesNotificationChains`): AlarmKit allowed → `SystemAlarms`; iOS < 26, AlarmKit refused, or not asked yet → `NotificationChain` (the M5 behaviour). Android is `Single`. Switching cleans up the other kind: chains are cancelled when AlarmKit takes over, and system alarms are cancelled when it's refused.
+- **Permission:** asked when the first alarm or wake-up rule is saved (`AlarmAccess.AskOnceAsync`), like notifications were. On iOS 26+ only AlarmKit is asked, because alarms don't need notifications there. Not asked yet or refused shows as a problem on the Alarms page ("Let your alarms ring like real alarms"). **Fix** asks, or opens OnCue's page in Settings after a refusal. Once allowed, the alarms move from notifications to system alarms straight away. `NSAlarmKitUsageDescription` is in Info.plist. AlarmKit needs **no entitlement**, so a free-account sideload should work; this is the first thing to confirm on the phone.
+- **No App Intents in M7: the mission is enforced with follow-up alarms**, the baseline planned in §10.
+  - A ring with a mission gets **10 follow-up system alarms, 2 minutes apart** (`AlarmPlanner.FollowUps`, `FollowUpEvery`). Each has the title "… · finish your mission in OnCue". Tapping Stop on the lock screen only buys 2 minutes; finishing the mission in the app cancels the rest.
+  - The follow-ups stop where the next ring begins, so a wake-up series takes over from itself, like chains do.
+  - At most **48 system alarms** are armed at once, nearest first. AlarmKit documents no limit; this is a safety margin, and later rings are armed on the next open, resume or background refresh.
+  - Why not intents: a `stopIntent`/`secondaryIntent` would need App Intents metadata in the app bundle. Xcode generates that for an app target it builds, which we don't have. Follow-ups give the same guarantee without it. An "Open mission" button through an intent stays a possible later improvement.
+- **Snooze:** an alarm **without** a mission gets the system **Snooze** button (AlarmKit countdown, the alarm's snooze length). It can't count snoozes, so "at most N" isn't enforced there. An alarm **with** a mission has no system snooze, because it would collide with its follow-ups; the app's ringing screen snoozes instead, with the limit. If a countdown can't be scheduled, the bridge retries without the Snooze button.
+- **When the app is open,** it takes over. When a system alarm of ours starts ringing while OnCue is in front, the app opens its own ringing screen (mission, ducking, snooze limit) and silences the system alert. When the ringing screen starts its own sound for any reason, and when it stops, any ringing system alarm is stopped. A re-arm never cancels a system alarm that is ringing or snoozed: only the app's explicit stop does.
+- **Opening the app later:** a mission alarm that rang counts as ringing until its follow-ups have run out, so the app opens straight to the mission (`AlarmPlanner.RingWindow`). A system alarm without a mission was answered on the lock screen, so nothing is shown. A one-off alarm that rang is turned off, now also when it is the one still ringing. Before, a one-off picked up by "opening mid-chain" would have re-armed for the next day after its mission.
+- **Ids:** each system alarm's UUID is a hash of the alarm, time, title, sound and snooze (`AlarmPlanner.SystemAlarmId`), so a re-arm leaves unchanged alarms alone and only cancels or adds what changed.
+- **Tint:** Cue Orange, read at build time from `brand.css` like the window colours (`BrandAccent` → `BrandColors.AccentHex`) and passed to Swift. There's still one source for colours.
+- **Not done here (needs the phone):**
+  - how the alert looks on the lock screen and in the Dynamic Island;
+  - whether the bundled 24 s WAV loops for as long as the alarm rings;
+  - how a countdown (snooze) shows without a Live Activity widget extension (none is shipped; AlarmKit wants one for countdown UI);
+  - and whether follow-ups stack when an alarm is left ringing.

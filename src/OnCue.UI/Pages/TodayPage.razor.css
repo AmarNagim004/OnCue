@@ -142,3 +142,32 @@
   gap: var(--space-1);
   color: var(--color-danger-text);
 }
+
+a.today-tomorrow-row {
+  color: inherit;
+  text-decoration: none;
+}
+
+.today-tomorrow-alarm-text {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.today-tomorrow-alarm .oc-wake-time {
+  min-height: 26px;
+  background: color-mix(in srgb, var(--color-accent-text) 12%, transparent);
+  color: var(--color-accent-text);
+  font-size: var(--text-footnote);
+}
+
+.today-tomorrow-row + .today-tomorrow-alarm {
+  margin-top: var(--space-3);
+}
+
+.today-tomorrow-alarm:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}

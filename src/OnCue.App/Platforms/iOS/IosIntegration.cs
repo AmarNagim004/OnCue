@@ -53,6 +53,26 @@ internal static class IosIntegration
 
             try
             {
+                // Wake-up alarms first: they take notification slots before reminders plan.
+                var wakeUp = IPlatformApplication.Current?.Services.GetService<OnCue.Core.WakeUp.WakeUpService>();
+                if (wakeUp is not null)
+                {
+                    await wakeUp.RegenerateAsync();
+                }
+
+                var alarms = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Alarms.AlarmService>();
+                if (alarms is not null)
+                {
+                    await alarms.RearmAsync(); // arms the next rings that now fit the budget
+                }
+            }
+            catch (Exception)
+            {
+                ok = false;
+            }
+
+            try
+            {
                 // Roll the 64-notification window forward even if the sync failed.
                 var reminders = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Reminders.ReminderService>();
                 if (reminders is not null)

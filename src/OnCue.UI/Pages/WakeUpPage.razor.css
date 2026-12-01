@@ -1,0 +1,78 @@
+::deep .wake-banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  background: var(--color-primary-soft);
+  font-size: var(--text-subhead);
+}
+
+::deep .wake-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.wake-status-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.wake-status-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+}
+
+.wake-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wake-status-text strong {
+  font-family: var(--font-display);
+  font-size: var(--text-headline);
+  font-variant-numeric: tabular-nums;
+}
+
+.wake-status-text span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-subhead);
+}
+
+::deep .wake-day-off .oc-row-value {
+  color: var(--color-text-tertiary);
+}
+
+::deep .oc-row-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.wake-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wake-keyword-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wake-wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}

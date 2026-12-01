@@ -1185,3 +1185,162 @@ html.has-keyboard .oc-shell-fab { visibility: hidden; }
     display: none;
   }
 }
+
+/* ===================== Alarm settings (alarm editor, wake-up rule editor) ===================== */
+.oc-list-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.oc-list-field-hint {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-footnote);
+}
+
+.oc-days {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.oc-day {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-spring), color var(--dur-fast) var(--ease-spring), transform var(--dur-fast) var(--ease-spring);
+}
+
+.oc-day:active {
+  transform: scale(0.92);
+}
+
+.oc-day.is-on {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.oc-days-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.oc-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.oc-stepper-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oc-stepper-hint {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-footnote);
+}
+
+.oc-stepper-controls {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.oc-stepper-value {
+  min-width: 4.5ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.oc-sound {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) 0 0;
+}
+
+.oc-sound + .oc-sound {
+  border-top: 1px solid var(--color-separator, var(--color-border));
+}
+
+.oc-sound-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.oc-radio {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 2px solid var(--color-border-strong, var(--color-text-tertiary));
+  border-radius: 50%;
+  transition: border-width var(--dur-fast) var(--ease-spring), border-color var(--dur-fast);
+}
+
+.oc-sound.is-selected .oc-radio,
+.oc-radio.is-on {
+  border-width: 7px;
+  border-color: var(--color-primary);
+}
+
+/* Wake-up alarm times as small pills (Alarms page, Today, wake-up settings). */
+.oc-wake-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.oc-wake-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-fill);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.oc-wake-time.is-off {
+  color: var(--color-text-tertiary);
+  text-decoration: line-through;
+}
+
+.oc-wake-time.is-edited::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}

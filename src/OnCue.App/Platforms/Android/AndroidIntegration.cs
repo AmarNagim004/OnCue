@@ -38,6 +38,7 @@ public sealed class SyncJobService : JobService
     {
         var sync = IPlatformApplication.Current?.Services.GetService<CalendarSyncService>();
         var reminders = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Reminders.ReminderService>();
+        var wakeUp = IPlatformApplication.Current?.Services.GetService<OnCue.Core.WakeUp.WakeUpService>();
         if (sync is null || parameters is null)
         {
             return false;
@@ -53,6 +54,19 @@ public sealed class SyncJobService : JobService
             catch (Exception)
             {
                 retry = true;
+            }
+
+            try
+            {
+                // Move wake-up alarms when the feed moved the first event (and roll the week forward).
+                if (wakeUp is not null)
+                {
+                    await wakeUp.RegenerateAsync();
+                }
+            }
+            catch (Exception)
+            {
+                // Generated alarms stay as they were; the next run or app open tries again.
             }
 
             try

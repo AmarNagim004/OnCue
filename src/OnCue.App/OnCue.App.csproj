@@ -48,10 +48,27 @@
     <BundleResource Include="..\OnCue.Web.Client\wwwroot\sounds\alarm_*.wav" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- iOS 26+ system alarms: the Swift AlarmKit bridge (src/OnCue.AlarmKit/build.sh, built by CI on a Mac). It is
+       linked when it has been built; ONCUE_ALARMKIT turns on the C# side (IosAlarmKit). The Windows compile check
+       never links natively, so it compiles that code too. A Mac build without the framework keeps notification chains. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OnCueAlarmKitFramework>$(MSBuildThisFileDirectory)..\OnCue.AlarmKit\build\OnCueAlarmKit.xcframework</OnCueAlarmKitFramework>
+    <DefineConstants Condition="Exists('$(OnCueAlarmKitFramework)') Or $([MSBuild]::IsOSPlatform('windows'))">$(DefineConstants);ONCUE_ALARMKIT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('$(OnCueAlarmKitFramework)')">
+    <NativeReference Include="$(OnCueAlarmKitFramework)">
+      <Kind>Framework</Kind>
+      <SmartLink>False</SmartLink>
+    </NativeReference>
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Native window background behind the WebView (no white flash), read at runtime via BrandColors. -->
     <AssemblyMetadata Include="OnCue.BrandSurfaceLight" Value="$(BrandSurfaceLight)" />
     <AssemblyMetadata Include="OnCue.BrandSurfaceDark" Value="$(BrandSurfaceDark)" />
+    <!-- iOS system alarms (AlarmKit) are tinted Cue Orange. -->
+    <AssemblyMetadata Include="OnCue.BrandAccent" Value="$(BrandAccent)" />
   </ItemGroup>
 
   <ItemGroup>

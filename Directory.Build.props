@@ -19,5 +19,6 @@
     <BrandIconColor>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-midnight:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandIconColor>
     <BrandSurfaceLight>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-paper:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandSurfaceLight>
     <BrandSurfaceDark>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-n-950:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandSurfaceDark>
+    <BrandAccent>$([System.Text.RegularExpressions.Regex]::Match($(_BrandCss), '--oc-cue:[ ]*(#[0-9A-Fa-f]{6})').Result('$1'))</BrandAccent>
   </PropertyGroup>
 </Project>

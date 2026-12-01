@@ -1,0 +1,37 @@
+@* The days of the week as round toggles (in the culture's week order), with "Weekdays" / "Every day" shortcuts. *@
+@inject IHaptics Haptics
+<div class="oc-days" role="group" aria-label="@Label">
+    @foreach (var day in UiFormat.WeekOrder)
+    {
+        var d = day;
+        var on = Value.Contains(d);
+        <button type="button" class="oc-day @(on ? "is-on" : null)" aria-pressed="@(on ? "true" : "false")"
+                aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)" @onclick="() => ToggleAsync(d)">
+            @UiFormat.ShortDay(d)[..1]
+        </button>
+    }
+</div>
+@if (Shortcuts)
+{
+    <div class="oc-days-chips">
+        <OcChip Label="@L["Alarm_Weekdays"]" Selected="Is(OnCue.Core.Alarms.AlarmSchedule.Weekdays)" SelectedChanged="on => SetAsync(on ? OnCue.Core.Alarms.AlarmSchedule.Weekdays : [])" />
+        <OcChip Label="@L["Alarm_EveryDay"]" Selected="Is(Enum.GetValues<DayOfWeek>())" SelectedChanged="on => SetAsync(on ? Enum.GetValues<DayOfWeek>() : [])" />
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<DayOfWeek> Value { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<DayOfWeek>> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Shortcuts { get; set; } = true;
+
+    private bool Is(IEnumerable<DayOfWeek> days) => Value.ToHashSet().SetEquals(days);
+
+    private Task ToggleAsync(DayOfWeek day)
+    {
+        Haptics.Play(HapticKind.Selection);
+        return SetAsync(Value.Contains(day) ? Value.Where(x => x != day) : [.. Value, day]);
+    }
+
+    private Task SetAsync(IEnumerable<DayOfWeek> days) => ValueChanged.InvokeAsync(days.ToList());
+}

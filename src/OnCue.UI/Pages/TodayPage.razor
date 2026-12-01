@@ -6,6 +6,8 @@
 @inject SyncCoordinator Coordinator
 @inject ToastService Toasts
 @inject NavigationManager Nav
+@inject OnCue.Core.WakeUp.WakeUpService WakeUp
+@using OnCue.Core.WakeUp
 
 <PageTitle>@L["Nav_Today"] · @AppInfo.Name</PageTitle>
 
@@ -97,7 +99,7 @@ else
     }
 
     <OcSectionHeader Title="@L["Today_Tomorrow"]" />
-    @if (_tomorrowFirst is null)
+    @if (_tomorrowFirst is null && !WakeUp.IsSkipped(Tomorrow))
     {
         <OcCard Flat>
             <div class="today-tomorrow-free"><OcIcon Name="moon" Size="18" /> @L["Today_TomorrowFree"]</div>
@@ -105,21 +107,46 @@ else
     }
     else
     {
-        <OcCard Flat Class="today-tomorrow" Style="background: var(--color-accent-soft)" OnClick="@(() => Nav.NavigateTo("calendar"))">
-            <div class="today-tomorrow-row">
-                <span class="today-tomorrow-time tabular">@UiFormat.Time(_tomorrowFirst.Start, Clock.LocalTimeZone)</span>
-                <span class="today-tomorrow-text">
-                    <span class="today-tomorrow-label">@L["Today_TomorrowStarts"]</span>
-                    <span class="today-tomorrow-title">@_tomorrowFirst.Title</span>
-                    @if (Store.LocationFor(_tomorrowFirst).Kind != LocationKind.None)
-                    {
-                        <span class="today-tomorrow-where">@UiFormat.Where(Store.LocationFor(_tomorrowFirst), L)</span>
-                    }
-                </span>
-            </div>
+        <OcCard Flat Class="today-tomorrow" Style="background: var(--color-accent-soft)">
+            @if (_tomorrowFirst is { } first)
+            {
+                <a class="today-tomorrow-row" href="calendar">
+                    <span class="today-tomorrow-time tabular">@UiFormat.Time(first.Start, Clock.LocalTimeZone)</span>
+                    <span class="today-tomorrow-text">
+                        <span class="today-tomorrow-label">@L["Today_TomorrowStarts"]</span>
+                        <span class="today-tomorrow-title">@first.Title</span>
+                        @if (Store.LocationFor(first).Kind != LocationKind.None)
+                        {
+                            <span class="today-tomorrow-where">@UiFormat.Where(Store.LocationFor(first), L)</span>
+                        }
+                    </span>
+                </a>
+            }
             <div class="today-tomorrow-alarm">
-                <OcIcon Name="alarm" Size="16" />
-                <span>@L["Today_WakeUpSoon"]</span>
+                <OcIcon Name="@(_tomorrowAlarms.Count > 0 ? "alarm" : "alarm-off")" Size="16" />
+                @if (WakeUp.IsSkipped(Tomorrow))
+                {
+                    <span class="today-tomorrow-alarm-text">@L["Today_WakeSkipped"]</span>
+                    <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipTomorrowAsync(false)">@L["Common_Undo"]</OcButton>
+                }
+                else if (_tomorrowAlarms.Count > 0)
+                {
+                    <a class="today-tomorrow-alarm-text oc-wake-times" href="alarms" aria-label="@L["Today_WakeAria"]">
+                        @foreach (var a in _tomorrowAlarms)
+                        {
+                            <span class="oc-wake-time">@a.Time.ToString("t", CultureInfo.CurrentCulture)</span>
+                        }
+                    </a>
+                    <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipTomorrowAsync(true)">@L["Today_WakeSkip"]</OcButton>
+                }
+                else if (WakeUp.Settings.Rules.Count == 0)
+                {
+                    <a class="today-tomorrow-alarm-text" href="settings/wakeup/new">@L["Today_WakeSetUp"]</a>
+                }
+                else
+                {
+                    <span class="today-tomorrow-alarm-text">@(WakeUp.DayPlan(Tomorrow) is { Gap: not WakeUpGap.None } p ? WakeUpFormat.Gap(p.Gap, L) : L["Today_WakeNone"])</span>
+                }
             </div>
         </OcCard>
     }
@@ -163,10 +190,24 @@ else
         _ => L["Greeting_Evening"],
     };
 
+    private List<OnCue.Core.Alarms.Alarm> _tomorrowAlarms = [];
+
+    private DateOnly Tomorrow => DateOnly.FromDateTime(LocalNow.DateTime).AddDays(1);
+
+    private async Task SkipTomorrowAsync(bool skip)
+    {
+        await WakeUp.SetSkipAsync(Tomorrow, skip);
+        if (skip)
+        {
+            Toasts.Show(L["WakeUp_Skipped", L["Day_Tomorrow"]], ToastKind.Neutral, L["Common_Undo"], () => WakeUp.SetSkipAsync(Tomorrow, false));
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         Store.Changed += OnDataChanged;
         Sync.StateChanged += OnSyncState;
+        WakeUp.Changed += OnDataChanged;
         Compute();
         await Coordinator.StartAsync();
         Compute();
@@ -204,11 +245,14 @@ else
             .OrderBy(e => e.Start)
             .FirstOrDefault(e => e.Start < now.AddHours(24));
 
+        // Tomorrow: the event the wake-up alarms are for when there are any, else the first real event.
         var tomorrowStart = dayEnd;
-        _tomorrowFirst = events
-            .Where(e => !e.IsAllDay && e.Status != EventStatus.Cancelled && e.Start >= tomorrowStart && e.Start < tomorrowEnd && IsMeaningful(e))
-            .OrderBy(e => e.Start)
-            .FirstOrDefault();
+        _tomorrowAlarms = WakeUp.AlarmsFor(today.AddDays(1)).Where(a => a.Enabled).ToList();
+        _tomorrowFirst = (WakeUp.DayPlan(today.AddDays(1))?.Anchor is { } anchor ? Store.GetEvent(anchor.Id) : null)
+            ?? events
+                .Where(e => !e.IsAllDay && e.Status != EventStatus.Cancelled && e.Start >= tomorrowStart && e.Start < tomorrowEnd && IsMeaningful(e))
+                .OrderBy(e => e.Start)
+                .FirstOrDefault();
 
         var subscriptions = Store.Sources.Where(s => s.Kind == SourceKind.Subscription && s.Enabled).ToList();
         _failing = subscriptions.FirstOrDefault(s => s.LastOutcome == SyncOutcome.Failed);
@@ -241,6 +285,7 @@ else
     {
         Store.Changed -= OnDataChanged;
         Sync.StateChanged -= OnSyncState;
+        WakeUp.Changed -= OnDataChanged;
         _timer?.Dispose();
     }
 }

@@ -1,0 +1,242 @@
+// OnCue's bridge to AlarmKit (iOS 26+). AlarmKit is a Swift-only API, so .NET can't bind it directly: this file is
+// compiled into OnCueAlarmKit.xcframework (build.sh, run by CI on a Mac) and called from C# through plain C
+// functions (Platforms/iOS/IosAlarmKit.cs). Everything crosses the boundary as C strings (JSON) and C callbacks.
+//
+// The app decides WHAT rings (Core's AlarmPlanner); this file only makes AlarmKit's list match it:
+//   oncue_alarmkit_state         -1 = no AlarmKit (iOS < 26), 0 = not asked, 1 = denied, 2 = allowed
+//   oncue_alarmkit_request       asks for permission; callback(context, state)
+//   oncue_alarmkit_sync          JSON { tint, stop, snooze, alarms: [{ id, at, title, sound, snooze }] };
+//                                cancels alarms not in the list (never one that is ringing or snoozed), schedules
+//                                the new ones; callback(context, failures, lastError)
+//   oncue_alarmkit_stop_alerting stops every alarm that is ringing (the app's own ringing screen takes over)
+//   oncue_alarmkit_observe       callback(comma-separated ids) whenever the set of ringing alarms changes
+//
+// No App Intents: stop/secondary intents stay nil (DECISIONS §17). A mission is enforced with follow-up alarms.
+
+import Foundation
+
+#if canImport(AlarmKit)
+import ActivityKit
+import AlarmKit
+import SwiftUI
+#endif
+
+public typealias OnCueStateCallback = @convention(c) (UnsafeMutableRawPointer?, Int32) -> Void
+public typealias OnCueSyncCallback = @convention(c) (UnsafeMutableRawPointer?, Int32, UnsafePointer<CChar>?) -> Void
+public typealias OnCueAlertingCallback = @convention(c) (UnsafePointer<CChar>?) -> Void
+
+@_cdecl("oncue_alarmkit_state")
+public func oncue_alarmkit_state() -> Int32 {
+#if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+        return OnCueAlarms.state()
+    }
+#endif
+    return -1
+}
+
+@_cdecl("oncue_alarmkit_request")
+public func oncue_alarmkit_request(_ context: UnsafeMutableRawPointer?, _ callback: @escaping OnCueStateCallback) {
+#if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+        let token = Int(bitPattern: context)
+        Task {
+            _ = try? await AlarmManager.shared.requestAuthorization()
+            callback(UnsafeMutableRawPointer(bitPattern: token), OnCueAlarms.state())
+        }
+        return
+    }
+#endif
+    callback(context, -1)
+}
+
+@_cdecl("oncue_alarmkit_sync")
+public func oncue_alarmkit_sync(_ json: UnsafePointer<CChar>, _ context: UnsafeMutableRawPointer?, _ callback: @escaping OnCueSyncCallback) {
+#if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+        let data = Data(String(cString: json).utf8)
+        let token = Int(bitPattern: context)
+        Task {
+            let (failures, error) = await OnCueAlarms.sync(data)
+            let back = UnsafeMutableRawPointer(bitPattern: token)
+            if let error {
+                error.withCString { callback(back, failures, $0) }
+            } else {
+                callback(back, failures, nil)
+            }
+        }
+        return
+    }
+#endif
+    callback(context, -1, nil)
+}
+
+@_cdecl("oncue_alarmkit_stop_alerting")
+public func oncue_alarmkit_stop_alerting() {
+#if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+        OnCueAlarms.stopAlerting()
+    }
+#endif
+}
+
+@_cdecl("oncue_alarmkit_observe")
+public func oncue_alarmkit_observe(_ callback: @escaping OnCueAlertingCallback) {
+#if canImport(AlarmKit)
+    if #available(iOS 26.0, *) {
+        OnCueAlarms.observe(callback)
+    }
+#endif
+}
+
+#if canImport(AlarmKit)
+
+/// AlarmKit wants a metadata type; OnCue keeps what an alarm means on the .NET side (by id).
+@available(iOS 26.0, *)
+struct OnCueAlarmData: AlarmMetadata {}
+
+@available(iOS 26.0, *)
+struct OnCueSyncRequest: Decodable {
+    struct Item: Decodable {
+        let id: String
+        /// Seconds since 1970 (UTC).
+        let at: Double
+        let title: String
+        /// A sound file in the app bundle, or nil for the system sound.
+        let sound: String?
+        /// Snooze button length in minutes; 0 = no snooze button.
+        let snooze: Int
+    }
+
+    let tint: String
+    let stop: String
+    let snooze: String
+    let alarms: [Item]
+}
+
+@available(iOS 26.0, *)
+enum OnCueAlarms {
+    nonisolated(unsafe) static var observer: Task<Void, Never>?
+
+    static func state() -> Int32 {
+        switch AlarmManager.shared.authorizationState {
+        case .notDetermined: return 0
+        case .denied: return 1
+        case .authorized: return 2
+        @unknown default: return 1
+        }
+    }
+
+    static func sync(_ data: Data) async -> (Int32, String?) {
+        let request: OnCueSyncRequest
+        do {
+            request = try JSONDecoder().decode(OnCueSyncRequest.self, from: data)
+        } catch {
+            return (-1, "bad request: \(error)")
+        }
+
+        let manager = AlarmManager.shared
+        let existing: [AlarmKit.Alarm]
+        do {
+            existing = try manager.alarms
+        } catch {
+            return (-1, "alarms: \(error)")
+        }
+
+        var failures: Int32 = 0
+        var lastError: String?
+        let wanted = Set(request.alarms.compactMap { UUID(uuidString: $0.id) })
+        for alarm in existing where !wanted.contains(alarm.id) {
+            // A ring in progress or a snooze is never cut off by a re-arm; the app stops those itself.
+            if alarm.state == .alerting || alarm.state == .countdown || alarm.state == .paused {
+                continue
+            }
+
+            do {
+                try manager.cancel(id: alarm.id)
+            } catch {
+                failures += 1
+                lastError = "cancel: \(error)"
+            }
+        }
+
+        let have = Set(existing.map(\.id))
+        let now = Date()
+        for item in request.alarms {
+            guard let id = UUID(uuidString: item.id), !have.contains(id) else { continue }
+            let date = Date(timeIntervalSince1970: item.at)
+            if date <= now { continue }
+
+            do {
+                try await schedule(item, id: id, at: date, request: request, snooze: item.snooze > 0)
+            } catch {
+                // The snooze button needs a countdown; if that is what failed, ring without it.
+                if item.snooze > 0, (try? await schedule(item, id: id, at: date, request: request, snooze: false)) != nil {
+                    continue
+                }
+
+                failures += 1
+                lastError = "schedule: \(error)"
+            }
+        }
+
+        return (failures, lastError)
+    }
+
+    static func schedule(_ item: OnCueSyncRequest.Item, id: UUID, at date: Date, request: OnCueSyncRequest, snooze: Bool) async throws {
+        let stop = AlarmButton(text: LocalizedStringResource("\(request.stop)"), textColor: .white, systemImageName: "stop.circle")
+        let alert: AlarmPresentation.Alert
+        var countdown: AlarmKit.Alarm.CountdownDuration?
+        if snooze {
+            let snoozeButton = AlarmButton(text: LocalizedStringResource("\(request.snooze)"), textColor: .white, systemImageName: "zzz")
+            alert = AlarmPresentation.Alert(title: LocalizedStringResource("\(item.title)"), stopButton: stop,
+                                            secondaryButton: snoozeButton, secondaryButtonBehavior: .countdown)
+            countdown = AlarmKit.Alarm.CountdownDuration(preAlert: nil, postAlert: TimeInterval(item.snooze * 60))
+        } else {
+            alert = AlarmPresentation.Alert(title: LocalizedStringResource("\(item.title)"), stopButton: stop,
+                                            secondaryButton: nil, secondaryButtonBehavior: nil)
+        }
+
+        let attributes = AlarmAttributes<OnCueAlarmData>(presentation: AlarmPresentation(alert: alert),
+                                                         metadata: OnCueAlarmData(), tintColor: color(request.tint))
+        let sound: AlertConfiguration.AlertSound = item.sound.map { .named($0) } ?? .default
+        let configuration = AlarmManager.AlarmConfiguration<OnCueAlarmData>(
+            countdownDuration: countdown,
+            schedule: .fixed(date),
+            attributes: attributes,
+            stopIntent: nil,
+            secondaryIntent: nil,
+            sound: sound)
+        _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
+    }
+
+    static func stopAlerting() {
+        let manager = AlarmManager.shared
+        guard let alarms = try? manager.alarms else { return }
+        for alarm in alarms where alarm.state == .alerting {
+            try? manager.stop(id: alarm.id)
+        }
+    }
+
+    static func observe(_ callback: @escaping OnCueAlertingCallback) {
+        observer?.cancel()
+        observer = Task {
+            var last = Set<UUID>()
+            for await alarms in AlarmManager.shared.alarmUpdates {
+                let alerting = Set(alarms.filter { $0.state == .alerting }.map(\.id))
+                if alerting == last { continue }
+                last = alerting
+                alerting.map(\.uuidString).joined(separator: ",").withCString { callback($0) }
+            }
+        }
+    }
+
+    /// "#RRGGBB" → Color (Cue Orange comes from brand.css via the app).
+    static func color(_ hex: String) -> Color {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return .orange }
+        return Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+}
+
+#endif
