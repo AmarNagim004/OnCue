@@ -1,0 +1,674 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Nav_Today" xml:space="preserve"><value>Vandaag</value></data>
+  <data name="Nav_Calendar" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Nav_Alarms" xml:space="preserve"><value>Wekkers</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="Nav_Main" xml:space="preserve"><value>Hoofdnavigatie</value></data>
+  <data name="Nav_NewEvent" xml:space="preserve"><value>Nieuwe afspraak</value></data>
+  <data name="Nav_SkipToContent" xml:space="preserve"><value>Naar inhoud</value></data>
+  <data name="Nav_NewEventHint" xml:space="preserve"><value>Nieuwe afspraak (N)</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Klaar</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Opslaan</value></data>
+  <data name="Common_Add" xml:space="preserve"><value>Toevoegen</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Terug</value></data>
+  <data name="Common_Loading" xml:space="preserve"><value>Laden</value></data>
+  <data name="Common_ComingSoon" xml:space="preserve"><value>Binnenkort</value></data>
+  <data name="Common_ComingSoonToast" xml:space="preserve"><value>Dit komt in een latere update.</value></data>
+  <data name="Common_Dismiss" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Error_Unhandled" xml:space="preserve"><value>Er ging iets mis.</value></data>
+  <data name="Error_Reload" xml:space="preserve"><value>Herladen</value></data>
+  <data name="Error_PageTitle" xml:space="preserve"><value>Er ging iets mis op deze pagina</value></data>
+  <data name="Error_PageBody" xml:space="preserve"><value>Je agenda's en wekkers zijn veilig. Probeer het opnieuw of ga terug naar Vandaag.</value></data>
+  <data name="Error_TryAgain" xml:space="preserve"><value>Probeer opnieuw</value></data>
+  <data name="Error_GoToday" xml:space="preserve"><value>Naar Vandaag</value></data>
+  <data name="Greeting_Morning" xml:space="preserve"><value>Goedemorgen</value></data>
+  <data name="Greeting_Afternoon" xml:space="preserve"><value>Goedemiddag</value></data>
+  <data name="Greeting_Evening" xml:space="preserve"><value>Goedenavond</value></data>
+  <data name="Greeting_Night" xml:space="preserve"><value>Goedenacht</value></data>
+  <data name="Today_EmptyTitle" xml:space="preserve"><value>Hier begint je dag</value></data>
+  <data name="Today_EmptyBody" xml:space="preserve"><value>Voeg je school- of werkagenda toe en OnCue laat zien wat er komt, waar je heen moet en wanneer je op moet staan.</value></data>
+  <data name="Today_EmptyAction" xml:space="preserve"><value>Agenda toevoegen</value></data>
+  <data name="Calendar_EmptyTitle" xml:space="preserve"><value>Nog niets in de agenda</value></data>
+  <data name="Calendar_EmptyBody" xml:space="preserve"><value>Zodra je een agenda toevoegt, zie je hier je week.</value></data>
+  <data name="Alarms_EmptyTitle" xml:space="preserve"><value>Nog geen wekkers</value></data>
+  <data name="Alarms_EmptyBody" xml:space="preserve"><value>Zet een wekker die je niet weer laat inslapen, of laat OnCue je wekken voor je eerste les.</value></data>
+  <data name="Alarms_EmptyAction" xml:space="preserve"><value>Nieuwe wekker</value></data>
+  <data name="Alarms_MobileOnlyTitle" xml:space="preserve"><value>Wekkers gaan af op je telefoon</value></data>
+  <data name="Alarms_MobileOnlyBody" xml:space="preserve"><value>Je kunt hier wekkers instellen, maar ze gaan alleen af in de mobiele app van OnCue.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="Settings_Calendars" xml:space="preserve"><value>Agenda's</value></data>
+  <data name="Settings_CalendarsHint" xml:space="preserve"><value>Abonnementen en geïmporteerde bestanden</value></data>
+  <data name="Settings_Reminders" xml:space="preserve"><value>Herinneringen</value></data>
+  <data name="Settings_WakeUp" xml:space="preserve"><value>Wekregels</value></data>
+  <data name="Settings_Appearance" xml:space="preserve"><value>Weergave</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Thema</value></data>
+  <data name="Settings_About" xml:space="preserve"><value>Over</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Versie</value></data>
+  <data name="Settings_Licenses" xml:space="preserve"><value>Opensourcelicenties</value></data>
+  <data name="Settings_Developer" xml:space="preserve"><value>Ontwikkelaar</value></data>
+  <data name="Settings_Gallery" xml:space="preserve"><value>Componentengalerij</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Systeem</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Licht</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Donker</value></data>
+  <data name="QuickAdd_Title" xml:space="preserve"><value>Nieuwe afspraak</value></data>
+  <data name="QuickAdd_TitleLabel" xml:space="preserve"><value>Titel</value></data>
+  <data name="QuickAdd_TitlePlaceholder" xml:space="preserve"><value>Studiesessie</value></data>
+  <data name="QuickAdd_Starts" xml:space="preserve"><value>Begint</value></data>
+  <data name="NotFound_Title" xml:space="preserve"><value>Pagina niet gevonden</value></data>
+  <data name="NotFound_Body" xml:space="preserve"><value>Deze pagina bestaat niet of is verplaatst.</value></data>
+  <data name="NotFound_Action" xml:space="preserve"><value>Naar Vandaag</value></data>
+  <data name="Duration_Now" xml:space="preserve"><value>nu</value></data>
+  <data name="Duration_In" xml:space="preserve"><value>over {0}</value></data>
+  <data name="Duration_Days" xml:space="preserve"><value>{0} d</value></data>
+  <data name="Duration_Hours" xml:space="preserve"><value>{0} u</value></data>
+  <data name="Duration_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Duration_Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Room_Floor" xml:space="preserve"><value>Verdieping {0}</value></data>
+  <data name="Room_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Room_GroundFloor" xml:space="preserve"><value>Begane grond</value></data>
+  <data name="Wheel_Hours" xml:space="preserve"><value>Uren</value></data>
+  <data name="Wheel_Minutes" xml:space="preserve"><value>Minuten</value></data>
+  <data name="Wheel_Period" xml:space="preserve"><value>AM of PM</value></data>
+  <data name="Sheet_Handle" xml:space="preserve"><value>Sleep om formaat te wijzigen</value></data>
+  <data name="Add_Added" xml:space="preserve"><value>Agenda toegevoegd · {0} afspraken</value></data>
+  <data name="Add_AddedWithError" xml:space="preserve"><value>Agenda toegevoegd, maar de eerste synchronisatie is mislukt:</value></data>
+  <data name="Add_FileDesc" xml:space="preserve"><value>.ics, .vcs of .csv uit Google, Outlook of een andere app</value></data>
+  <data name="Add_FileIntro" xml:space="preserve"><value>Importeer een los agendabestand. Het wordt niet vanzelf bijgewerkt.</value></data>
+  <data name="Add_FileTitle" xml:space="preserve"><value>Bestand importeren</value></data>
+  <data name="Add_HelpGoogle" xml:space="preserve"><value>Google Agenda: Instellingen → je agenda → "Geheim adres in iCal-indeling".</value></data>
+  <data name="Add_HelpIcloud" xml:space="preserve"><value>iCloud: Agenda-app → deel de agenda → Openbare agenda → kopieer de link.</value></data>
+  <data name="Add_HelpOutlook" xml:space="preserve"><value>Outlook: Instellingen → Agenda → Gedeelde agenda's → Een agenda publiceren → ICS-link.</value></data>
+  <data name="Add_LinkDesc" xml:space="preserve"><value>Google, Outlook, iCloud, school- of werkabonnementen (https of webcal)</value></data>
+  <data name="Add_LinkHint" xml:space="preserve"><value>webcal://-links werken ook.</value></data>
+  <data name="Add_LinkIntro" xml:space="preserve"><value>Plak een agendalink. OnCue vernieuwt hem om de paar uur.</value></data>
+  <data name="Add_LinkLabel" xml:space="preserve"><value>Agendalink</value></data>
+  <data name="Add_LinkPrivacy" xml:space="preserve"><value>Agendalinks bevatten vaak een privésleutel. OnCue bewaart die veilig op dit apparaat en toont alleen de naam van de website.</value></data>
+  <data name="Add_LinkTitle" xml:space="preserve"><value>Abonneren met een link</value></data>
+  <data name="Add_NamePlaceholder" xml:space="preserve"><value>bijv. Voetbalclub</value></data>
+  <data name="Add_Subtitle" xml:space="preserve"><value>Haal je rooster of een andere agenda binnen.</value></data>
+  <data name="Add_WhereToFind" xml:space="preserve"><value>Waar vind ik mijn link?</value></data>
+  <data name="Ago_Hours" xml:space="preserve"><value>{0} u geleden</value></data>
+  <data name="Ago_JustNow" xml:space="preserve"><value>zojuist</value></data>
+  <data name="Ago_Minutes" xml:space="preserve"><value>{0} min geleden</value></data>
+  <data name="Ago_Yesterday" xml:space="preserve"><value>gisteren</value></data>
+  <data name="Calendar_DayFree" xml:space="preserve"><value>Niets gepland. Geniet van je vrije dag.</value></data>
+  <data name="Calendar_DayView" xml:space="preserve"><value>Dag tonen</value></data>
+  <data name="Calendar_MonthView" xml:space="preserve"><value>Maand tonen</value></data>
+  <data name="Calendar_NextMonth" xml:space="preserve"><value>Volgende maand</value></data>
+  <data name="Calendar_PrevMonth" xml:space="preserve"><value>Vorige maand</value></data>
+  <data name="Calendar_Week" xml:space="preserve"><value>Week</value></data>
+  <data name="Calendar_AllDay" xml:space="preserve"><value>Hele dag</value></data>
+  <data name="Calendar_PrevWeek" xml:space="preserve"><value>Vorige week</value></data>
+  <data name="Calendar_NextWeek" xml:space="preserve"><value>Volgende week</value></data>
+  <data name="Calendars_Add" xml:space="preserve"><value>Agenda toevoegen</value></data>
+  <data name="Calendars_Color" xml:space="preserve"><value>Kleur</value></data>
+  <data name="Calendars_Delete" xml:space="preserve"><value>Agenda verwijderen</value></data>
+  <data name="Calendars_DeleteBody" xml:space="preserve"><value>"{0}" en de afspraken erin worden van dit apparaat verwijderd. Je notities bij die afspraken ook.</value></data>
+  <data name="Calendars_DeleteTitle" xml:space="preserve"><value>Deze agenda verwijderen?</value></data>
+  <data name="Calendars_Deleted" xml:space="preserve"><value>"{0}" verwijderd</value></data>
+  <data name="Calendars_EmptyBody" xml:space="preserve"><value>Voeg je schoolrooster, een agendalink of een agendabestand toe.</value></data>
+  <data name="Calendars_EmptyTitle" xml:space="preserve"><value>Nog geen agenda's</value></data>
+  <data name="Calendars_ErrorHint" xml:space="preserve"><value>OnCue blijft de afspraken van de laatste geslaagde synchronisatie tonen. Is je link veranderd? Plak de nieuwe hieronder.</value></data>
+  <data name="Calendars_Footer" xml:space="preserve"><value>Abonnementen worden op de achtergrond vernieuwd en telkens als je de app opent. Trek omlaag om nu te vernieuwen.</value></data>
+  <data name="Calendars_General" xml:space="preserve"><value>Algemeen</value></data>
+  <data name="Calendars_Link" xml:space="preserve"><value>Abonnementslink</value></data>
+  <data name="Calendars_LinkHint" xml:space="preserve"><value>Voor je privacy wordt de link nooit volledig getoond. Plak een nieuwe als hij is veranderd (bijvoorbeeld nadat je je HR-token hebt gereset).</value></data>
+  <data name="Calendars_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Calendars_NewLink" xml:space="preserve"><value>Nieuwe link</value></data>
+  <data name="Calendars_NotFound" xml:space="preserve"><value>Deze agenda bestaat niet meer.</value></data>
+  <data name="Calendars_Off" xml:space="preserve"><value>Verborgen</value></data>
+  <data name="Calendars_Refresh" xml:space="preserve"><value>Vernieuwen</value></data>
+  <data name="Calendars_RefreshHint" xml:space="preserve"><value>Wordt ook vernieuwd als je de app opent en als je op Vandaag omlaag trekt.</value></data>
+  <data name="Calendars_ReplaceLink" xml:space="preserve"><value>Link vervangen</value></data>
+  <data name="Calendars_Show" xml:space="preserve"><value>Afspraken tonen</value></data>
+  <data name="Calendars_ShowHint" xml:space="preserve"><value>Zet uit om deze agenda overal te verbergen.</value></data>
+  <data name="Calendars_Skipped" xml:space="preserve"><value>{0} onleesbare afspraken overgeslagen</value></data>
+  <data name="Csv_AllDay" xml:space="preserve"><value>Hele dag</value></data>
+  <data name="Csv_Column" xml:space="preserve"><value>Kolom {0}</value></data>
+  <data name="Csv_DateOrder" xml:space="preserve"><value>Datumnotatie</value></data>
+  <data name="Csv_Description" xml:space="preserve"><value>Beschrijving</value></data>
+  <data name="Csv_EndDate" xml:space="preserve"><value>Einddatum</value></data>
+  <data name="Csv_EndTime" xml:space="preserve"><value>Eindtijd</value></data>
+  <data name="Csv_Import" xml:space="preserve"><value>Importeren</value></data>
+  <data name="Csv_Location" xml:space="preserve"><value>Locatie</value></data>
+  <data name="Csv_MapIntro" xml:space="preserve"><value>We herkennen de kolommen in "{0}" niet. Geef aan welke kolom wat is.</value></data>
+  <data name="Csv_None" xml:space="preserve"><value>Niet in dit bestand</value></data>
+  <data name="Csv_OrderAuto" xml:space="preserve"><value>Automatisch herkennen</value></data>
+  <data name="Csv_OrderDayFirst" xml:space="preserve"><value>Dag eerst (31-12-2026)</value></data>
+  <data name="Csv_OrderMonthFirst" xml:space="preserve"><value>Maand eerst (12/31/2026)</value></data>
+  <data name="Csv_Preview" xml:space="preserve"><value>Voorbeeld</value></data>
+  <data name="Csv_StartDate" xml:space="preserve"><value>Begindatum</value></data>
+  <data name="Csv_StartTime" xml:space="preserve"><value>Begintijd</value></data>
+  <data name="Csv_Title" xml:space="preserve"><value>Titel</value></data>
+  <data name="Day_Today" xml:space="preserve"><value>Vandaag</value></data>
+  <data name="Day_Tomorrow" xml:space="preserve"><value>Morgen</value></data>
+  <data name="Day_Yesterday" xml:space="preserve"><value>Gisteren</value></data>
+  <data name="Event_AllDay" xml:space="preserve"><value>Hele dag</value></data>
+  <data name="Event_Cancelled" xml:space="preserve"><value>Geannuleerd</value></data>
+  <data name="Event_CancelledBanner" xml:space="preserve"><value>Deze afspraak is geannuleerd.</value></data>
+  <data name="Event_NoTitle" xml:space="preserve"><value>(Geen titel)</value></data>
+  <data name="Event_Now" xml:space="preserve"><value>Nu</value></data>
+  <data name="FileError_Empty" xml:space="preserve"><value>Dat bestand is leeg.</value></data>
+  <data name="FileError_NoEvents" xml:space="preserve"><value>Geen komende afspraken gevonden in dat bestand.</value></data>
+  <data name="FileError_TooLarge" xml:space="preserve"><value>Dat bestand is te groot (max. 5 MB).</value></data>
+  <data name="FileError_UnknownFormat" xml:space="preserve"><value>Dat lijkt geen agendabestand. Gebruik .ics, .vcs of .csv.</value></data>
+  <data name="File_Choose" xml:space="preserve"><value>Kies een bestand</value></data>
+  <data name="File_Formats" xml:space="preserve"><value>.ics, .ical, .vcs of .csv · tot 5 MB</value></data>
+  <data name="File_ReadError" xml:space="preserve"><value>Het bestand kon niet worden gelezen.</value></data>
+  <data name="File_TooLarge" xml:space="preserve"><value>Dat bestand is te groot (max. 5 MB).</value></data>
+  <data name="Hr_Add" xml:space="preserve"><value>Mijn rooster toevoegen</value></data>
+  <data name="Hr_Choice" xml:space="preserve"><value>Je persoonlijke rooster, met lokalen en verdiepingen</value></data>
+  <data name="Hr_ClipboardEmpty" xml:space="preserve"><value>Er staat nog geen link op je klembord. Kopieer hem eerst.</value></data>
+  <data name="Hr_DefaultName" xml:space="preserve"><value>HR-rooster</value></data>
+  <data name="Hr_Intro" xml:space="preserve"><value>Je persoonlijke rooster, automatisch gesynchroniseerd, met lokalen en verdiepingen.</value></data>
+  <data name="Hr_LinkLabel" xml:space="preserve"><value>Je persoonlijke roosterlink</value></data>
+  <data name="Hr_LinkOk" xml:space="preserve"><value>Dat is een geldige HR-roosterlink.</value></data>
+  <data name="Hr_OpenManual" xml:space="preserve"><value>Open de HR-handleiding</value></data>
+  <data name="Hr_Paste" xml:space="preserve"><value>Plakken</value></data>
+  <data name="Hr_Preset" xml:space="preserve"><value>Voorinstelling</value></data>
+  <data name="Hr_Privacy" xml:space="preserve"><value>Je link bevat een persoonlijke sleutel. OnCue bewaart hem veilig op dit apparaat en toont hem nooit volledig.</value></data>
+  <data name="Hr_Step1" xml:space="preserve"><value>Open de HR-pagina "rooster toevoegen aan je agenda" en log in.</value></data>
+  <data name="Hr_Step2" xml:space="preserve"><value>Kopieer je persoonlijke agendalink.</value></data>
+  <data name="Hr_Step2Desc" xml:space="preserve"><value>Hij begint met https://mobile-web.hr.nl/icalendar/…</value></data>
+  <data name="Hr_Step3" xml:space="preserve"><value>Plak hem hieronder.</value></data>
+  <data name="Hr_Title" xml:space="preserve"><value>Hogeschool Rotterdam</value></data>
+  <data name="Interval_12h" xml:space="preserve"><value>12 u</value></data>
+  <data name="Interval_1h" xml:space="preserve"><value>1 u</value></data>
+  <data name="Interval_24h" xml:space="preserve"><value>Dagelijks</value></data>
+  <data name="Interval_6h" xml:space="preserve"><value>6 u</value></data>
+  <data name="NextUp_EndsIn" xml:space="preserve"><value>Eindigt over</value></data>
+  <data name="NextUp_Next" xml:space="preserve"><value>Hierna</value></data>
+  <data name="NextUp_Now" xml:space="preserve"><value>Nu</value></data>
+  <data name="Room_Building" xml:space="preserve"><value>Gebouw {0}</value></data>
+  <data name="Room_Or" xml:space="preserve"><value>of</value></data>
+  <data name="Source_Events" xml:space="preserve"><value>{0} afspraken</value></data>
+  <data name="Source_FileStatus" xml:space="preserve"><value>{0} afspraken · geïmporteerd uit {1}</value></data>
+  <data name="SyncError_Blocked" xml:space="preserve"><value>Dat adres is niet toegestaan.</value></data>
+  <data name="SyncError_MissingSecret" xml:space="preserve"><value>De link ontbreekt. Plak hem opnieuw.</value></data>
+  <data name="SyncError_NotACalendar" xml:space="preserve"><value>Die link geeft geen agenda terug.</value></data>
+  <data name="SyncError_NotFound" xml:space="preserve"><value>De agenda is niet gevonden. Misschien is de link veranderd.</value></data>
+  <data name="SyncError_Offline" xml:space="preserve"><value>Geen verbinding</value></data>
+  <data name="SyncError_ServerError" xml:space="preserve"><value>De agendaserver had een probleem</value></data>
+  <data name="SyncError_Timeout" xml:space="preserve"><value>De agendaserver deed er te lang over</value></data>
+  <data name="SyncError_TooLarge" xml:space="preserve"><value>De agenda is te groot</value></data>
+  <data name="SyncError_Unauthorized" xml:space="preserve"><value>Toegang geweigerd. Je link is misschien verlopen.</value></data>
+  <data name="SyncError_Unknown" xml:space="preserve"><value>Synchroniseren mislukt</value></data>
+  <data name="Sync_Done" xml:space="preserve"><value>Bijgewerkt</value></data>
+  <data name="Sync_InProgress" xml:space="preserve"><value>Synchroniseren…</value></data>
+  <data name="Sync_LastOk" xml:space="preserve"><value>laatst gesynchroniseerd {0}</value></data>
+  <data name="Sync_Never" xml:space="preserve"><value>nooit</value></data>
+  <data name="Sync_Now" xml:space="preserve"><value>Nu synchroniseren</value></data>
+  <data name="Sync_Refresh" xml:space="preserve"><value>Vernieuwen</value></data>
+  <data name="Sync_Synced" xml:space="preserve"><value>Gesynchroniseerd {0}</value></data>
+  <data name="Today_NoEvents" xml:space="preserve"><value>Vandaag niets gepland</value></data>
+  <data name="Today_NoEventsBody" xml:space="preserve"><value>Geniet van je vrije dag.</value></data>
+  <data name="Today_NothingNext" xml:space="preserve"><value>Vandaag komt er verder niets meer.</value></data>
+  <data name="Today_Schedule" xml:space="preserve"><value>Planning</value></data>
+  <data name="Today_Tomorrow" xml:space="preserve"><value>Morgen</value></data>
+  <data name="Today_TomorrowFree" xml:space="preserve"><value>Morgen niets gepland. Lekker uitslapen.</value></data>
+  <data name="Today_TomorrowStarts" xml:space="preserve"><value>Je dag begint met</value></data>
+  <data name="UrlProblem_Empty" xml:space="preserve"><value>Plak eerst een link.</value></data>
+  <data name="UrlProblem_HasCredentials" xml:space="preserve"><value>Links met een gebruikersnaam en wachtwoord worden niet ondersteund.</value></data>
+  <data name="UrlProblem_None" xml:space="preserve"><value>OK</value></data>
+  <data name="UrlProblem_NotAUrl" xml:space="preserve"><value>Dat is geen geldige link.</value></data>
+  <data name="UrlProblem_NotHrLink" xml:space="preserve"><value>Dat is geen HR-roosterlink. Hij moet beginnen met https://mobile-web.hr.nl/icalendar/calendar.ics?token=</value></data>
+  <data name="UrlProblem_UnsupportedPort" xml:space="preserve"><value>Alleen standaard webpoorten worden ondersteund.</value></data>
+  <data name="UrlProblem_UnsupportedScheme" xml:space="preserve"><value>Gebruik een https://- of webcal://-link.</value></data>
+  <data name="Welcome_AddLead" xml:space="preserve"><value>Begin met je schoolrooster. Je kunt later meer agenda's toevoegen.</value></data>
+  <data name="Welcome_AddTitle" xml:space="preserve"><value>Voeg je agenda toe</value></data>
+  <data name="Welcome_DoneLead" xml:space="preserve"><value>Je agenda staat erin. Vandaag laat zien wat er komt en waar je heen moet.</value></data>
+  <data name="Welcome_DoneLeadEmpty" xml:space="preserve"><value>Je kunt altijd een agenda toevoegen via Instellingen.</value></data>
+  <data name="Welcome_DoneTitle" xml:space="preserve"><value>Je bent er klaar voor</value></data>
+  <data name="Welcome_Feature1" xml:space="preserve"><value>Je rooster en andere agenda's op één plek</value></data>
+  <data name="Welcome_Feature2" xml:space="preserve"><value>Lokaal, verdieping en gebouw bij elke les</value></data>
+  <data name="Welcome_Feature3" xml:space="preserve"><value>Wekkers die je op tijd wakker maken voor je eerste les</value></data>
+  <data name="Welcome_Go" xml:space="preserve"><value>Naar Vandaag</value></data>
+  <data name="Welcome_Lead" xml:space="preserve"><value>Weet wat er komt, waar je heen moet, en word op tijd wakker.</value></data>
+  <data name="Welcome_OtherWays" xml:space="preserve"><value>Andere manieren om een agenda toe te voegen</value></data>
+  <data name="Welcome_Skip" xml:space="preserve"><value>Nu overslaan</value></data>
+  <data name="Welcome_Start" xml:space="preserve"><value>Aan de slag</value></data>
+  <data name="Welcome_Title" xml:space="preserve"><value>Welkom bij {0}</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Common_Undo" xml:space="preserve"><value>Ongedaan maken</value></data>
+  <data name="Editor_AllDay" xml:space="preserve"><value>Hele dag</value></data>
+  <data name="Editor_Created" xml:space="preserve"><value>Afspraak toegevoegd</value></data>
+  <data name="Editor_Date" xml:space="preserve"><value>Datum</value></data>
+  <data name="Editor_Days" xml:space="preserve"><value>dagen</value></data>
+  <data name="Editor_Duration" xml:space="preserve"><value>Duurt {0}</value></data>
+  <data name="Editor_EditTitle" xml:space="preserve"><value>Afspraak bewerken</value></data>
+  <data name="Editor_EndBeforeStart" xml:space="preserve"><value>De laatste dag kan niet vóór de eerste liggen.</value></data>
+  <data name="Editor_Ends" xml:space="preserve"><value>Eindigt</value></data>
+  <data name="Editor_EndsRepeat" xml:space="preserve"><value>Stoppen met herhalen</value></data>
+  <data name="Editor_Every" xml:space="preserve"><value>Elke</value></data>
+  <data name="Editor_From" xml:space="preserve"><value>Van</value></data>
+  <data name="Editor_Interval" xml:space="preserve"><value>Herhaalinterval</value></data>
+  <data name="Editor_LastDate" xml:space="preserve"><value>Laatste datum</value></data>
+  <data name="Editor_Months" xml:space="preserve"><value>maanden</value></data>
+  <data name="Editor_NewTitle" xml:space="preserve"><value>Nieuwe afspraak</value></data>
+  <data name="Editor_NextDay" xml:space="preserve"><value>(volgende dag)</value></data>
+  <data name="Editor_NotFound" xml:space="preserve"><value>Deze afspraak bestaat niet meer.</value></data>
+  <data name="Editor_NotesHint" xml:space="preserve"><value>Notities blijven bij deze afspraak. Je kunt ze later vanuit de afspraak bewerken.</value></data>
+  <data name="Editor_OnDays" xml:space="preserve"><value>Op deze dagen</value></data>
+  <data name="Editor_Place" xml:space="preserve"><value>Gebouw of adres</value></data>
+  <data name="Editor_PlacePlaceholder" xml:space="preserve"><value>Wijnhaven 107</value></data>
+  <data name="Editor_Repeat" xml:space="preserve"><value>Herhalen</value></data>
+  <data name="Editor_Saved" xml:space="preserve"><value>Wijzigingen opgeslagen</value></data>
+  <data name="Editor_SeriesHint" xml:space="preserve"><value>Wijzigingen gelden voor elke herhaling.</value></data>
+  <data name="Editor_Times" xml:space="preserve"><value>Aantal keer</value></data>
+  <data name="Editor_TimesHint" xml:space="preserve"><value>Inclusief de eerste.</value></data>
+  <data name="Editor_TitleRequired" xml:space="preserve"><value>Geef de afspraak een titel.</value></data>
+  <data name="Editor_Unit" xml:space="preserve"><value>Herhaaleenheid</value></data>
+  <data name="Editor_Until" xml:space="preserve"><value>Tot</value></data>
+  <data name="Editor_UntilBeforeStart" xml:space="preserve"><value>De laatste datum kan niet vóór het begin van de afspraak liggen.</value></data>
+  <data name="Editor_Weeks" xml:space="preserve"><value>weken</value></data>
+  <data name="Event_Color" xml:space="preserve"><value>Kleur</value></data>
+  <data name="Event_ColorReset" xml:space="preserve"><value>Kleur van de agenda gebruiken</value></data>
+  <data name="Event_Delete" xml:space="preserve"><value>Afspraak verwijderen</value></data>
+  <data name="Event_DeleteAll" xml:space="preserve"><value>Alle herhalingen verwijderen</value></data>
+  <data name="Event_DeleteConfirm" xml:space="preserve"><value>Deze afspraak verwijderen?</value></data>
+  <data name="Event_DeleteConfirmTap" xml:space="preserve"><value>Tik nogmaals om alle herhalingen te verwijderen</value></data>
+  <data name="Event_DeleteThis" xml:space="preserve"><value>Alleen deze</value></data>
+  <data name="Event_Deleted" xml:space="preserve"><value>Afspraak verwijderd</value></data>
+  <data name="Event_DeletedOne" xml:space="preserve"><value>Deze keer is verwijderd</value></data>
+  <data name="Event_Edit" xml:space="preserve"><value>Afspraak bewerken</value></data>
+  <data name="Event_Floor" xml:space="preserve"><value>Verdieping</value></data>
+  <data name="Event_FloorInvalid" xml:space="preserve"><value>Vul een verdieping in, zoals 0 of 4.</value></data>
+  <data name="Event_HiddenBanner" xml:space="preserve"><value>Verborgen in Vandaag en Agenda.</value></data>
+  <data name="Event_HiddenSeriesToast" xml:space="preserve"><value>Reeks verborgen</value></data>
+  <data name="Event_HiddenToast" xml:space="preserve"><value>Afspraak verborgen</value></data>
+  <data name="Event_Hide" xml:space="preserve"><value>Afspraak verbergen</value></data>
+  <data name="Event_HideSeries" xml:space="preserve"><value>Hele reeks verbergen</value></data>
+  <data name="Event_HideThis" xml:space="preserve"><value>Alleen deze verbergen</value></data>
+  <data name="Event_NoWake" xml:space="preserve"><value>Maak me hiervoor niet wakker</value></data>
+  <data name="Event_NoWakeHint" xml:space="preserve"><value>Automatische wekkers slaan deze afspraak over.</value></data>
+  <data name="Event_Options" xml:space="preserve"><value>Opties</value></data>
+  <data name="Event_ReadOnlyHint" xml:space="preserve"><value>Deze afspraak komt uit een agenda waarop je geabonneerd bent. Notities, herinneringen en de opties hierboven zijn van jou; de rest wordt bijgewerkt vanuit de agenda.</value></data>
+  <data name="Event_Repeats" xml:space="preserve"><value>Herhaalt</value></data>
+  <data name="Event_Room" xml:space="preserve"><value>Lokaal</value></data>
+  <data name="Event_RoomAdd" xml:space="preserve"><value>Lokaal en verdieping toevoegen</value></data>
+  <data name="Event_RoomCorrected" xml:space="preserve"><value>Lokaal door jou aangepast · Wijzig</value></data>
+  <data name="Event_RoomFix" xml:space="preserve"><value>Verkeerd lokaal of verdieping?</value></data>
+  <data name="Event_RoomReset" xml:space="preserve"><value>Lokaal uit de agenda gebruiken</value></data>
+  <data name="Event_RoomSaved" xml:space="preserve"><value>Lokaal bijgewerkt</value></data>
+  <data name="Event_Scope" xml:space="preserve"><value>Geldt voor</value></data>
+  <data name="Event_ScopeSeries" xml:space="preserve"><value>Hele reeks</value></data>
+  <data name="Event_ScopeThis" xml:space="preserve"><value>Deze afspraak</value></data>
+  <data name="Event_Unhide" xml:space="preserve"><value>Weer tonen</value></data>
+  <data name="MyEvents_Count" xml:space="preserve"><value>{0} afspraken</value></data>
+  <data name="MyEvents_CountOne" xml:space="preserve"><value>1 afspraak</value></data>
+  <data name="MyEvents_Export" xml:space="preserve"><value>Exporteren naar .ics</value></data>
+  <data name="MyEvents_ExportFailed" xml:space="preserve"><value>Kon het bestand niet exporteren.</value></data>
+  <data name="MyEvents_ExportHint" xml:space="preserve"><value>Het .ics-bestand werkt met Google Agenda, Outlook en Apple Agenda.</value></data>
+  <data name="MyEvents_Header" xml:space="preserve"><value>Jouw afspraken</value></data>
+  <data name="MyEvents_Name" xml:space="preserve"><value>Mijn afspraken</value></data>
+  <data name="MyEvents_NothingToExport" xml:space="preserve"><value>Er zijn nog geen afspraken om te exporteren.</value></data>
+  <data name="Notes_Add" xml:space="preserve"><value>Notitie toevoegen</value></data>
+  <data name="Notes_Bold" xml:space="preserve"><value>Vet</value></data>
+  <data name="Notes_Checklist" xml:space="preserve"><value>Checklist</value></data>
+  <data name="Notes_Edit" xml:space="preserve"><value>Notitie bewerken</value></data>
+  <data name="Notes_Formatting" xml:space="preserve"><value>Opmaak</value></data>
+  <data name="Notes_Has" xml:space="preserve"><value>Heeft notities</value></data>
+  <data name="Notes_List" xml:space="preserve"><value>Opsomming</value></data>
+  <data name="Notes_Placeholder" xml:space="preserve"><value>Wat mee te nemen, wat voor te bereiden…</value></data>
+  <data name="Notes_Saved" xml:space="preserve"><value>Opgeslagen</value></data>
+  <data name="Notes_Saving" xml:space="preserve"><value>Opslaan…</value></data>
+  <data name="Notes_Title" xml:space="preserve"><value>Notities</value></data>
+  <data name="QuickAdd_Length" xml:space="preserve"><value>Duur</value></data>
+  <data name="QuickAdd_MoreOptions" xml:space="preserve"><value>Meer opties</value></data>
+  <data name="QuickAdd_Open" xml:space="preserve"><value>Openen</value></data>
+  <data name="QuickAdd_Saved" xml:space="preserve"><value>Toegevoegd: {0}</value></data>
+  <data name="Reminder_AtStart" xml:space="preserve"><value>Bij begin</value></data>
+  <data name="Reminder_Before" xml:space="preserve"><value>{0} van tevoren</value></data>
+  <data name="Reminders_Title" xml:space="preserve"><value>Herinneringen</value></data>
+  <data name="RepeatEnd_After" xml:space="preserve"><value>Na</value></data>
+  <data name="RepeatEnd_Never" xml:space="preserve"><value>Nooit</value></data>
+  <data name="RepeatEnd_OnDate" xml:space="preserve"><value>Op datum</value></data>
+  <data name="Repeat_Custom" xml:space="preserve"><value>Aangepast</value></data>
+  <data name="Repeat_Daily" xml:space="preserve"><value>Dagelijks</value></data>
+  <data name="Repeat_None" xml:space="preserve"><value>Nooit</value></data>
+  <data name="Repeat_Weekly" xml:space="preserve"><value>Wekelijks</value></data>
+  <data name="Search_Count" xml:space="preserve"><value>{0} gevonden</value></data>
+  <data name="Search_EmptyBody" xml:space="preserve"><value>Titels, lokalen, vakcodes, docenten en je notities.</value></data>
+  <data name="Search_EmptyTitle" xml:space="preserve"><value>Zoek in je agenda's</value></data>
+  <data name="Search_NoResults" xml:space="preserve"><value>Geen resultaten</value></data>
+  <data name="Search_NoResultsBody" xml:space="preserve"><value>Niets gevonden voor "{0}". Probeer minder woorden.</value></data>
+  <data name="Search_Past" xml:space="preserve"><value>Eerder</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Zoek afspraken, lokalen, notities</value></data>
+  <data name="Search_Title" xml:space="preserve"><value>Zoeken</value></data>
+  <data name="Search_ShowMore" xml:space="preserve"><value>Toon nog {0}</value></data>
+  <data name="Settings_RemindersHint" xml:space="preserve"><value>Standaard, herhalen, stille uren</value></data>
+  <data name="Notify_Snooze" xml:space="preserve"><value>Sluimer 5 min</value></data>
+  <data name="Notify_GotIt" xml:space="preserve"><value>Begrepen</value></data>
+  <data name="Notify_Open" xml:space="preserve"><value>Openen</value></data>
+  <data name="Channel_Reminders" xml:space="preserve"><value>Herinneringen</value></data>
+  <data name="Channel_RemindersHint" xml:space="preserve"><value>Voor je lessen en afspraken, met lokaal en verdieping</value></data>
+  <data name="Channel_Quiet" xml:space="preserve"><value>Herinneringen tijdens stille uren</value></data>
+  <data name="Channel_QuietHint" xml:space="preserve"><value>Zonder geluid of trilling</value></data>
+  <data name="RemText_Now" xml:space="preserve"><value>{0} begint nu</value></data>
+  <data name="RemText_In" xml:space="preserve"><value>{0} over {1}</value></data>
+  <data name="RemText_Started" xml:space="preserve"><value>{0} is {1} geleden begonnen</value></data>
+  <data name="RemText_At" xml:space="preserve"><value>{0} om {1}</value></data>
+  <data name="RemText_TomorrowAt" xml:space="preserve"><value>{0} morgen om {1}</value></data>
+  <data name="RemText_DayAt" xml:space="preserve"><value>{0} {1} om {2}</value></data>
+  <data name="RemText_Today" xml:space="preserve"><value>{0} vandaag</value></data>
+  <data name="RemText_Tomorrow" xml:space="preserve"><value>{0} morgen</value></data>
+  <data name="RemText_OnDay" xml:space="preserve"><value>{0} op {1}</value></data>
+  <data name="RemText_NudgeTitle" xml:space="preserve"><value>Blijf herinneringen krijgen</value></data>
+  <data name="RemText_NudgeBody" xml:space="preserve"><value>Open {0} zodat je volgende herinneringen gepland kunnen worden.</value></data>
+  <data name="RemText_TestTitle" xml:space="preserve"><value>Web App. Development over 15 min</value></data>
+  <data name="RemText_TestBody" xml:space="preserve"><value>WD.04.002 · Verdieping 4 · Wijnhaven 103</value></data>
+  <data name="Reminders_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Reminders_Off" xml:space="preserve"><value>Uit</value></data>
+  <data name="Reminders_FromCalendar" xml:space="preserve"><value>Volgens de standaardherinneringen van de agenda.</value></data>
+  <data name="Reminders_AllDayHint" xml:space="preserve"><value>Afspraken van een hele dag krijgen alleen herinneringen die je hier instelt (gerekend vanaf 09:00).</value></data>
+  <data name="Reminders_Custom" xml:space="preserve"><value>Ingesteld voor deze afspraak.</value></data>
+  <data name="Reminders_UseDefault" xml:space="preserve"><value>Standaard van de agenda</value></data>
+  <data name="Reminders_WebNote" xml:space="preserve"><value>Op het web komen herinneringen alleen binnen als {0} in een tabblad openstaat. Gebruik de mobiele app voor betrouwbare herinneringen.</value></data>
+  <data name="Reminders_On" xml:space="preserve"><value>Herinneringen staan aan</value></data>
+  <data name="Reminders_Paused" xml:space="preserve"><value>Herinneringen zijn gepauzeerd</value></data>
+  <data name="Reminders_Blocked" xml:space="preserve"><value>Meldingen staan uit</value></data>
+  <data name="Reminders_BlockedHint" xml:space="preserve"><value>Zet meldingen voor OnCue aan in de instellingen van je apparaat om herinneringen te krijgen.</value></data>
+  <data name="Reminders_OpenSettings" xml:space="preserve"><value>Instellingen openen</value></data>
+  <data name="Reminders_Unsupported" xml:space="preserve"><value>Deze browser kan geen meldingen tonen.</value></data>
+  <data name="Reminders_AskTitle" xml:space="preserve"><value>Krijg een seintje voor de les</value></data>
+  <data name="Reminders_AskBody" xml:space="preserve"><value>Sta meldingen toe, dan vertellen herinneringen je waar je heen moet: lokaal, verdieping en adres.</value></data>
+  <data name="Reminders_Allow" xml:space="preserve"><value>Meldingen toestaan</value></data>
+  <data name="Reminders_Master" xml:space="preserve"><value>Herinneringen</value></data>
+  <data name="Reminders_MasterHint" xml:space="preserve"><value>Zet uit om alle herinneringen te pauzeren. Je keuzes blijven bewaard.</value></data>
+  <data name="Reminders_Calendars" xml:space="preserve"><value>Standaard per agenda</value></data>
+  <data name="Reminders_CalendarsHint" xml:space="preserve"><value>Voor afspraken zonder eigen herinneringen. Pas ze per afspraak aan in het afspraakvenster.</value></data>
+  <data name="Reminders_Repeat" xml:space="preserve"><value>Herhalen tot Begrepen</value></data>
+  <data name="Reminders_RepeatTimes" xml:space="preserve"><value>Hoe vaak</value></data>
+  <data name="Reminders_RepeatOff" xml:space="preserve"><value>Uit</value></data>
+  <data name="Reminders_Times" xml:space="preserve"><value>{0}×</value></data>
+  <data name="Reminders_RepeatHint" xml:space="preserve"><value>Een herinnering komt steeds terug tot je op Begrepen tikt. Ze stopt bij de volgende herinnering of aan het eind van de afspraak.</value></data>
+  <data name="Reminders_Quiet" xml:space="preserve"><value>Stille uren</value></data>
+  <data name="Reminders_QuietToggle" xml:space="preserve"><value>Stille uren</value></data>
+  <data name="Reminders_QuietFrom" xml:space="preserve"><value>Van</value></data>
+  <data name="Reminders_QuietUntil" xml:space="preserve"><value>Tot</value></data>
+  <data name="Reminders_QuietHint" xml:space="preserve"><value>Herinneringen komen nog steeds binnen, maar zonder geluid of trilling. Wekkers gaan altijd af.</value></data>
+  <data name="Reminders_Test" xml:space="preserve"><value>Testherinnering sturen</value></data>
+  <data name="Reminders_TestSent" xml:space="preserve"><value>Testherinnering verstuurd</value></data>
+  <data name="Reminders_TestNeedsAccess" xml:space="preserve"><value>Sta eerst meldingen toe</value></data>
+  <data name="Reminders_NoneScheduled" xml:space="preserve"><value>Er staat nu niets gepland.</value></data>
+  <data name="Reminders_Scheduled" xml:space="preserve"><value>{0} herinneringen gepland · volgende {1}</value></data>
+  <data name="Reminders_ScheduledOne" xml:space="preserve"><value>1 herinnering gepland · {0}</value></data>
+  <data name="Reminders_Window" xml:space="preserve"><value>Gepland tot {0}, {1}; meer volgen als je de app opent.</value></data>
+  <data name="Calendars_RemindersHint" xml:space="preserve"><value>Voor afspraken met een tijd in deze agenda die geen eigen herinneringen hebben.</value></data>
+  <data name="Welcome_RemTitle" xml:space="preserve"><value>Weet op tijd waar je heen moet</value></data>
+  <data name="Welcome_RemLead" xml:space="preserve"><value>{0} herinnert je voor elke les aan het lokaal, de verdieping en het adres.</value></data>
+  <data name="Welcome_RemDefault" xml:space="preserve"><value>Herinner me van tevoren</value></data>
+  <data name="Welcome_NotifNow" xml:space="preserve"><value>nu</value></data>
+  <data name="Welcome_Continue" xml:space="preserve"><value>Doorgaan</value></data>
+  <data name="Welcome_NotNow" xml:space="preserve"><value>Niet nu</value></data>
+  <data name="Reminders_BlockedHintWeb" xml:space="preserve"><value>Sta meldingen voor deze site toe in je browser (het icoon naast het adres).</value></data>
+  <data name="AlarmPerm_Fix" xml:space="preserve"><value>Oplossen</value></data>
+  <data name="AlarmPerm_Notifications" xml:space="preserve"><value>Meldingen staan uit</value></data>
+  <data name="AlarmPerm_NotificationsHint" xml:space="preserve"><value>Wekkers hebben meldingen nodig om het wekkerscherm te tonen.</value></data>
+  <data name="AlarmPerm_ExactAlarms" xml:space="preserve"><value>Wekkers kunnen te laat afgaan</value></data>
+  <data name="AlarmPerm_ExactAlarmsHint" xml:space="preserve"><value>Sta "Wekkers en herinneringen" toe zodat OnCue precies op de minuut afgaat.</value></data>
+  <data name="AlarmPerm_FullScreen" xml:space="preserve"><value>Het wekkerscherm kan niet over het vergrendelscherm verschijnen</value></data>
+  <data name="AlarmPerm_FullScreenHint" xml:space="preserve"><value>Sta meldingen op volledig scherm toe voor OnCue.</value></data>
+  <data name="AlarmPerm_Battery" xml:space="preserve"><value>Batterijbesparing kan wekkers tegenhouden</value></data>
+  <data name="AlarmPerm_BatteryHint" xml:space="preserve"><value>Laat OnCue zonder batterijbeperkingen draaien, zodat wekkers altijd afgaan.</value></data>
+  <data name="AlarmPerm_Motion" xml:space="preserve"><value>Stappen tellen staat uit</value></data>
+  <data name="AlarmPerm_MotionHint" xml:space="preserve"><value>Sta fysieke activiteit toe zodat de missie Stappen kan tellen.</value></data>
+  <data name="AlarmPerm_SystemAlarms" xml:space="preserve"><value>Laat je wekkers afgaan als echte wekkers</value></data>
+  <data name="AlarmPerm_SystemAlarmsHint" xml:space="preserve"><value>Sta wekkers toe voor OnCue, zodat ze ook in stille modus en Focus afgaan, met het wekkerscherm op je vergrendelscherm.</value></data>
+  <data name="AlarmPerm_AppearOnTop" xml:space="preserve"><value>Een afgaande wekker kan niet terugkomen op de voorgrond</value></data>
+  <data name="AlarmPerm_AppearOnTopHint" xml:space="preserve"><value>Sta "Weergeven vóór andere apps" toe, zodat het wekkerscherm terugkomt als je het verlaat voordat de wekker gestopt is.</value></data>
+  <data name="Alarm_FollowUpTitle" xml:space="preserve"><value>{0} · maak je missie af in OnCue</value></data>
+  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Laat OnCue open op de achtergrond (niet wegvegen): dan gaan wekkers af op vol volume, ook in stille modus, en kunnen de volumeknoppen ze niet stilzetten. Was OnCue gesloten, dan gaan ze af als systeemwekkers. Tik je op Stop voordat je de missie af hebt, dan gaat de wekker elke {0} minuten opnieuw af tot je de missie in OnCue afmaakt.</value></data>
+  <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Wekker</value></data>
+  <data name="Alarm_RingingBody" xml:space="preserve"><value>Tik om te stoppen</value></data>
+  <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue en maak je missie af om de wekker te stoppen.</value></data>
+  <data name="Alarm_Snooze" xml:space="preserve"><value>Sluimer</value></data>
+  <data name="Alarm_New" xml:space="preserve"><value>Nieuwe wekker</value></data>
+  <data name="Alarm_Edit" xml:space="preserve"><value>Wekker bewerken</value></data>
+  <data name="Alarm_EditAria" xml:space="preserve"><value>Wekker van {0} bewerken</value></data>
+  <data name="Alarm_NotFound" xml:space="preserve"><value>Deze wekker bestaat niet meer</value></data>
+  <data name="Alarm_Time" xml:space="preserve"><value>Wektijd</value></data>
+  <data name="Alarm_RingsIn" xml:space="preserve"><value>Gaat af over {0}</value></data>
+  <data name="Alarm_SetFor" xml:space="preserve"><value>Wekker gaat af over {0}</value></data>
+  <data name="Alarm_Toggle" xml:space="preserve"><value>Wekker van {0} aan</value></data>
+  <data name="Alarm_Once" xml:space="preserve"><value>Eenmalig</value></data>
+  <data name="Alarm_EveryDay" xml:space="preserve"><value>Elke dag</value></data>
+  <data name="Alarm_Weekdays" xml:space="preserve"><value>Doordeweeks</value></data>
+  <data name="Alarm_Weekend" xml:space="preserve"><value>In het weekend</value></data>
+  <data name="Alarm_Skips" xml:space="preserve"><value>slaat {0} over</value></data>
+  <data name="Alarm_Repeat" xml:space="preserve"><value>Herhalen</value></data>
+  <data name="Alarm_SkipNext" xml:space="preserve"><value>Volgende overslaan</value></data>
+  <data name="Alarm_SkipNextHint" xml:space="preserve"><value>Gaat de volgende keer niet af; daarna weer zoals gewoonlijk.</value></data>
+  <data name="Alarm_Label" xml:space="preserve"><value>Label</value></data>
+  <data name="Alarm_LabelPlaceholder" xml:space="preserve"><value>Opstaan, Sportschool, Pillen…</value></data>
+  <data name="Alarm_Mission" xml:space="preserve"><value>Missie om te stoppen</value></data>
+  <data name="Alarm_Sound" xml:space="preserve"><value>Geluid</value></data>
+  <data name="Alarm_Preview" xml:space="preserve"><value>Voorbeeld</value></data>
+  <data name="Alarm_Gradual" xml:space="preserve"><value>Geleidelijk harder</value></data>
+  <data name="Alarm_GradualHint" xml:space="preserve"><value>Begint zacht en staat na 30 seconden op vol volume.</value></data>
+  <data name="Alarm_Vibrate" xml:space="preserve"><value>Trillen</value></data>
+  <data name="Alarm_SnoozeAllow" xml:space="preserve"><value>Sluimeren toestaan</value></data>
+  <data name="Alarm_SnoozeLength" xml:space="preserve"><value>Sluimeren voor</value></data>
+  <data name="Alarm_SnoozeMax" xml:space="preserve"><value>Maximaal</value></data>
+  <data name="Alarm_SnoozeUnlimited" xml:space="preserve"><value>Geen limiet</value></data>
+  <data name="Alarm_Test" xml:space="preserve"><value>Wekker testen</value></data>
+  <data name="Alarm_Delete" xml:space="preserve"><value>Wekker verwijderen</value></data>
+  <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tik nog eens om te verwijderen</value></data>
+  <data name="Alarm_Deleted" xml:space="preserve"><value>Wekker verwijderd</value></data>
+  <data name="Alarm_ClosedTitle" xml:space="preserve"><value>OnCue is gesloten</value></data>
+  <data name="Alarm_ClosedBody" xml:space="preserve"><value>Je wekkers gaan nog steeds af, maar OnCue kan ze niet op vol volume houden. Open OnCue één keer en laat de app op de achtergrond staan.</value></data>
+  <data name="Alarms_IosNote" xml:space="preserve"><value>Laat OnCue open op de achtergrond (niet wegvegen): dan gaan wekkers op vol volume af, ook in stille modus, tot je ze in OnCue stopt. Is OnCue gesloten, dan komen ze in plaats daarvan elke minuut als melding binnen, en die gaan niet af in stille modus of Focus.</value></data>
+  <data name="Channel_Alarms" xml:space="preserve"><value>Wekkers</value></data>
+  <data name="Channel_AlarmsHint" xml:space="preserve"><value>Het scherm van je afgaande wekkers</value></data>
+  <data name="Common_Less" xml:space="preserve"><value>Minder</value></data>
+  <data name="Common_More" xml:space="preserve"><value>Meer</value></data>
+  <data name="Mission_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Mission_Math" xml:space="preserve"><value>Rekenen</value></data>
+  <data name="Mission_Shake" xml:space="preserve"><value>Schudden</value></data>
+  <data name="Mission_Steps" xml:space="preserve"><value>Stappen</value></data>
+  <data name="Mission_NoneHint" xml:space="preserve"><value>De wekker stopt zodra je op Stop tikt.</value></data>
+  <data name="Mission_MathHint" xml:space="preserve"><value>Los de sommen op om de wekker te stoppen. Bij een fout antwoord krijg je een nieuwe.</value></data>
+  <data name="Mission_ShakeHint" xml:space="preserve"><value>Schud je telefoon om de wekker te stoppen.</value></data>
+  <data name="Mission_StepsHint" xml:space="preserve"><value>Sta op en loop om de wekker te stoppen.</value></data>
+  <data name="Mission_ShakeMissing" xml:space="preserve"><value>Dit apparaat heeft geen bewegingssensor, dus de wekker vraagt om sommen.</value></data>
+  <data name="Mission_StepsMissing" xml:space="preserve"><value>Dit apparaat kan geen stappen tellen, dus de wekker vraagt om sommen.</value></data>
+  <data name="Mission_StepsDenied" xml:space="preserve"><value>Stappen tellen is niet toegestaan, dus de wekker vraagt om sommen. Sta fysieke activiteit toe in de systeeminstellingen om Stappen te gebruiken.</value></data>
+  <data name="Mission_Difficulty" xml:space="preserve"><value>Moeilijkheid</value></data>
+  <data name="Mission_Easy" xml:space="preserve"><value>Makkelijk</value></data>
+  <data name="Mission_Medium" xml:space="preserve"><value>Gemiddeld</value></data>
+  <data name="Mission_Hard" xml:space="preserve"><value>Moeilijk</value></data>
+  <data name="Mission_Example" xml:space="preserve"><value>Bijvoorbeeld: {0}</value></data>
+  <data name="Mission_Problems" xml:space="preserve"><value>Sommen</value></data>
+  <data name="Mission_Shakes" xml:space="preserve"><value>Keer schudden</value></data>
+  <data name="Mission_StepsCount" xml:space="preserve"><value>Stappen</value></data>
+  <data name="Mission_Progress" xml:space="preserve"><value>Som {0} van {1}</value></data>
+  <data name="Mission_Numpad" xml:space="preserve"><value>Cijferblok</value></data>
+  <data name="Mission_Delete" xml:space="preserve"><value>Wissen</value></data>
+  <data name="Mission_Check" xml:space="preserve"><value>Controleer</value></data>
+  <data name="Mission_ShakeNow" xml:space="preserve"><value>Schud je telefoon</value></data>
+  <data name="Mission_WalkNow" xml:space="preserve"><value>Sta op en loop</value></data>
+  <data name="Mission_Of" xml:space="preserve"><value>van {0}</value></data>
+  <data name="Mission_ShakeProgress" xml:space="preserve"><value>{0} van {1} keer geschud</value></data>
+  <data name="Mission_StepsProgress" xml:space="preserve"><value>{0} van {1} stappen</value></data>
+  <data name="Sound_sunrise" xml:space="preserve"><value>Zonsopgang</value></data>
+  <data name="Sound_classic" xml:space="preserve"><value>Klassiek</value></data>
+  <data name="Sound_pulse" xml:space="preserve"><value>Puls</value></data>
+  <data name="Sound_bright" xml:space="preserve"><value>Helder</value></data>
+  <data name="Fallback_StepsSensorMissing" xml:space="preserve"><value>Deze telefoon kan geen stappen tellen, dus vandaag wordt het rekenen.</value></data>
+  <data name="Fallback_StepsPermissionDenied" xml:space="preserve"><value>Stappen tellen is niet toegestaan, dus vandaag wordt het rekenen.</value></data>
+  <data name="Fallback_ShakeSensorMissing" xml:space="preserve"><value>Geen bewegingssensor hier, dus het wordt rekenen.</value></data>
+  <data name="Fallback_None" xml:space="preserve"><value></value></data>
+  <data name="Ring_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Ring_Snooze" xml:space="preserve"><value>Sluimer {0} min</value></data>
+  <data name="Ring_SnoozesLeft" xml:space="preserve"><value>Nog {0} keer sluimeren</value></data>
+  <data name="Ring_SnoozeLastOne" xml:space="preserve"><value>Laatste keer sluimeren</value></data>
+  <data name="Ring_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Ring_StartMission" xml:space="preserve"><value>Stop: start missie</value></data>
+  <data name="Ring_NothingRinging" xml:space="preserve"><value>Er gaat geen wekker af.</value></data>
+  <data name="Ring_DoneLead" xml:space="preserve"><value>Wekker gestopt. Fijne dag!</value></data>
+  <data name="Ring_DoneGo" xml:space="preserve"><value>Naar Vandaag</value></data>
+  <data name="Settings_WakeUpHint" xml:space="preserve"><value>Wekkers vóór je eerste afspraak</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Taal</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatisch volgt je apparaat: {0}.</value></data>
+  <data name="WakeUp_Title" xml:space="preserve"><value>Wekregels</value></data>
+  <data name="WakeUp_WebNote" xml:space="preserve"><value>Automatische wekkers gaan alleen af in de OnCue-app op je telefoon. Hier kun je de regels bekijken en instellen.</value></data>
+  <data name="WakeUp_IntroTitle" xml:space="preserve"><value>Wakker voor je eerste afspraak</value></data>
+  <data name="WakeUp_IntroBody" xml:space="preserve"><value>OnCue zet wekkers vóór de eerste afspraak van elke dag en verschuift ze als je rooster verandert.</value></data>
+  <data name="WakeUp_AddRule" xml:space="preserve"><value>Regel toevoegen</value></data>
+  <data name="WakeUp_Next" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="WakeUp_For" xml:space="preserve"><value>Voor {0} om {1}</value></data>
+  <data name="WakeUp_NoneSoon" xml:space="preserve"><value>Geen automatische wekkers deze week</value></data>
+  <data name="WakeUp_NoneSoonBody" xml:space="preserve"><value>Geen van je regels vond een eerste afspraak in de komende 7 dagen.</value></data>
+  <data name="WakeUp_Rules" xml:space="preserve"><value>Regels</value></data>
+  <data name="WakeUp_Week" xml:space="preserve"><value>Komende dagen</value></data>
+  <data name="WakeUp_WeekHint" xml:space="preserve"><value>Zet een dag uit om de wekkers van die dag over te slaan (bijvoorbeeld "Morgen overslaan").</value></data>
+  <data name="WakeUp_DayToggle" xml:space="preserve"><value>Wekkers op {0}</value></data>
+  <data name="WakeUp_Skipped" xml:space="preserve"><value>Wekkers uit · {0}</value></data>
+  <data name="WakeUp_Guards" xml:space="preserve"><value>Voor alle regels</value></data>
+  <data name="WakeUp_Earliest" xml:space="preserve"><value>Nooit vóór</value></data>
+  <data name="WakeUp_EarliestHint" xml:space="preserve"><value>Als de eerste wekker eerder zou zijn, beginnen de wekkers in plaats daarvan op deze tijd.</value></data>
+  <data name="WakeUp_EarliestAt" xml:space="preserve"><value>Vroegste wekker</value></data>
+  <data name="WakeUp_Vacation" xml:space="preserve"><value>Vakantiemodus</value></data>
+  <data name="WakeUp_VacationHint" xml:space="preserve"><value>Geen automatische wekkers. Je eigen wekkers gaan gewoon af.</value></data>
+  <data name="WakeUp_VacationShort" xml:space="preserve"><value>Vakantie</value></data>
+  <data name="WakeUp_VacationOn" xml:space="preserve"><value>Vakantiemodus staat aan</value></data>
+  <data name="WakeUp_VacationUntil" xml:space="preserve"><value>Geen automatische wekkers tot en met {0}.</value></data>
+  <data name="WakeUp_VacationOpen" xml:space="preserve"><value>Geen automatische wekkers tot je het uitzet.</value></data>
+  <data name="WakeUp_VacationLastDay" xml:space="preserve"><value>Laatste vrije dag (optioneel)</value></data>
+  <data name="WakeUp_VacationLastDayHint" xml:space="preserve"><value>De dag erna komen de automatische wekkers terug. Laat leeg om het zelf uit te zetten.</value></data>
+  <data name="WakeUp_Ignore" xml:space="preserve"><value>Nooit wekken voor</value></data>
+  <data name="WakeUp_IgnoreHint" xml:space="preserve"><value>Afspraken met een van deze woorden in de titel tellen nooit als eerste afspraak. Afspraken met locatie "n.v.t." tellen ook nooit mee.</value></data>
+  <data name="WakeUp_IgnoreAdd" xml:space="preserve"><value>Woord in de titel</value></data>
+  <data name="WakeUp_IgnorePlaceholder" xml:space="preserve"><value>Reservering, Placeholder…</value></data>
+  <data name="WakeUp_IgnoreAddButton" xml:space="preserve"><value>Toevoegen</value></data>
+  <data name="WakeUp_NoDays" xml:space="preserve"><value>Geen dagen</value></data>
+  <data name="WakeUp_LeadBefore" xml:space="preserve"><value>{0} van tevoren</value></data>
+  <data name="WakeUp_OneAlarm" xml:space="preserve"><value>1 wekker</value></data>
+  <data name="WakeUp_Series" xml:space="preserve"><value>{0} wekkers, {1} min ertussen</value></data>
+  <data name="WakeUp_GapNoEvents" xml:space="preserve"><value>Geen afspraak die meetelt</value></data>
+  <data name="WakeUp_GapSkipped" xml:space="preserve"><value>Overgeslagen</value></data>
+  <data name="WakeUp_GapVacation" xml:space="preserve"><value>Vakantie</value></data>
+  <data name="WakeUp_GapTooEarly" xml:space="preserve"><value>Begint vóór je vroegste wektijd</value></data>
+  <data name="WakeRule_New" xml:space="preserve"><value>Nieuwe wekregel</value></data>
+  <data name="WakeRule_Edit" xml:space="preserve"><value>Wekregel</value></data>
+  <data name="WakeRule_NotFound" xml:space="preserve"><value>Deze regel bestaat niet meer</value></data>
+  <data name="WakeRule_Preview" xml:space="preserve"><value>Met jouw agenda</value></data>
+  <data name="WakeRule_PickDays" xml:space="preserve"><value>Kies de dagen waarop deze regel je wekt.</value></data>
+  <data name="WakeRule_PreviewEmpty" xml:space="preserve"><value>Geen afspraken op deze dagen in de komende week.</value></data>
+  <data name="WakeRule_Days" xml:space="preserve"><value>Dagen</value></data>
+  <data name="WakeRule_DaysHint" xml:space="preserve"><value>De dag van de eerste afspraak. Bij een heel vroege afspraak kun je de avond ervoor al gewekt worden.</value></data>
+  <data name="WakeRule_Timing" xml:space="preserve"><value>Wekkers</value></data>
+  <data name="WakeRule_Lead" xml:space="preserve"><value>Eerste wekker</value></data>
+  <data name="WakeRule_Count" xml:space="preserve"><value>Aantal wekkers</value></data>
+  <data name="WakeRule_Gap" xml:space="preserve"><value>Elke</value></data>
+  <data name="WakeRule_Online" xml:space="preserve"><value>Andere tijd voor online afspraken</value></data>
+  <data name="WakeRule_OnlineHint" xml:space="preserve"><value>Je hoeft niet te reizen, dus je kunt wat langer slapen.</value></data>
+  <data name="WakeRule_OnlineLead" xml:space="preserve"><value>Eerste wekker (online)</value></data>
+  <data name="WakeRule_Calendars" xml:space="preserve"><value>Agenda's die meetellen</value></data>
+  <data name="WakeRule_CalendarsHint" xml:space="preserve"><value>Hele-dag-, geannuleerde en verborgen afspraken tellen nooit mee, net als afspraken waarbij je "Maak me hiervoor niet wakker" hebt gekozen.</value></data>
+  <data name="WakeRule_AllCalendars" xml:space="preserve"><value>Alle agenda's</value></data>
+  <data name="WakeRule_LastOnly" xml:space="preserve"><value>Missie alleen bij de laatste wekker</value></data>
+  <data name="WakeRule_LastOnlyHint" xml:space="preserve"><value>Eerdere wekkers stop je met één tik. Voltooi je de missie, dan gaan de rest van die ochtend uit.</value></data>
+  <data name="WakeRule_SnoozeHint" xml:space="preserve"><value>Standaard uit: de volgende wekker in de reeks is je sluimer.</value></data>
+  <data name="WakeRule_Name" xml:space="preserve"><value>Naam (optioneel)</value></data>
+  <data name="WakeRule_NamePlaceholder" xml:space="preserve"><value>Schooldagen, Werk…</value></data>
+  <data name="WakeRule_Enabled" xml:space="preserve"><value>Regel aan</value></data>
+  <data name="WakeRule_Delete" xml:space="preserve"><value>Regel verwijderen</value></data>
+  <data name="WakeRule_Deleted" xml:space="preserve"><value>Regel verwijderd</value></data>
+  <data name="WakeRule_Saved" xml:space="preserve"><value>Opgeslagen: {0} automatische wekkers gezet voor de komende week</value></data>
+  <data name="WakeRule_SavedNone" xml:space="preserve"><value>Opgeslagen. Deze week zijn er geen automatische wekkers nodig.</value></data>
+  <data name="WakeAlarm_Title" xml:space="preserve"><value>Automatische wekker</value></data>
+  <data name="WakeAlarm_From" xml:space="preserve"><value>Automatische wekker · {0}</value></data>
+  <data name="WakeAlarm_Detail" xml:space="preserve"><value>Wekker {0} van {1} vóór {2} om {3}.</value></data>
+  <data name="WakeAlarm_Edited" xml:space="preserve"><value>Je hebt deze wekker aangepast. Je wijzigingen blijven als de afspraak verschuift.</value></data>
+  <data name="WakeAlarm_Passed" xml:space="preserve"><value>Al afgegaan</value></data>
+  <data name="WakeAlarm_Reset" xml:space="preserve"><value>Terug naar de regel</value></data>
+  <data name="WakeAlarm_ResetDone" xml:space="preserve"><value>Terug naar de instellingen van de regel</value></data>
+  <data name="WakeAlarm_On" xml:space="preserve"><value>Deze wekker aan</value></data>
+  <data name="WakeAlarm_OnHint" xml:space="preserve"><value>Zet alleen deze uit; de rest van de reeks gaat gewoon af.</value></data>
+  <data name="WakeAlarm_EditRule" xml:space="preserve"><value>Wekregel bewerken</value></data>
+  <data name="WakeText_AlarmTitle" xml:space="preserve"><value>{0} om {1}</value></data>
+  <data name="WakeText_MovedToday" xml:space="preserve"><value>Vandaag begint nu om {0}</value></data>
+  <data name="WakeText_MovedTomorrow" xml:space="preserve"><value>Morgen begint nu om {0}</value></data>
+  <data name="WakeText_MovedBody" xml:space="preserve"><value>{0} · wekkers verzet naar {1}</value></data>
+  <data name="WakeText_MovedBodyOne" xml:space="preserve"><value>{0} · wekker verzet naar {1}</value></data>
+  <data name="WakeText_GoneToday" xml:space="preserve"><value>Vandaag geen automatische wekker</value></data>
+  <data name="WakeText_GoneTomorrow" xml:space="preserve"><value>Morgen geen automatische wekker</value></data>
+  <data name="WakeText_GoneBody" xml:space="preserve"><value>{0} is geannuleerd of verplaatst, dus de wekkers ervoor staan uit.</value></data>
+  <data name="Alarms_WakeUp" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="Alarms_WakeUpRules" xml:space="preserve"><value>Regels</value></data>
+  <data name="Alarms_Yours" xml:space="preserve"><value>Jouw wekkers</value></data>
+  <data name="Today_WakeSkip" xml:space="preserve"><value>Overslaan</value></data>
+  <data name="Today_WakeSkipped" xml:space="preserve"><value>Wekkers overgeslagen</value></data>
+  <data name="Today_WakeAria" xml:space="preserve"><value>Automatische wekkers van morgen</value></data>
+  <data name="Today_WakeSetUp" xml:space="preserve"><value>Automatische wekkers instellen</value></data>
+  <data name="Today_WakeNone" xml:space="preserve"><value>Geen automatische wekkers</value></data>
+  <data name="Add_ScheduleTitle" xml:space="preserve"><value>Werkrooster</value></data>
+  <data name="Add_ScheduleDesc" xml:space="preserve"><value>Je werkdagen en -tijden, elke week hetzelfde</value></data>
+  <data name="Schedule_NewTitle" xml:space="preserve"><value>Werkrooster</value></data>
+  <data name="Schedule_EditTitle" xml:space="preserve"><value>Dagen en tijden</value></data>
+  <data name="Schedule_Intro" xml:space="preserve"><value>Je diensten verschijnen elke week in de agenda, en wekregels kunnen je ervoor wekken.</value></data>
+  <data name="Schedule_DefaultName" xml:space="preserve"><value>Werk</value></data>
+  <data name="Schedule_Place" xml:space="preserve"><value>Plek (optioneel)</value></data>
+  <data name="Schedule_PlacePlaceholder" xml:space="preserve"><value>Adres of vestiging</value></data>
+  <data name="Schedule_Days" xml:space="preserve"><value>Werkdagen</value></data>
+  <data name="Schedule_Hours" xml:space="preserve"><value>Tijden</value></data>
+  <data name="Schedule_HoursHint" xml:space="preserve"><value>Tik op een dag om de tijden te wijzigen. Ligt de eindtijd vóór de begintijd, dan eindigt de dienst de volgende ochtend.</value></data>
+  <data name="Schedule_From" xml:space="preserve"><value>Van</value></data>
+  <data name="Schedule_Until" xml:space="preserve"><value>Tot</value></data>
+  <data name="Schedule_CopyToAll" xml:space="preserve"><value>Deze tijden voor elke werkdag gebruiken</value></data>
+  <data name="Schedule_Wake" xml:space="preserve"><value>Automatische wekkers</value></data>
+  <data name="Schedule_WakeHint" xml:space="preserve"><value>Wekregels kunnen afgaan vóór een dienst op de dagen die aan staan. Zet een dag uit als je er geen wekker voor nodig hebt, bijvoorbeeld bij een late dienst.</value></data>
+  <data name="Schedule_WakeOff" xml:space="preserve"><value>Geen automatische wekkers</value></data>
+  <data name="Schedule_DaysOff" xml:space="preserve"><value>Vrije dagen</value></data>
+  <data name="Schedule_DaysOffHint" xml:space="preserve"><value>Wil je een dag vrij nemen? Open de dienst in de agenda en tik op Vrije dag.</value></data>
+  <data name="Schedule_WorkThisDay" xml:space="preserve"><value>Ongedaan maken</value></data>
+  <data name="Schedule_Add" xml:space="preserve"><value>Werkrooster toevoegen</value></data>
+  <data name="Schedule_Save" xml:space="preserve"><value>Opslaan</value></data>
+  <data name="Schedule_NoDays" xml:space="preserve"><value>Kies minstens één werkdag.</value></data>
+  <data name="Schedule_SameTimes" xml:space="preserve"><value>{0}: de begin- en eindtijd mogen niet hetzelfde zijn.</value></data>
+  <data name="Schedule_Added" xml:space="preserve"><value>{0} toegevoegd</value></data>
+  <data name="Schedule_Saved" xml:space="preserve"><value>Werkrooster opgeslagen</value></data>
+  <data name="Schedule_NoShifts" xml:space="preserve"><value>Geen werkdagen</value></data>
+  <data name="Schedule_Header" xml:space="preserve"><value>Werkrooster</value></data>
+  <data name="Schedule_ExportHint" xml:space="preserve"><value>Exporteren geeft één wekelijkse afspraak per werkdag, voor Google Agenda, Outlook of Apple Agenda.</value></data>
+  <data name="Shift_DayOff" xml:space="preserve"><value>Vrije dag</value></data>
+  <data name="Shift_DayOffToast" xml:space="preserve"><value>Vrije dag: {0}</value></data>
+  <data name="Shift_Hint" xml:space="preserve"><value>Deze dienst komt uit je werkrooster. Wijzig de tijden daar; notities, herinneringen en de opties hierboven gelden per dienst.</value></data>
+  <data name="Shift_EditSchedule" xml:space="preserve"><value>Werkrooster bewerken</value></data>
+  <data name="Shortcuts_Title" xml:space="preserve"><value>Sneltoetsen</value></data>
+  <data name="Shortcuts_Today" xml:space="preserve"><value>Naar vandaag</value></data>
+  <data name="Shortcuts_New" xml:space="preserve"><value>Nieuwe afspraak</value></data>
+  <data name="Shortcuts_Arrows" xml:space="preserve"><value>Vorige / volgende dag, week of maand (Agenda)</value></data>
+  <data name="Shortcuts_Search" xml:space="preserve"><value>Zoeken</value></data>
+  <data name="Shortcuts_Help" xml:space="preserve"><value>Deze sneltoetsen tonen</value></data>
+  <data name="Shortcuts_Close" xml:space="preserve"><value>Het open paneel of venster sluiten</value></data>
+  <data name="Swipe_Hide" xml:space="preserve"><value>Verbergen</value></data>
+  <data name="Fab_New" xml:space="preserve"><value>Toevoegen</value></data>
+  <data name="Fab_Close" xml:space="preserve"><value>Menu sluiten</value></data>
+  <data name="Fab_Event" xml:space="preserve"><value>Afspraak</value></data>
+  <data name="Fab_Alarm" xml:space="preserve"><value>Wekker</value></data>
+  <data name="Fab_QuickAlarm" xml:space="preserve"><value>Snelle wekker</value></data>
+  <data name="QuickAlarm_Title" xml:space="preserve"><value>Snelle wekker</value></data>
+  <data name="QuickAlarm_Name" xml:space="preserve"><value>Snelle wekker</value></data>
+  <data name="QuickAlarm_In" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="QuickAlarm_At" xml:space="preserve"><value>Gaat af om {0}</value></data>
+  <data name="QuickAlarm_Empty" xml:space="preserve"><value>Tik op de knoppen om tijd toe te voegen</value></data>
+  <data name="QuickAlarm_Add" xml:space="preserve"><value>+{0}</value></data>
+  <data name="QuickAlarm_Clear" xml:space="preserve"><value>Wissen</value></data>
+  <data name="QuickAlarm_Start" xml:space="preserve"><value>Zetten</value></data>
+  <data name="QuickAlarm_Set" xml:space="preserve"><value>Snelle wekker staat op {0}</value></data>
+  <data name="QuickAlarm_Removed" xml:space="preserve"><value>Snelle wekker verwijderd</value></data>
+  <data name="QuickAlarm_Hint" xml:space="preserve"><value>Gaat één keer af met je standaardgeluid en verwijdert zichzelf daarna.</value></data>
+  <data name="QuickAlarm_Max" xml:space="preserve"><value>Een snelle wekker kan maximaal 24 uur vooruit.</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
+</root>

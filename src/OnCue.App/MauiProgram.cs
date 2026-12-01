@@ -14,6 +14,9 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        // First: everything below (notification categories, channels, Core service texts) reads strings.
+        OnCue.UI.Services.AppLanguage.Initialize(MauiLanguageStore.Load(), MauiLanguageStore.DeviceCulture());
+
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
         builder.ConfigureLifecycleEvents(events =>
@@ -49,6 +52,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<OnCue.Core.Abstractions.IFileExport, MauiFileExport>();
         builder.Services.AddSingleton<IKeyValueStore, SqliteKeyValueStore>();
         builder.Services.AddSingleton<ISecureStore, MauiSecureStore>();
+        builder.Services.AddSingleton<ILanguageStore, MauiLanguageStore>();
         builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
 #if ANDROID
         builder.Services.AddSingleton<IAlarmScheduler, AndroidAlarmScheduler>();

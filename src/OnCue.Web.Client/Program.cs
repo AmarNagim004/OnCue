@@ -22,5 +22,13 @@ builder.Services.AddSingleton<IAlarmScheduler, WebAlarmScheduler>();
 builder.Services.AddSingleton<IMotionSensors, WebMotionSensors>();
 builder.Services.AddSingleton<ICalendarFetcher>(_ =>
     new ProxyCalendarFetcher(new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) }));
+builder.Services.AddSingleton<WebLanguageStore>();
+builder.Services.AddSingleton<ILanguageStore>(sp => sp.GetRequiredService<WebLanguageStore>());
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+
+// The language must be set before the first render; RunAsync then loads that culture's satellite assemblies.
+var language = host.Services.GetRequiredService<WebLanguageStore>();
+OnCue.UI.Services.AppLanguage.Initialize(language.Saved, language.Device);
+
+await host.RunAsync();

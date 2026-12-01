@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject ThemeService Theme
+@inject LanguageService Language
 @inject UiInterop Ui
 @inject NavigationManager Nav
 @inject ISystemChrome Chrome
@@ -122,6 +123,7 @@
         if (firstRender)
         {
             await Theme.InitializeAsync();
+            await Language.InitializeAsync();
             await Shell.InitializeAsync();
             await Ui.InvokeVoidAsync("initKeyboard");
             await ApplyInsetsAsync();

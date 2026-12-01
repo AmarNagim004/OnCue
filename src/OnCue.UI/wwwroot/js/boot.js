@@ -49,3 +49,23 @@
 
   apply(readPref());
 })();
+
+// Language (web head): "en" | "nl", or nothing for the browser language. Program.cs reads it before the app
+// starts, because the culture must be set before the first render (and before satellite assemblies load).
+(function () {
+  "use strict";
+  var KEY = "oncue.lang";
+  window.ocLang = {
+    get: function () {
+      try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    },
+    set: function (code) {
+      try {
+        if (code) localStorage.setItem(KEY, code); else localStorage.removeItem(KEY);
+      } catch (e) { /* storage unavailable */ }
+    },
+    device: function () {
+      return (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+    },
+  };
+})();

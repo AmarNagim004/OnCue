@@ -132,6 +132,18 @@ The real logo and theme colors come later, so swapping must be trivial:
 7. Real iOS alarms with AlarmKit: replace the notification-chain fallback on iOS 26+ so alarms behave like the Clock app (ring through silent mode and Focus, full-screen alarm UI on the lock screen, system Stop/Snooze, and the mission enforced through AlarmKit's intents). Keep the chain only for iOS < 26. See §6 and DECISIONS §10.
 8. Work schedule calendar: in Settings → Calendars, add a calendar by hand (e.g. a work week): pick the days and the start and end times per day (with a name and optional place), and choose per day whether it may trigger wake-up alarms. Its events feed Today, Calendar, reminders and wake-up rules like any other calendar.
 9. Polish: animations, empty/error states, accessibility, performance, desktop web layout.
+
+Added after the first iPhone builds (the user's requests):
+
+10. Phone feedback: swipe rows, the + menu with quick alarms, the alarm volume held while ringing.
+11. Ringing like Alarmy: iOS rings alarms itself while OnCue runs in the background (volume held, stays on top); Android brings the ringing screen back on top.
+12. Dutch: every string in Dutch; the device language decides the default, with a language choice in Settings.
+13. More missions: scan a QR code or barcode, type a phrase, a memory game.
+14. Edit one occurrence of a repeating event (move, retime or change just that one), next to "the whole series".
+15. Accounts and sync: sign in and keep calendars, events, notes, alarms and settings in sync across devices (needs a backend).
+16. Web push: reminders on the web even when the site is closed.
+17. Calendar sharing: share a calendar (or a work schedule) with someone else.
+18. Write back to Google and Outlook: events made in OnCue go to the user's Google or Outlook calendar.
 After each milestone: builds for Android, iOS and web; tests pass; a short changelog; and a manual test checklist for physical devices (alarms and notifications must be tested on real phones).
 
 ## 12. Tests (xUnit)
@@ -139,3 +151,4 @@ ICS parsing (folded lines, escaped commas, TZID + VALUE=DATE all-day, DST weeken
 
 ## 13. Out of scope for v1
 Accounts and cross-device sync, writing back to Google/Outlook, web push, calendar sharing. Design so these can be added later.
+(Now planned as milestones 15–18 at the user's request.)

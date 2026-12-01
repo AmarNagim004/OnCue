@@ -515,6 +515,8 @@
   <data name="Ring_DoneLead" xml:space="preserve"><value>Alarm stopped. Have a good day.</value></data>
   <data name="Ring_DoneGo" xml:space="preserve"><value>Go to Today</value></data>
   <data name="Settings_WakeUpHint" xml:space="preserve"><value>Alarms before your first event</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatic follows your device: {0}.</value></data>
   <data name="WakeUp_Title" xml:space="preserve"><value>Wake-up rules</value></data>
   <data name="WakeUp_WebNote" xml:space="preserve"><value>Wake-up alarms ring only in the OnCue app on your phone. You can see and set up rules here.</value></data>
   <data name="WakeUp_IntroTitle" xml:space="preserve"><value>Wake up for your first event</value></data>
@@ -666,4 +668,7 @@
   <data name="QuickAlarm_Removed" xml:space="preserve"><value>Quick alarm removed</value></data>
   <data name="QuickAlarm_Hint" xml:space="preserve"><value>Rings once with your default sound, then removes itself.</value></data>
   <data name="QuickAlarm_Max" xml:space="preserve"><value>A quick alarm can be up to 24 hours away.</value></data>
+  <data name="Language_System" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
 </root>

@@ -8,3 +8,8 @@
 .settings-theme-label {
   font-weight: var(--weight-medium);
 }
+
+.settings-theme-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-footnote);
+}

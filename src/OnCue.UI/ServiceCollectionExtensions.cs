@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the shared UI and Core services. Each head must also register its platform services:
     /// <c>IHaptics</c>, <c>IPlatformInfo</c>, <c>ISystemChrome</c>, <c>IClipboard</c>, <c>IKeyValueStore</c>,
-    /// <c>ISecureStore</c>, <c>ICalendarFetcher</c>, <c>INotificationScheduler</c>, <c>IAlarmScheduler</c> and <c>IMotionSensors</c>.
+    /// <c>ISecureStore</c>, <c>ILanguageStore</c>, <c>ICalendarFetcher</c>, <c>INotificationScheduler</c>, <c>IAlarmScheduler</c> and <c>IMotionSensors</c>.
     /// </summary>
     public static IServiceCollection AddOnCueUi(this IServiceCollection services)
     {
@@ -35,7 +35,7 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IKeyValueStore>(),
             sp.GetRequiredService<TimeProvider>())
         {
-            Strings = ReminderTexts.From(sp.GetRequiredService<IStringLocalizer<Strings>>()),
+            Strings = LocalizedTexts.Reminders(sp.GetRequiredService<IStringLocalizer<Strings>>()),
         });
         services.TryAddSingleton(sp =>
         {
@@ -46,14 +46,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<OnCue.Core.Reminders.ReminderService>(),
                 sp.GetRequiredService<TimeProvider>())
             {
-                Strings = new OnCue.Core.Alarms.AlarmStrings
-                {
-                    DefaultTitle = L["Alarm_DefaultTitle"],
-                    ChainBody = L["Alarm_ChainBody"],
-                    RingingBody = L["Alarm_RingingBody"],
-                    WakeUpTitle = L["WakeText_AlarmTitle"],
-                    Culture = System.Globalization.CultureInfo.CurrentCulture,
-                },
+                Strings = LocalizedTexts.Alarms(L),
             };
         });
         services.TryAddSingleton(sp =>
@@ -67,23 +60,14 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<CalendarSyncService>())
             {
-                Strings = new OnCue.Core.WakeUp.WakeUpStrings
-                {
-                    MovedTodayTitle = L["WakeText_MovedToday"],
-                    MovedTomorrowTitle = L["WakeText_MovedTomorrow"],
-                    MovedBody = L["WakeText_MovedBody"],
-                    MovedBodyOne = L["WakeText_MovedBodyOne"],
-                    GoneTodayTitle = L["WakeText_GoneToday"],
-                    GoneTomorrowTitle = L["WakeText_GoneTomorrow"],
-                    GoneBody = L["WakeText_GoneBody"],
-                    Culture = System.Globalization.CultureInfo.CurrentCulture,
-                },
+                Strings = LocalizedTexts.WakeUp(L),
             };
         });
 
         // UI
         services.TryAddScoped<UiInterop>();
         services.TryAddScoped<ThemeService>();
+        services.TryAddScoped<LanguageService>();
         services.TryAddScoped<ToastService>();
         services.TryAddScoped<EventSheetService>();
         services.TryAddScoped<ShellService>();

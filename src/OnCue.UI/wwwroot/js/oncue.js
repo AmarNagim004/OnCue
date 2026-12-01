@@ -17,6 +17,9 @@ export function watchTheme(dotnet) {
   window.ocTheme?.onChange((resolved) => dotnet.invokeMethodAsync("OnThemeChanged", resolved));
 }
 
+/* Language: the page's lang attribute (the choice itself is kept by ILanguageStore). */
+export function setLanguage(lang) { document.documentElement.lang = lang; }
+
 /* ------------------------------------------------------------------ */
 /* Shell: desktop layout and keyboard shortcuts                        */
 /* ------------------------------------------------------------------ */

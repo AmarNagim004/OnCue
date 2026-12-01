@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ per-app language (Settings → Apps → OnCue → Language). The app reads the chosen locale at
+     start-up (MauiLanguageStore.DeviceCulture); OnCue's own Settings → Language overrides it. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="nl" />
+</locale-config>

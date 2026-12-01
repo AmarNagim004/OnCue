@@ -56,6 +56,17 @@
         <string>audio</string>
     </array>
 
+    <!-- Languages (M12). The app's strings are .NET resources, so iOS only learns about Dutch from this list.
+         It decides NSBundle.PreferredLocalizations (the app language) and adds the per-app Language setting.
+         The permission texts below are translated in Resources/nl.lproj/InfoPlist.strings. -->
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>nl</string>
+    </array>
+
     <!-- iOS 26+ AlarmKit: asked when the first alarm is saved (or from the Alarms page). -->
     <key>NSAlarmKitUsageDescription</key>
     <string>OnCue sets your alarms as real alarms, so they ring in silent mode and Focus and show on the lock screen.</string>

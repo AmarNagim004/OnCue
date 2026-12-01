@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M11)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M12)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 10: phone feedback)
+Last updated: 2026-12-01 (Milestone 12: Dutch)
 
 ---
 
@@ -76,7 +76,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **View Transitions (M1):** the page wrapper gets `view-transition-name` only while a transition runs. A permanent name creates a stacking context that trapped bottom sheets under the tab bar.
 - **Android edge-to-edge (M1):** target SDK 36 forces edge-to-edge, and Android WebView doesn't report system bars through `env(safe-area-inset-*)`. The MAUI head measures how far the status and navigation bars overlap the WebView and passes that to CSS as `--native-inset-*`. Tokens use `max(env(…), var(--native-inset-…))`, so iOS and web are unaffected.
 - **Native chrome (M1):** the window background behind the WebView matches the theme, so there's no white flash. Status/navigation bar icons follow the system theme until the web UI reports the user's choice, then follow that.
-- **Localisation:** `IStringLocalizer` + `Resources/Strings.resx` in the RCL. English now, `Strings.nl.resx` later. No user-facing literals in markup.
+- **Localisation:** `IStringLocalizer` + `Resources/Strings.resx` in the RCL. English and Dutch (`Strings.nl.resx`, **M12**, §22). No user-facing literals in markup.
 - **`/dev/components` gallery:** compiled only in `DEBUG` builds. Release drops `Pages/Dev/**` from compilation, which was checked against the Release DLL. Its styles are inline in the page, so they go with it.
 
 ## 5. Branding: the OnCue brand kit (M2)
@@ -349,3 +349,26 @@ The user's M10 follow-up: on an iPhone, Alarmy keeps an alarm at full volume, ra
   - **App Store review:** Apple may question the audio background mode for silence (Guideline 2.5.4). OnCue is sideloaded for now. For a store release, explain that the alarm is the audio feature, as alarm apps do, or keep AlarmKit only behind a setting.
   - **Unverified on a device:** whether the `MPVolumeView` slider changes the volume while the phone is locked. The Flutter package and Alarmy rely on it. If it doesn't, the alarm still rings at whatever volume is set, through silent mode.
 - Rejected: a Notification Service Extension or critical alerts (critical alerts need an Apple entitlement given to health/safety apps only, and still can't loop a sound); a Live Activity (it can't make sound or hold the volume).
+
+## 22. Dutch (M12)
+
+The user asked for Dutch, with the device language deciding the default.
+
+- **One culture for the whole process.** `AppLanguage` (UI) sets `CultureInfo.DefaultThreadCurrentCulture` and `…UICulture`. That covers strings (`L["Key"]` and native `Strings.Get`), dates, times and the first day of the week. Only the defaults are set at start-up, because `CultureInfo.CurrentCulture` lives in the async flow: setting it at start-up would pin the old culture on the main thread after a later change.
+- **The choice:** Settings → Appearance → Language: Automatic / English / Nederlands. `LanguageChoice` (Core, unit-tested) turns it into a culture:
+  - **Automatic** is the device language when OnCue has it (en, nl), else English.
+  - **The region stays the device's** where that culture exists. English on a Dutch phone is `en-NL`: English text with Dutch dates and a 24-hour clock. German phone: `en-DE`. Dutch where `nl-<region>` doesn't exist: `nl-NL`.
+  - Language names in the picker are in their own language ("English", "Nederlands").
+- **Where the choice is kept (`ILanguageStore`):** MAUI `Preferences` (read in `MauiProgram` before anything builds, because channel names, notification categories and Core texts read strings while the app is built, also when Android starts the process for an alarm). Web: `localStorage` `oncue.lang` (boot.js `window.ocLang`), read in `Program.cs` before `RunAsync` so the right satellite assembly loads. Not in the document store: that isn't available that early.
+- **The device language:**
+  - Android: the app's resource configuration, which reflects Android 13+'s per-app language (`locales_config.xml`, `android:localeConfig`).
+  - iOS: `NSBundle.PreferredLocalizations` with the device region. `CFBundleLocalizations` (en, nl) tells iOS the app has Dutch, since the strings are .NET resources rather than `.lproj` files. This also adds the per-app Language setting in iOS Settings.
+  - Web: `navigator.languages[0]`. The web head loads all ICU data (`BlazorWebAssemblyLoadAllGlobalizationData`), because the language may differ from the browser's.
+- **Changing it while the app runs (`LanguageService`):**
+  - The culture switches, and the Core singletons get new texts (`LocalizedTexts.ApplyTo`: reminder, alarm and wake-up texts).
+  - Android notification channels are renamed (allowed for the same id).
+  - Reminders are rescheduled and alarms re-armed, because their texts are baked into scheduled notifications and system alarms.
+  - The UI reloads (`forceLoad`). On the web the reload restarts the app with the saved choice.
+- **Known limit:** the notification buttons (Snooze / Got it / Open) are registered once per app start by Plugin.LocalNotification. They switch language at the next start.
+- **Permission prompts (iOS):** `nl.lproj/InfoPlist.strings` translates `NSAlarmKitUsageDescription` and `NSMotionUsageDescription`. `en.lproj` keeps English a real localization.
+- **Translation:** every one of the 667 strings, in informal Dutch (je/jouw), with one glossary: wekker, afspraak, agenda, herinnering, missie, wekregel, werkrooster, lokaal, verdieping, sluimeren, "Begrepen". A test checks that every English key has a Dutch value with the same placeholders. New strings go into both files (the scratchpad tool `addstrings2.py` takes `key → [English, Dutch]`).

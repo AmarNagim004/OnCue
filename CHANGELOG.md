@@ -1,5 +1,26 @@
 # Changelog
 
+## Milestone 12: Dutch (2026-12-01)
+
+OnCue now speaks Dutch. The phone's language decides which one you get.
+
+### Language
+- **Every screen, notification and alarm is in Dutch** when your phone (or browser) is set to Dutch: all 667 texts, in informal Dutch, plus the iPhone permission prompts. Dates, weekdays and times follow too (ma, di, wo…; the week starts on Monday).
+- **Settings → Appearance → Language:** Automatic (follows the device), English or Nederlands. Automatic picks Dutch on a Dutch phone and English otherwise. English on a Dutch phone keeps Dutch date and time formats.
+- **The phone's per-app language works as well:** iPhone Settings → OnCue → Language, and Android 13+ Settings → Apps → OnCue → Language.
+- Switching takes effect straight away. Reminders and alarms that are already set are rescheduled with the new texts, and Android's notification categories get the new names. The buttons on reminder notifications (Snooze, Got it, Open) switch at the next app start.
+
+### Also
+- The spec now lists the next milestones you asked for: 13 more missions, 14 edit one occurrence of a repeating event, 15 accounts and sync, 16 web push, 17 calendar sharing, 18 write back to Google and Outlook.
+
+### Tests
+- 372 unit tests (+19): the language choice (Automatic on Dutch, English, Flemish and German phones; English on a Dutch phone keeps the 24-hour clock; fallbacks; device language tags), and that every English string has a Dutch translation with the same placeholders.
+
+### Verified
+- Core tests; the Android (Release), iOS (Release, compile) and web (Release) builds, all with 0 warnings. The iOS build contains the Dutch resources, and the iOS build picks up the two `InfoPlist.strings` files as bundle resources.
+- Web, in the browser: switching to Nederlands reloads into Dutch (navigation, settings, weekday names, Monday first, `<html lang="nl">`), and Automatic goes back to English.
+- **Not verified:** on phones (`docs/test-checklists/m12-dutch.md`): the device language at first start, the per-app language settings, the iPhone permission prompts in Dutch, alarms and reminders in Dutch after a switch. The Dutch texts were checked for completeness and placeholders, not read through on every screen; tell me anything that reads oddly.
+
 ## Milestone 11: Ringing like Alarmy (2026-12-01)
 
 Your follow-up to M10: on an iPhone, Alarmy keeps an alarm at full volume, turns it back up when you lower it, the volume buttons don't stop it, and the alarm stays on top. OnCue now works the same way.

@@ -23,6 +23,8 @@
 
   <ItemGroup>
     <None Include="..\fixtures\**\*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The UI string tables, checked for a complete and consistent Dutch translation (M12). -->
+    <None Include="..\..\src\OnCue.UI\Resources\Strings*.resx" LinkBase="resources" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -622,8 +622,16 @@ public sealed class AlarmRingService : Service
     public static void EnsureChannel(Context context)
     {
         var manager = (NotificationManager)context.GetSystemService(NotificationService)!;
-        if (manager.GetNotificationChannel(Channel) is not null)
+        if (manager.GetNotificationChannel(Channel) is { } existing)
         {
+            // Only the name and description may change (the app language); importance and sound stay the user's.
+            if (existing.Name != Strings.Get("Channel_Alarms"))
+            {
+                existing.Name = Strings.Get("Channel_Alarms");
+                existing.Description = Strings.Get("Channel_AlarmsHint");
+                manager.CreateNotificationChannel(existing);
+            }
+
             return;
         }
 
