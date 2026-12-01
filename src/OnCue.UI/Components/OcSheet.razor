@@ -6,10 +6,11 @@
     Draggable bottom sheet with snap points (fractions of the sheet's full height, ascending).
     Drag the grabber/header, or the body when it's scrolled to the top. Fling down, tap the scrim,
     press Escape or Android back to dismiss. Dragging runs in JS (oncue.js); .NET hears snaps and dismissals.
+    Side="true": in the desktop layout (≥ 900 px) it opens as a non-modal panel on the right instead.
 *@
 @if (_rendered)
 {
-    <div class="oc-sheet-root @(FitContent ? "oc-sheet-root--fit" : null) @Class" @ref="_root">
+    <div class="oc-sheet-root @(FitContent ? "oc-sheet-root--fit" : null) @(Side ? "oc-sheet-root--side" : null) @Class" @ref="_root">
         <div class="oc-sheet-scrim" @onclick="RequestDismiss"></div>
         <section class="oc-sheet" role="dialog" aria-modal="true" aria-labelledby="@_titleId">
             <div class="oc-sheet-grabber" aria-hidden="true" title="@L["Sheet_Handle"]"><span></span></div>
@@ -52,6 +53,8 @@
     [Parameter] public bool Dismissible { get; set; } = true;
     /// <summary>Height follows the content (up to full height) instead of filling the screen.</summary>
     [Parameter] public bool FitContent { get; set; }
+    /// <summary>Desktop layout: a panel on the right that leaves the page usable, instead of a centred dialog.</summary>
+    [Parameter] public bool Side { get; set; }
     [Parameter] public RenderFragment? HeaderStart { get; set; }
     [Parameter] public RenderFragment? HeaderEnd { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -90,6 +93,7 @@
                 snaps = FitContent ? new[] { 1.0 } : Snaps,
                 initial = FitContent ? 0 : InitialSnap,
                 dismissible = Dismissible,
+                side = Side,
             });
         }
 

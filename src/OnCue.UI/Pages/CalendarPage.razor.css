@@ -39,3 +39,14 @@
   font-weight: var(--weight-semibold);
   font-size: var(--text-callout);
 }
+
+.cal-week-nav {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* Day / week changes slide in from the side the new date is on (transform + opacity only). */
+.cal-slide.from-right { animation: cal-in-right var(--dur-slow) var(--ease-spring) backwards; }
+.cal-slide.from-left { animation: cal-in-left var(--dur-slow) var(--ease-spring) backwards; }
+
+@keyframes cal-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes cal-in-left { from { opacity: 0; transform: translateX(-24px); } }

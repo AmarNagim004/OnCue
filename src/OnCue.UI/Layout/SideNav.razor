@@ -3,7 +3,7 @@
 <nav class="oc-sidenav oc-chrome" aria-label="@L["Nav_Main"]">
     <a href="" class="oc-sidenav-brand"><OcLogo Variant="OcLogo.Kind.Horizontal" Height="30" /></a>
 
-    <OcButton Icon="plus" Block OnClick="OnNewEvent" Class="oc-sidenav-new">@L["Nav_NewEvent"]</OcButton>
+    <OcButton Icon="plus" Block OnClick="OnNewEvent" Class="oc-sidenav-new" title="@L["Nav_NewEventHint"]">@L["Nav_NewEvent"]</OcButton>
 
     <div class="oc-sidenav-links">
         @foreach (var item in NavItems.All)
@@ -15,9 +15,15 @@
         }
     </div>
 
-    <p class="oc-sidenav-foot">@AppInfo.Name @Platform.AppVersion</p>
+    <div class="oc-sidenav-foot">
+        <button type="button" class="oc-sidenav-keys" @onclick="OnShortcuts" aria-keyshortcuts="?">
+            <OcIcon Name="keyboard" Size="16" /> <span>@L["Shortcuts_Title"]</span> <kbd>?</kbd>
+        </button>
+        <p>@AppInfo.Name @Platform.AppVersion</p>
+    </div>
 </nav>
 
 @code {
     [Parameter] public EventCallback OnNewEvent { get; set; }
+    [Parameter] public EventCallback OnShortcuts { get; set; }
 }

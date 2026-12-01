@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M8)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M9)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 8: work schedule calendar)
+Last updated: 2026-12-01 (Milestone 9: polish)
 
 ---
 
@@ -91,7 +91,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
   - The logo is never given shadows or glows, so the onboarding glow was removed.
 - **App name** stays in `<OnCueAppName>` (`Directory.Build.props`), plus the kit's `site.webmanifest`.
 - **Native colours** (icon and splash tile, window background) are still read from `brand.css` by MSBuild property functions: `--oc-midnight`, `--oc-paper`, `--oc-n-950`.
-- **Not wired yet:** the Android themed-icon layer and the iOS dark/tinted icons. MAUI's resizetizer doesn't generate them. The assets are in `branding/` for the Polish milestone (now milestone 9).
+- **Not wired yet:** the Android themed-icon layer and the iOS dark/tinted icons. MAUI's resizetizer doesn't generate them. The assets are in `branding/` for the Polish milestone (now milestone 9). **(M9)** Done: see §19.
 
 ## 6. Data
 
@@ -288,3 +288,26 @@ The user asked for these before Polish, so the milestones are now: **7 AlarmKit*
 - **Day off** = an `EXDATE` on that day's series (a date in `DaysOff`), from the shift's sheet with Undo. Upcoming days off are listed in the editor, where they can be undone. Days off are never pruned, so a past day off stays off in the history.
 - **Defaults:** a new schedule starts as Mon–Fri 09:00–17:00 with every day allowed to wake you. A day you add takes the hours you set last, and "Use these hours for every working day" copies one day's hours to the others. Minutes are in 5-minute steps (the shared time wheel).
 - **Not in M8:** alternating weeks, rotating rosters, per-week exceptions other than a day off, or a different hour on one date. A roster that changes week to week is better served by its own feed (subscription) or by events in "My events".
+
+## 19. Polish (M9)
+
+- **Desktop layout is decided in .NET, not only in CSS.** `ShellService.IsWide` follows `matchMedia("(min-width: 900px)")`, because the week view and the side panel render different components, not just different styles. Rendering both and hiding one with CSS would double the work on phones. The flag updates live when the window is resized.
+- **Week view only on the desktop.** A phone gets the swipeable week strip and one day. Seven columns at 375 px would be about 45 px each, too narrow to read. The week grid (`OcWeekTimeline`) reuses `DayLayout` per day, so overlapping events sit side by side within a day, and an event past midnight shows in both days.
+- **Event details in a side panel, not a new page.** On the desktop the event sheet (`OcSheet Side`) docks on the right with no scrim and isn't modal, so the week stays clickable and another event swaps in. At ≥ 1200 px the page makes room (`html.has-side-panel`). Between 900 and 1200 px it overlays, because squeezing the week to about 250 px would be worse. Phones keep the draggable bottom sheet. Other sheets (New event, pickers) stay modal everywhere.
+- **Keyboard shortcuts:** `t`, `n`, `/`, `?`, `←`/`→` (the brief asked for t, n and the arrows). One document listener in oncue.js passes keys to `ShellService`. Pages register handlers and the newest is asked first, so the Calendar takes `t` and the arrows while it's open, and the shell's fallback handles the rest (`t` goes to Today). Keys are ignored while typing, with Ctrl/Alt/Cmd, inside controls that use arrows themselves (segmented, week strip, wheels), and while a modal sheet is open. The side panel doesn't block them.
+- **Today in two columns** uses a container query on a wrapper (`.today-layout`), not a media query, so it falls back to one column when the side panel narrows the page. Only that wrapper is a container: `container-type` adds layout containment, which would make fixed-position sheets inside it position against the wrapper instead of the window.
+- **Page errors:** an `ErrorBoundary` around `@Body` in `AppShell` shows a card with Try again and Go to Today, and resets on every navigation. Blazor's red error bar is still there for errors outside a page (the shell itself).
+- **Contrast (WCAG AA):** the token pairs the components use were checked in both themes. Two fixes:
+  - Dark-mode orange text (`--color-primary-text`, `--color-accent-text`) is Cue mixed 85 % with Paper: 4.9:1 on sheets (`surface-raised`), where plain Cue was 4.3:1. `brand.css` is unchanged. The mix lives in `tokens.css`, as the kit's raw values stay in `brand.css`.
+  - The error bar uses Midnight text on red (4.6:1), as primary buttons use Midnight on orange.
+  - Disabled text stays below 4.5:1: WCAG exempts disabled controls.
+- **Focus:** a modal sheet traps Tab and Shift+Tab and returns focus to what opened it on close. The side panel returns focus too, but doesn't trap, because it isn't modal.
+- **Event index:** `CalendarStore` keeps events sorted by start (rebuilt lazily after any change). A range query takes events starting before `to` and no earlier than `from` minus the longest event, with 2 days of slack for floating all-day dates. A test checks it against a full scan. This keeps Today, the calendar and the 7-day wake-up planning cheap with a few thousand occurrences.
+- **Search pages its results** (50 at a time, "Show 50 more") instead of `<Virtualize>`. Results are grouped under day headers and have different heights, which virtualization handles badly. A button keeps it simple and screen-reader friendly.
+- **iOS icons:** a hand-made asset catalog (`Platforms/iOS/Resources/Assets.xcassets/appicon.appiconset`) with the kit's 1024 px light, dark and tinted icons ("single size", iOS 18 appearances). actool makes the other sizes. It replaces `MauiIcon` on iOS, because resizetizer can't make appearance variants. `XSAppIconAssets` already pointed at `appicon.appiconset`. This only builds on a Mac (CI).
+- **Android themed icon:** already done: the resizetizer in this MAUI version writes an adaptive icon with a `<monochrome>` layer from the foreground, the same silhouette as the kit's `ic_launcher_monochrome`. The kit PNGs stay in `branding/` unused.
+- **Not in M9:**
+  - a desktop month view with event titles (it still shows dots);
+  - drag to create or move events;
+  - a Dutch translation (strings are ready);
+  - measuring start-up on a real mid-range Android phone (on the checklist).

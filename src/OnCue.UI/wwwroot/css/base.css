@@ -144,7 +144,7 @@ a:hover { text-decoration: underline; }
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-danger);
-  color: var(--color-text-inverse);
+  color: var(--oc-midnight); /* Midnight on the danger red is 4.6:1; Paper would be 3.6:1 */
   box-shadow: var(--shadow-lg);
   font-size: var(--text-subhead);
 }

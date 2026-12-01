@@ -18,6 +18,37 @@ export function watchTheme(dotnet) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Shell: desktop layout and keyboard shortcuts                        */
+/* ------------------------------------------------------------------ */
+
+const WIDE = "(min-width: 900px)";
+const SHORTCUTS = new Set(["t", "n", "/", "?", "ArrowLeft", "ArrowRight"]);
+let shellReady = false;
+
+/** Reports desktop-layout changes and shortcut keys to .NET (ShellService). Returns whether the layout is wide now. */
+export function initShell(dotnet) {
+  const query = window.matchMedia(WIDE);
+  if (!shellReady) {
+    shellReady = true;
+    query.addEventListener("change", (e) => dotnet.invokeMethodAsync("OnWideChanged", e.matches));
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (!SHORTCUTS.has(key)) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (isTextInput(target) || target?.closest("[contenteditable]")) return;
+      // A modal sheet (quick add, pickers) owns the keyboard; the desktop side panel doesn't.
+      if (document.querySelector(".oc-sheet-root:not(.is-side)")) return;
+      // Controls that use the arrow keys themselves keep them.
+      if (key.startsWith("Arrow") && target?.closest("[role=radiogroup], [role=tablist], [role=slider], .oc-wheel, .oc-pager")) return;
+      e.preventDefault();
+      dotnet.invokeMethodAsync("OnShortcutPressed", key);
+    });
+  }
+  return query.matches;
+}
+
+/* ------------------------------------------------------------------ */
 /* View transitions (shared-element-style page changes)                */
 /* ------------------------------------------------------------------ */
 
@@ -75,6 +106,13 @@ export function initSheet(root, dotnet, options) {
     closing: false,
   };
   sheets.set(root, state);
+  const returnFocus = document.activeElement;
+
+  const sideQuery = options.side ? window.matchMedia(WIDE) : null;
+  if (sideQuery?.matches) {
+    initSidePanel(root, sheet, body, dotnet, state, sideQuery, returnFocus);
+    return;
+  }
 
   const maxHeight = () => sheet.getBoundingClientRect().height;
   const offsetFor = (i) => maxHeight() * (1 - state.snaps[i]);   // translateY for a snap
@@ -177,8 +215,11 @@ export function initSheet(root, dotnet, options) {
   sheet.addEventListener("pointerup", onUp);
   sheet.addEventListener("pointercancel", onUp);
 
-  // Keyboard: Escape dismisses.
-  const onKey = (e) => { if (e.key === "Escape" && state.dismissible) dotnet.invokeMethodAsync("OnDismissRequested"); };
+  // Keyboard: Escape dismisses; Tab stays inside the dialog.
+  const onKey = (e) => {
+    if (e.key === "Escape" && state.dismissible) dotnet.invokeMethodAsync("OnDismissRequested");
+    else if (e.key === "Tab") trapFocus(sheet, e);
+  };
   root.addEventListener("keydown", onKey);
 
   // Keep snaps right when the viewport changes (rotation, on-screen keyboard).
@@ -197,10 +238,85 @@ export function initSheet(root, dotnet, options) {
     window.removeEventListener("oc-keyboard", onResize);
     sheet.removeEventListener("focusin", onFocusIn);
     root.removeEventListener("keydown", onKey);
+    restoreFocus(sheet, returnFocus);
   };
 
   // Move focus into the dialog for screen readers and keyboards.
   setTimeout(() => sheet.querySelector("[autofocus], .oc-sheet-title, button")?.focus({ preventScroll: true }), 50);
+}
+
+const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/** Keeps Tab / Shift+Tab cycling inside a modal dialog. */
+function trapFocus(container, e) {
+  const items = [...container.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+  if (items.length === 0) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+    e.preventDefault(); last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault(); first.focus();
+  }
+}
+
+/** After a sheet closes, focus goes back to what opened it (if focus was in the sheet and that element still exists). */
+function restoreFocus(sheet, target) {
+  const active = document.activeElement;
+  const lost = !active || active === document.body || sheet.contains(active) || !active.isConnected;
+  if (lost && target instanceof HTMLElement && target.isConnected && target !== document.body) {
+    target.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * Desktop (≥ 900 px) side panel: the sheet slides in from the right and the page stays usable next to it
+ * (no scrim, not modal). Opening another event just swaps the content. Escape closes it from anywhere.
+ */
+function initSidePanel(root, sheet, body, dotnet, state, query, returnFocus) {
+  const hidden = "translate3d(calc(100% + 32px), 0, 0)";
+  root.classList.add("is-side");
+  sheet.setAttribute("aria-modal", "false");
+  body.classList.add("is-scrollable");
+  sheet.style.transition = "none";
+  sheet.style.transform = hidden;
+  void sheet.offsetWidth;
+  sheet.style.transition = "";
+  requestAnimationFrame(() => { sheet.style.transform = "none"; });
+  document.documentElement.classList.add("has-side-panel");
+
+  state.close = () => {
+    if (state.closing) return;
+    state.closing = true;
+    document.documentElement.classList.remove("has-side-panel");
+    sheet.style.transform = hidden;
+    const finish = () => dotnet.invokeMethodAsync("OnClosed");
+    if (reducedMotion()) finish();
+    else sheet.addEventListener("transitionend", function onEnd(e) {
+      if (e.target !== sheet) return;
+      sheet.removeEventListener("transitionend", onEnd);
+      finish();
+    });
+  };
+  state.snapTo = () => {};
+
+  const onKey = (e) => {
+    if (e.key !== "Escape" || !state.dismissible || e.defaultPrevented) return;
+    if (document.querySelector(".oc-sheet-root:not(.is-side)")) return; // a modal sheet on top handles it
+    dotnet.invokeMethodAsync("OnDismissRequested");
+  };
+  document.addEventListener("keydown", onKey);
+  // Narrowing the window below the desktop layout closes the panel (it would otherwise be a stray sheet).
+  const onChange = () => dotnet.invokeMethodAsync("OnDismissRequested");
+  query.addEventListener("change", onChange);
+
+  state.dispose = () => {
+    document.removeEventListener("keydown", onKey);
+    query.removeEventListener("change", onChange);
+    document.documentElement.classList.remove("has-side-panel");
+    restoreFocus(sheet, returnFocus);
+  };
+
+  setTimeout(() => sheet.querySelector(".oc-sheet-title, button")?.focus({ preventScroll: true }), 50);
 }
 
 export function sheetSnapTo(root, index) { sheets.get(root)?.snapTo(index); }

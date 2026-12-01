@@ -1,5 +1,53 @@
 # Changelog
 
+## Milestone 9: Polish (2026-12-01)
+
+### Desktop web (≥ 900 px)
+- **Week view:** the Calendar shows the whole week on one hour grid, with an all-day row, today's column tinted and the now-line. Click a day's header to select it. **←/→** buttons (and keys) move a week. The month view and the phone's day view are unchanged.
+- **Event details in a side panel:** on the desktop, an event opens in a panel on the right instead of a centred dialog. The page stays usable next to it: click another event and the panel switches to it. On windows ≥ 1200 px wide the page makes room for the panel; narrower ones overlay it. **Esc** closes it and focus goes back to the event you came from.
+- **Keyboard shortcuts:** **T** today, **N** new event, **←/→** previous/next day, week or month on the Calendar, **/** search, **?** the list of shortcuts (also under **Keyboard shortcuts** at the bottom of the sidebar), **Esc** closes. They're ignored while you type in a field or while a dialog such as New event is open.
+- **Today in two columns:** the day on the left; tomorrow's first event, wake-up alarms and the sync status on the right. It falls back to one column when the side panel makes the page narrow.
+- Today and Calendar use more of the window's width (up to 1180 px instead of 760 px).
+
+### Motion
+- Changing the day (phone) or week (desktop) slides the new one in from the side it's on.
+- Search results fade up as they appear, like Today's schedule and the alarm list. Everything still respects "reduce motion".
+
+### Errors and empty states
+- **A page that fails no longer breaks the app:** it shows "This page ran into a problem" with **Try again** and **Go to Today**, and moving to another page starts fresh. Before, an unexpected error left only the red bar at the bottom.
+- Existing empty states (Today, Calendar, calendars, search, alarms, wake-up rules, not-found pages) were checked; nothing was missing.
+
+### Accessibility
+- **Contrast** checked for the text and background pairs the app uses, in both themes (WCAG AA, 4.5:1). Two failed and are fixed:
+  - orange text on sheets in dark mode (4.3:1): it is a little lighter in dark mode (4.9:1);
+  - the red error bar (3.6:1): Midnight text instead of Paper (4.6:1).
+- **Dialogs keep the keyboard inside:** Tab and Shift+Tab cycle within an open sheet. When a sheet closes, focus returns to what opened it.
+
+### Performance
+- **Faster date queries:** events are kept sorted by start time, so Today, the calendar and wake-up planning look up a few days instead of scanning every event (a timetable has thousands).
+- **Search shows 50 results at a time** with "Show 50 more". A one-letter search used to render every match at once, which stalls a phone.
+
+### App icons
+- **iPhone:** the brand kit's dark and tinted icons are now used (iOS 18+ home-screen styles), from a hand-made asset catalog (`Platforms/iOS/Resources/Assets.xcassets`). MAUI's icon generator can't make those variants.
+- **Android themed icon:** already in place. MAUI generates the monochrome layer from the icon's foreground, which is the same silhouette as the kit's `ic_launcher_monochrome`, so no change was needed.
+
+### Tests
+- 348 unit tests (+4): date queries through the new index return exactly what a full scan returns (400 random events including all-day, multi-day and three-week events, over 75 days and 1- and 7-day windows), and the index follows added and deleted events.
+
+### Verified
+- Core tests; the Android (Release), web (Debug and Release) and iOS (compile) builds, all with 0 warnings.
+- In the web preview at 1400 × 900:
+  - Today's two columns;
+  - the week view (7 days, events in the right columns, sticky header);
+  - the side panel: opens on the right, the page makes room, another event swaps in, **←/→** and **T** still work with it open, **Esc** closes it and focus returns to the event;
+  - **?**, **N** (a modal: **T** is ignored while it's open, Tab and Shift+Tab wrap) and **/** (search, with the field focused).
+- At phone size: the day view slides, and an event opens as the bottom sheet (modal, with scrim). The layout switches live when the window is resized. No console errors.
+- **Not verified:**
+  - "Show more" in search (the test data has only 5 events);
+  - the error card (it needs a page that throws);
+  - the iPhone icons, which only build on a Mac: they'll be checked by the next iOS CI run;
+  - everything on phones (`docs/test-checklists/m9-polish.md`).
+
 ## Milestone 8: Work schedule calendar (2026-12-01)
 
 ### Work schedule
@@ -62,6 +110,7 @@
 - Core tests; the Android, web and iOS (compile) builds; the iOS build compiles the AlarmKit interop code.
 - **Not verified yet:** the Swift bridge itself has only been written, not compiled; it compiles in CI on the next push (the two iOS workflows). Nothing has run on an iPhone: see `docs/test-checklists/m7-alarmkit.md`.
 - **Update:** the first CI run on this commit (5cca226) compiled the Swift bridge on the first try. The iOS sideload build is green, with the framework and `NSAlarmKitUsageDescription` in the `.ipa`.
+- **Update:** the iOS simulator smoke test (iPhone 17, iOS 27.2, Debug, run 46720283376) launches the app, which stays up and shows onboarding. The console logs `OnCue AlarmKit: NotDetermined`, so the bridge loads and AlarmKit answers before permission is asked. (The test first had to be fixed to find the simulator: commit 83ca203.)
 
 ## Milestone 6: Wake-up rules (2026-12-01)
 

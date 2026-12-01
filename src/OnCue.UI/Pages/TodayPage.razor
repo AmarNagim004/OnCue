@@ -45,6 +45,9 @@ else if (Store.Sources.Count == 0)
 }
 else
 {
+    <div class="today-layout">
+    <div class="today-grid">
+    <div class="today-main">
     @if (_nextUp is not null)
     {
         <OcNextUpCard Event="_nextUp" Color="@Store.ColorFor(_nextUp)" />
@@ -98,6 +101,9 @@ else
         </div>
     }
 
+    </div>
+
+    <aside class="today-side" aria-label="@L["Today_Tomorrow"]">
     <OcSectionHeader Title="@L["Today_Tomorrow"]" />
     @if (_tomorrowFirst is null && !WakeUp.IsSkipped(Tomorrow))
     {
@@ -165,6 +171,9 @@ else
             @L["Sync_Synced", UiFormat.Ago(_lastSync, Clock.GetUtcNow(), L)]
         }
     </p>
+    </aside>
+    </div>
+    </div>
 }
 
 @code {

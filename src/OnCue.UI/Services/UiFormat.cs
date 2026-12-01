@@ -103,6 +103,20 @@ public static class UiFormat
         return Capitalize(date.ToString("dddd d MMMM", CultureInfo.CurrentCulture));
     }
 
+    /// <summary>A date span for headers: "8–14 March 2027", "29 March – 4 April 2027", "28 Dec 2026 – 3 Jan 2027".</summary>
+    public static string DateRange(DateOnly from, DateOnly to)
+    {
+        var c = CultureInfo.CurrentCulture;
+        if (from.Year != to.Year)
+        {
+            return $"{from.ToString("d MMM yyyy", c)} – {to.ToString("d MMM yyyy", c)}";
+        }
+
+        return from.Month == to.Month
+            ? $"{from.Day}–{to.ToString("d MMMM yyyy", c)}"
+            : $"{from.ToString("d MMMM", c)} – {to.ToString("d MMMM yyyy", c)}";
+    }
+
     /// <summary>"15 min before" or "15 min, 1 h before"; "None" when empty.</summary>
     public static string ReminderSummary(IReadOnlyList<int> offsets, IStringLocalizer<Strings> L) =>
         offsets.Count == 0 ? L["Reminders_None"] : string.Join(", ", offsets.Order().Select(m => ReminderLabel(m, L)));

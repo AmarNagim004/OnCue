@@ -11,7 +11,7 @@
     notes, reminders and per-event options. Imported events are read-only apart from these overlay settings;
     the user's own events can also be edited and deleted.
 *@
-<OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@SourceName" Snaps="[0.32, 0.62, 1.0]" InitialSnap="1"
+<OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@SourceName" Snaps="[0.32, 0.62, 1.0]" InitialSnap="1" Side
          OnClosedCallback="OnClosed">
     <HeaderEnd>
         @if (_event is { } he && Actions.IsManual(he))

@@ -10,10 +10,12 @@
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject EventSheetService Sheet
 @inject OnCue.Core.Alarms.AlarmService AlarmRings
+@inject ShellService Shell
 @*
     App frame: sidebar (≥900px) or tab bar (phone), the page, the floating "new event" button,
     quick-add and event-detail sheets and toasts. Page changes run as a View Transition where supported.
-    Onboarding (/welcome) is immersive: no navigation chrome.
+    Onboarding (/welcome) is immersive: no navigation chrome. A page that throws shows a recoverable error card
+    instead of taking the whole app down. Keyboard shortcuts: n, /, ?, t (pages may take t and the arrows first).
 *@
 <IconSprite />
 <button type="button" class="oc-skip" @onclick="FocusMain">@L["Nav_SkipToContent"]</button>
@@ -21,12 +23,24 @@
 <div class="oc-app @(IsImmersive ? "is-immersive" : null)">
     @if (!IsImmersive)
     {
-        <SideNav OnNewEvent="OpenQuickAdd" />
+        <SideNav OnNewEvent="OpenQuickAdd" OnShortcuts="() => _shortcutsOpen = true" />
     }
 
-    <main class="oc-main" tabindex="-1" @ref="_main">
+    <main class="oc-main @(NavItems.IsWidePage(RelativePath) ? "is-wide" : null)" tabindex="-1" @ref="_main">
         <div class="oc-page">
-            @Body
+            <ErrorBoundary @ref="_boundary">
+                <ChildContent>@Body</ChildContent>
+                <ErrorContent Context="error">
+                    <OcCard Class="oc-page-error">
+                        <OcEmptyState Icon="warning" Tone="Tone.Danger" Title="@L["Error_PageTitle"]" Body="@L["Error_PageBody"]">
+                            <Actions>
+                                <OcButton Icon="sync" OnClick="Recover">@L["Error_TryAgain"]</OcButton>
+                                <OcButton Variant="ButtonVariant.Tonal" OnClick="GoHome">@L["Error_GoToday"]</OcButton>
+                            </Actions>
+                        </OcEmptyState>
+                    </OcCard>
+                </ErrorContent>
+            </ErrorBoundary>
         </div>
     </main>
 
@@ -42,6 +56,17 @@
 </div>
 
 <QuickAddSheet @bind-IsOpen="_quickAddOpen" />
+<OcSheet @bind-IsOpen="_shortcutsOpen" Title="@L["Shortcuts_Title"]" FitContent>
+    <dl class="oc-shortcuts">
+        @foreach (var (keys, label) in Shortcuts)
+        {
+            <div class="oc-shortcut">
+                <dt>@foreach (var k in keys) { <kbd>@k</kbd> }</dt>
+                <dd>@L[label]</dd>
+            </div>
+        }
+    </dl>
+</OcSheet>
 <EventDetailSheet />
 <OcToastHost />
 
@@ -56,6 +81,19 @@
     private IDisposable? _locationChanging;
     private bool _transitionPending;
     private bool _quickAddOpen;
+    private bool _shortcutsOpen;
+    private ErrorBoundary? _boundary;
+    private IDisposable? _shortcuts;
+
+    private static readonly (string[] Keys, string Label)[] Shortcuts =
+    [
+        (["T"], "Shortcuts_Today"),
+        (["N"], "Shortcuts_New"),
+        (["←", "→"], "Shortcuts_Arrows"),
+        (["/"], "Shortcuts_Search"),
+        (["?"], "Shortcuts_Help"),
+        (["Esc"], "Shortcuts_Close"),
+    ];
 
     private string RelativePath => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
 
@@ -64,6 +102,7 @@
     protected override void OnInitialized()
     {
         Nav.LocationChanged += OnLocationChanged;
+        _shortcuts = Shell.OnShortcut(OnShortcut);
         Incoming.Arrived += OnIncoming;
         Reminders.OpenRequested += OnReminderOpen;
         AlarmRings.RingRequested += OnRing;
@@ -79,6 +118,7 @@
         if (firstRender)
         {
             await Theme.InitializeAsync();
+            await Shell.InitializeAsync();
             await Ui.InvokeVoidAsync("initKeyboard");
             await ApplyInsetsAsync();
             Chrome.InsetsChanged += OnInsetsChanged;
@@ -143,7 +183,46 @@
         }
     });
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        _boundary?.Recover(); // a new page gets a fresh start
+        StateHasChanged();
+    });
+
+    /// <summary>App-wide shortcuts; pages register their own (t, arrows) and are asked first.</summary>
+    private bool OnShortcut(string key)
+    {
+        if (IsImmersive)
+        {
+            return false;
+        }
+
+        switch (key)
+        {
+            case "n":
+                _ = InvokeAsync(() => { Sheet.Close(); _quickAddOpen = true; StateHasChanged(); });
+                return true;
+            case "/":
+                _ = InvokeAsync(() => Nav.NavigateTo("search"));
+                return true;
+            case "?":
+                _ = InvokeAsync(() => { _shortcutsOpen = true; StateHasChanged(); });
+                return true;
+            case "t":
+                _ = InvokeAsync(() => Nav.NavigateTo(""));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void Recover() => _boundary?.Recover();
+
+    private void GoHome()
+    {
+        Nav.NavigateTo("");
+        _boundary?.Recover();
+    }
 
     private void OnInsetsChanged() => _ = InvokeAsync(ApplyInsetsAsync);
 
@@ -165,5 +244,6 @@
         Reminders.OpenRequested -= OnReminderOpen;
         AlarmRings.RingRequested -= OnRing;
         _locationChanging?.Dispose();
+        _shortcuts?.Dispose();
     }
 }

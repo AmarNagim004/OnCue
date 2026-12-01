@@ -15,6 +15,13 @@ internal static class NavItems
         new("settings", "settings", "Nav_Settings"),
     ];
 
+    /// <summary>Pages that use the extra width of the desktop layout (two columns, the week view).</summary>
+    public static bool IsWidePage(string relativePath)
+    {
+        var path = relativePath.Split('?', '#')[0].Trim('/');
+        return path is "" or "calendar";
+    }
+
     /// <summary>Pages where the "new event" floating button makes sense.</summary>
     public static bool ShowsFab(string relativePath)
     {

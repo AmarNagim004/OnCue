@@ -1,0 +1,171 @@
+@implements IDisposable
+@inject UiInterop Ui
+@inject TimeProvider Clock
+@inject CalendarStore Store
+@inject EventSheetService Sheet
+@*
+    Desktop week view: seven day columns on one hour grid, with an all-day row. Overlapping events sit side by side
+    within their day (DayLayout); an event past midnight shows in both days. Day headers select a day.
+*@
+<div class="oc-week" style="--hour: @(HourHeight)px">
+    <div class="oc-week-head oc-chrome">
+        <span class="oc-week-gutter" aria-hidden="true"></span>
+        @foreach (var day in _days)
+        {
+            var date = day.Date;
+            <button type="button" class="oc-week-day @(date == Today ? "is-today" : null) @(date == SelectedDate ? "is-selected" : null)"
+                    aria-pressed="@(date == SelectedDate ? "true" : "false")" aria-label="@date.ToString("D", CultureInfo.CurrentCulture)"
+                    @onclick="() => OnPickDay.InvokeAsync(date)">
+                <span class="oc-week-dow">@CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedDayName(date.DayOfWeek)</span>
+                <span class="oc-week-num tabular">@date.Day</span>
+            </button>
+        }
+    </div>
+
+    @if (_days.Any(d => d.AllDay.Count > 0))
+    {
+        <div class="oc-week-allday">
+            <span class="oc-week-gutter oc-week-allday-label">@L["Calendar_AllDay"]</span>
+            @foreach (var day in _days)
+            {
+                <div class="oc-week-allday-col">
+                    @foreach (var e in day.AllDay)
+                    {
+                        <button type="button" class="oc-week-chip" style="--event-color: var(--event-@Store.ColorFor(e))"
+                                @onclick="() => Sheet.Open(e.Id)">@Title(e)</button>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <div class="oc-week-grid" @ref="_grid">
+        @for (var h = 1; h < 24; h++)
+        {
+            <div class="oc-week-hour" style="top: @(h * HourHeight)px">
+                <span class="oc-week-label tabular">@HourLabel(h)</span>
+            </div>
+        }
+
+        @foreach (var day in _days)
+        {
+            <div class="oc-week-col @(day.Date == Today ? "is-today" : null)" role="list" aria-label="@day.Date.ToString("D", CultureInfo.CurrentCulture)">
+                @foreach (var slot in day.Slots)
+                {
+                    var e = slot.Item;
+                    var (top, height) = Position(e, day.Date);
+                    <button type="button" role="listitem"
+                            class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(height < 44 ? "is-short" : null) @(Sheet.OpenEventId == e.Id ? "is-open" : null)"
+                            style="--event-color: var(--event-@Store.ColorFor(e)); top: @Px(top); height: @Px(height); left: calc(@Pct(slot.Column, slot.Columns)); width: calc(@Pct(1, slot.Columns) - 3px)"
+                            @onclick="() => Sheet.Open(e.Id)">
+                        <span class="oc-timeline-title">@Title(e)</span>
+                        <span class="oc-timeline-meta tabular">
+                            @UiFormat.Time(e.Start, Zone)
+                            @if (Store.LocationFor(e).Kind == LocationKind.Rooms)
+                            {
+                                <span> · @string.Join(", ", Store.LocationFor(e).Rooms.Select(r => r.Code))</span>
+                            }
+                        </span>
+                    </button>
+                }
+
+                @if (day.Date == Today)
+                {
+                    <div class="oc-week-now" style="top: @Px(Offset(Clock.GetUtcNow(), day.Date))" aria-hidden="true"></div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private const int HourHeight = 52;
+    private ElementReference _grid;
+    private List<Day> _days = [];
+    private DateOnly _scrolledFor;
+    private ITimer? _timer;
+
+    private sealed record Day(DateOnly Date, IReadOnlyList<CalendarEvent> AllDay, IReadOnlyList<LayoutSlot<CalendarEvent>> Slots);
+
+    /// <summary>First day of the week to show.</summary>
+    [Parameter, EditorRequired] public DateOnly WeekStart { get; set; }
+    /// <summary>The week's events (all-day and timed).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<CalendarEvent> Events { get; set; } = [];
+    [Parameter] public DateOnly SelectedDate { get; set; }
+    [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
+
+    private TimeZoneInfo Zone => Clock.LocalTimeZone;
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnInitialized()
+    {
+        _timer = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        Sheet.Changed += OnSheetChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        _days = [];
+        for (var i = 0; i < 7; i++)
+        {
+            var date = WeekStart.AddDays(i);
+            var start = CalendarStore.ToInstant(date, Zone);
+            var end = CalendarStore.ToInstant(date.AddDays(1), Zone);
+            var onDay = Events.Where(e => e.Overlaps(start, end, Zone)).ToList();
+            var slots = DayLayout.Compute(onDay.Where(e => !e.IsAllDay), e => Max(e.Start, start), e => Min(e.End, end));
+            _days.Add(new Day(date, onDay.Where(e => e.IsAllDay).ToList(), slots));
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrolledFor != WeekStart)
+        {
+            _scrolledFor = WeekStart;
+            var tops = _days.SelectMany(d => d.Slots.Select(s => Position(s.Item, d.Date).Top)).ToList();
+            var hasToday = _days.Any(d => d.Date == Today);
+            var target = hasToday ? Offset(Clock.GetUtcNow(), Today) - HourHeight * 2
+                : (tops.Count > 0 ? tops.Min() : 8 * HourHeight) - HourHeight / 2.0;
+            await Ui.InvokeVoidAsync("scrollTimelineTo", _grid, Math.Max(0, target), !firstRender);
+        }
+    }
+
+    private string Title(CalendarEvent e) => string.IsNullOrWhiteSpace(e.Title) ? L["Event_NoTitle"] : e.Title;
+
+    private (double Top, double Height) Position(CalendarEvent e, DateOnly date)
+    {
+        var top = Offset(e.Start, date);
+        var bottom = Offset(e.End, date);
+        return (top, Math.Max(bottom - top, 20));
+    }
+
+    /// <summary>Pixels from the top of <paramref name="date"/>'s column, clamped to that day.</summary>
+    private double Offset(DateTimeOffset instant, DateOnly date)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, Zone);
+        var minutes = (local.Date - date.ToDateTime(TimeOnly.MinValue)).TotalMinutes + local.TimeOfDay.TotalMinutes;
+        return Math.Clamp(minutes, 0, 24 * 60) * HourHeight / 60.0;
+    }
+
+    private static string HourLabel(int hour) =>
+        CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H')
+            ? new TimeOnly(hour, 0).ToString("HH:mm", CultureInfo.CurrentCulture)
+            : new TimeOnly(hour, 0).ToString("h tt", CultureInfo.CurrentCulture);
+
+    private static string Px(double value) => $"{value.ToString("0.#", CultureInfo.InvariantCulture)}px";
+
+    private static string Pct(int numerator, int denominator) =>
+        $"{(100.0 * numerator / denominator).ToString("0.###", CultureInfo.InvariantCulture)}%";
+
+    private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
+
+    private static DateTimeOffset Min(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
+
+    private void OnSheetChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+        Sheet.Changed -= OnSheetChanged;
+    }
+}

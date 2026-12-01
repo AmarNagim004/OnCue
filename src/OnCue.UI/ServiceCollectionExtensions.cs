@@ -86,6 +86,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<ThemeService>();
         services.TryAddScoped<ToastService>();
         services.TryAddScoped<EventSheetService>();
+        services.TryAddScoped<ShellService>();
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();
         services.TryAddSingleton<BackNavigation>();

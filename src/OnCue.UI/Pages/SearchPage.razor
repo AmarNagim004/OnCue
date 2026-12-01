@@ -27,9 +27,9 @@ else if (_hits.Count == 0)
 else
 {
     <p class="search-count" aria-live="polite">@L["Search_Count", _hits.Count]</p>
-    <div class="search-results">
+    <div class="search-results oc-stagger">
         @{ DateOnly? lastDay = null; var pastShown = false; }
-        @foreach (var hit in _hits)
+        @foreach (var hit in _hits.Take(_shown))
         {
             var day = hit.Event.LocalStartDate(Clock.LocalTimeZone);
             var past = hit.Event.End < Clock.GetUtcNow();
@@ -53,9 +53,18 @@ else
             </div>
         }
     </div>
+    @if (_hits.Count > _shown)
+    {
+        <div class="search-more">
+            <OcButton Variant="ButtonVariant.Tonal" OnClick="ShowMore">@L["Search_ShowMore", Math.Min(PageSize, _hits.Count - _shown)]</OcButton>
+        </div>
+    }
 }
 
 @code {
+    // Rendering every hit for a one-letter query (thousands of cards) stalls a phone, so results come in pages.
+    private const int PageSize = 50;
+    private int _shown = PageSize;
     private string? _query;
     private IReadOnlyList<SearchHit> _hits = [];
     private CancellationTokenSource? _debounce;
@@ -90,8 +99,11 @@ else
             return;
         }
 
+        _shown = PageSize;
         Run();
     }
+
+    private void ShowMore() => _shown += PageSize;
 
     private void Run() =>
         _hits = string.IsNullOrWhiteSpace(_query) ? [] : EventSearch.Find(Store.AllEventsWithOverlays(), _query, Clock.GetUtcNow());

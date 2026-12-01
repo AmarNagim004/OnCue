@@ -39,6 +39,10 @@
     padding-bottom: var(--space-16);
   }
 
+  .oc-main.is-wide {
+    max-width: calc(var(--page-max-wide) + 2 * var(--space-8));
+  }
+
   .oc-app ::deep .oc-shell-fab {
     display: none;
   }

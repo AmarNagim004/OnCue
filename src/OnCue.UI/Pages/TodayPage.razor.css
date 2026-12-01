@@ -171,3 +171,27 @@ a.today-tomorrow-row {
   padding-top: 0;
   border-top: 0;
 }
+
+/* Desktop: the day on the left, tomorrow and sync status in a column on the right. A container query, because
+   the open event panel narrows the page. (Only this wrapper is a container: containment would trap sheets.) */
+.today-layout {
+  container-type: inline-size;
+}
+
+@container (min-width: 760px) {
+  .today-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .today-side {
+    position: sticky;
+    top: calc(var(--topbar-height) + var(--safe-top) + var(--space-4));
+  }
+
+  .today-side ::deep .oc-section-header:first-child {
+    margin-top: 0;
+  }
+}

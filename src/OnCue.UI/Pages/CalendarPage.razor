@@ -5,6 +5,7 @@
 @inject SyncCoordinator Coordinator
 @inject UiInterop Ui
 @inject NavigationManager Nav
+@inject ShellService Shell
 
 <PageTitle>@L["Nav_Calendar"] · @AppInfo.Name</PageTitle>
 
@@ -48,12 +49,24 @@ else if (_monthView)
         <OcMonthGrid Month="_month" SelectedDate="_selected" Today="Today" BusyDays="_monthBusy" OnPick="OpenDay" />
     </OcCard>
 }
+else if (Shell.IsWide)
+{
+    <div class="cal-month-nav cal-week-nav">
+        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevWeek"]" OnClick="() => Shift(-1)" />
+        <span class="cal-month-name tabular">@WeekRange</span>
+        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextWeek"]" OnClick="() => Shift(1)" />
+    </div>
+    <div class="cal-slide @_slide" @key="WeekStart">
+        <OcWeekTimeline WeekStart="WeekStart" Events="_week" SelectedDate="_selected" OnPickDay="PickWeekDay" />
+    </div>
+}
 else
 {
     <div class="cal-strip">
         <OcWeekStrip SelectedDate="_selected" SelectedDateChanged="SelectDay" Today="Today" BusyDays="_stripBusy" Label="@L["Calendar_Week"]" />
     </div>
 
+    <div class="cal-slide @_slide" @key="_selected">
     <h2 class="cal-day-title">@UiFormat.DayTitle(_selected, Today, L)</h2>
 
     @if (_allDay.Count > 0)
@@ -72,6 +85,7 @@ else
     }
 
     <OcDayTimeline Date="_selected" Events="_timed" />
+    </div>
 }
 
 @code {
@@ -80,6 +94,9 @@ else
     private bool _monthView;
     private List<CalendarEvent> _timed = [];
     private List<CalendarEvent> _allDay = [];
+    private List<CalendarEvent> _week = [];
+    private string? _slide;
+    private IDisposable? _shortcuts;
     private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _stripBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
     private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _monthBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
 
@@ -89,11 +106,17 @@ else
 
     private string MonthTitle => UiFormat.Capitalize((_monthView ? _month : _selected).ToString("MMMM", CultureInfo.CurrentCulture));
 
+    private DateOnly WeekStart => OcWeekStrip.WeekStart(_selected);
+
+    private string WeekRange => UiFormat.DateRange(WeekStart, WeekStart.AddDays(6));
+
     protected override async Task OnInitializedAsync()
     {
         _selected = DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", out var d) ? d : Today;
         _month = _selected;
         Store.Changed += OnDataChanged;
+        Shell.WideChanged += OnDataChanged;
+        _shortcuts = Shell.OnShortcut(OnShortcut);
         await Coordinator.StartAsync();
         Compute();
     }
@@ -114,16 +137,64 @@ else
         _stripBusy = Store.BusyDays(week.AddDays(-35), week.AddDays(42), zone);
         var gridStart = OcMonthGrid.GridStart(_month);
         _monthBusy = Store.BusyDays(gridStart, gridStart.AddDays(41), zone);
+        _week = Shell.IsWide
+            ? Store.EventsBetween(CalendarStore.ToInstant(week, zone), CalendarStore.ToInstant(week.AddDays(7), zone), zone).ToList()
+            : [];
     }
 
     private void SelectDay(DateOnly date)
     {
+        // Content slides in from the side the new day (or week) is on.
+        _slide = date > _selected ? "from-right" : date < _selected ? "from-left" : null;
         _selected = date;
         _month = date;
         Compute();
     }
 
     private void GoToToday() => SelectDay(Today);
+
+    /// <summary>Previous/next: a month in the month view, a week in the desktop week view, else a day.</summary>
+    private void Shift(int delta)
+    {
+        if (_monthView)
+        {
+            ShiftMonth(delta);
+        }
+        else
+        {
+            SelectDay(_selected.AddDays(Shell.IsWide ? 7 * delta : delta));
+        }
+    }
+
+    /// <summary>In the week view a day header only moves the selection (no slide: the week stays put).</summary>
+    private void PickWeekDay(DateOnly date)
+    {
+        SelectDay(date);
+        _slide = null;
+    }
+
+    private bool OnShortcut(string key)
+    {
+        if (!Store.IsLoaded || Store.Sources.Count == 0)
+        {
+            return false;
+        }
+
+        Action? action = key switch
+        {
+            "t" => () => { if (_monthView) { _month = Today; } GoToToday(); },
+            "ArrowLeft" => () => Shift(-1),
+            "ArrowRight" => () => Shift(1),
+            _ => null,
+        };
+        if (action is null)
+        {
+            return false;
+        }
+
+        _ = InvokeAsync(() => { action(); StateHasChanged(); });
+        return true;
+    }
 
     private void ShiftMonth(int delta)
     {
@@ -163,5 +234,10 @@ else
 
     private void OnDataChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
 
-    public void Dispose() => Store.Changed -= OnDataChanged;
+    public void Dispose()
+    {
+        Store.Changed -= OnDataChanged;
+        Shell.WideChanged -= OnDataChanged;
+        _shortcuts?.Dispose();
+    }
 }

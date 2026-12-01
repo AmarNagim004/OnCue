@@ -32,9 +32,10 @@
     <!-- Android: foreground kept inside the adaptive-icon safe zone. -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="$(BrandIconColor)"
               Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'ios'" />
-    <!-- iOS: rounded-square mask, so the mark can be larger. -->
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg-ios.svg" Color="$(BrandIconColor)"
-              Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'" />
+    <!-- iOS: the brand kit's 1024 px light, dark and tinted icons (iOS 18+ home-screen styles) in a hand-made asset
+         catalog, Platforms/iOS/Resources/Assets.xcassets/appicon.appiconset, picked up by the iOS SDK's default
+         ImageAsset globbing. MauiIcon can't produce dark/tinted variants. appiconfg-ios.svg stays as the source of the
+         light icon. actool (Xcode) makes the smaller sizes, so this part only builds on a Mac / in CI. -->
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="$(BrandIconColor)" BaseSize="128,128" />
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

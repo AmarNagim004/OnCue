@@ -26,6 +26,10 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
     private readonly Dictionary<string, SeriesOverlay> _series = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, Calendars.Manual.WorkSchedule> _schedules = [];
     private readonly Lock _gate = new();
+
+    // Events sorted by start, rebuilt lazily after any event change, so range queries don't scan everything.
+    private CalendarEvent[]? _byStart;
+    private TimeSpan _longest;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
     private AppSettings _settings = new();
 
@@ -66,6 +70,8 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
                 {
                     _events[e.Id] = e;
                 }
+
+                _byStart = null;
 
                 foreach (var o in overlays)
                 {
@@ -171,7 +177,7 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         lock (_gate)
         {
             var enabled = _sources.Values.Where(s => s.Enabled).Select(s => s.Id).ToHashSet();
-            return _events.Values
+            return CandidatesLocked(from, to)
                 .Where(e => enabled.Contains(e.SourceId) && e.Overlaps(from, to, zone))
                 .Where(e => includeHidden || !IsHiddenLocked(e))
                 .OrderByDescending(e => e.IsAllDay)
@@ -269,6 +275,8 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
                 _events.Remove(id);
             }
 
+            _byStart = null;
+
             foreach (var id in overlayIds)
             {
                 _overlays.Remove(id);
@@ -302,6 +310,8 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
             {
                 _events[e.Id] = e;
             }
+
+            _byStart = null;
 
             foreach (var id in plan.DeleteOverlayIds)
             {
@@ -459,6 +469,46 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         lock (_gate)
         {
             return IsHiddenLocked(e);
+        }
+    }
+
+    /// <summary>
+    /// Events that may overlap [from, to): those starting before <c>to</c> and no longer ago than the longest event.
+    /// Two days of slack cover all-day events, whose dates are floating (any UTC offset).
+    /// </summary>
+    private IEnumerable<CalendarEvent> CandidatesLocked(DateTimeOffset from, DateTimeOffset to)
+    {
+        if (_byStart is null)
+        {
+            _byStart = [.. _events.Values.OrderBy(e => e.Start)];
+            _longest = _byStart.Length == 0 ? TimeSpan.Zero : _byStart.Max(Span);
+        }
+
+        var slack = TimeSpan.FromDays(2);
+        var lo = LowerBound(_byStart, from - _longest - slack);
+        var hi = LowerBound(_byStart, to + slack);
+        return new ArraySegment<CalendarEvent>(_byStart, lo, Math.Max(0, hi - lo));
+
+        static TimeSpan Span(CalendarEvent e) =>
+            e.IsAllDay && e.StartDate is { } s && e.EndDate is { } d ? TimeSpan.FromDays(d.DayNumber - s.DayNumber) : e.End - e.Start;
+
+        static int LowerBound(CalendarEvent[] sorted, DateTimeOffset value)
+        {
+            int lo = 0, hi = sorted.Length;
+            while (lo < hi)
+            {
+                var mid = (lo + hi) >>> 1;
+                if (sorted[mid].Start < value)
+                {
+                    lo = mid + 1;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            return lo;
         }
     }
 

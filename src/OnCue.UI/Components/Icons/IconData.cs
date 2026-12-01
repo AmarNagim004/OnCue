@@ -80,6 +80,7 @@ internal static class IconData
         ["delete-left"] = "<path d='M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z' /> <path d='m12 9 6 6' /> <path d='m18 9-6 6' />",
         ["volume"] = "<path d='M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z' /> <path d='M16 9a5 5 0 0 1 0 6' /> <path d='M19.364 18.364a9 9 0 0 0 0-12.728' />",
         ["stop"] = "<rect x='6' y='6' width='12' height='12' rx='2' />",
+        ["keyboard"] = "<path d='M10 8h.01' /> <path d='M12 12h.01' /> <path d='M14 8h.01' /> <path d='M16 12h.01' /> <path d='M18 8h.01' /> <path d='M6 8h.01' /> <path d='M7 16h10' /> <path d='M8 12h.01' /> <rect width='20' height='16' x='2' y='4' rx='2' />",
         ["briefcase"] = "<path d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' /> <rect width='20' height='14' x='2' y='6' rx='2' />",
         ["clipboard-paste"] = "<path d='M12 14h8' /> <path d='M16 4h2a2 2 0 012 2v2.37' /> <path d='m17 17 3-3-3-3' /> <path d='M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37' /> <rect x='8' y='2' width='8' height='4' rx='1' />",
     };

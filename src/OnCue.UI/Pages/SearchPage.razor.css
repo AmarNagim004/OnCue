@@ -49,3 +49,9 @@
   font-size: var(--text-footnote);
   color: var(--color-text-secondary);
 }
+
+.search-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}

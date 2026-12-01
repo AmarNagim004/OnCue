@@ -73,6 +73,8 @@
   --topbar-height: 52px;
   --sidebar-width: 264px;
   --page-max: 760px;
+  --page-max-wide: 1180px;       /* desktop Today and week view */
+  --side-panel-width: 400px;     /* desktop event details */
   --fab-size: 60px;
 
   /* Safe areas: env() on iOS; native heads may also inject --native-inset-* */
@@ -228,12 +230,12 @@
   --color-on-primary: var(--oc-on-accent);
   --color-primary-soft: var(--oc-today-bg);
   --color-primary-soft-strong: color-mix(in srgb, var(--oc-cue) 26%, transparent);
-  --color-primary-text: var(--oc-accent-text);
+  --color-primary-text: color-mix(in srgb, var(--oc-accent-text) 85%, var(--oc-paper)); /* AA on raised surfaces (4.9:1 on sheets) */
 
   --color-accent: var(--oc-cue);
   --color-accent-strong: var(--oc-cue);
   --color-accent-soft: var(--oc-today-bg);
-  --color-accent-text: var(--oc-accent-text);
+  --color-accent-text: color-mix(in srgb, var(--oc-accent-text) 85%, var(--oc-paper)); /* AA on raised surfaces (4.9:1 on sheets) */
 
   --color-success: var(--oc-success);
   --color-success-soft: color-mix(in srgb, var(--oc-success) 18%, transparent);
