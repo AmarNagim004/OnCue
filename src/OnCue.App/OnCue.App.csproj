@@ -47,6 +47,14 @@
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
     <BundleResource Include="..\OnCue.Web.Client\wwwroot\sounds\alarm_*.wav" LogicalName="%(Filename)%(Extension)" />
+
+    <!-- The app icon catalog (see the MauiIcon note above), declared here instead of by MAUI's default globs. Those
+         items are defined in MAUI's NuGet package, and on the Mac the iOS SDK placed them relative to that package
+         folder ("would result in a file outside of the app bundle"): actool skipped the catalog, and builds from M9
+         to M15 had no app icon. MAUI's globs also copied the catalog files into the bundle as loose files. -->
+    <ImageAsset Remove="Platforms\iOS\Resources\Assets.xcassets\**" />
+    <BundleResource Remove="Platforms\iOS\Resources\Assets.xcassets\**" />
+    <ImageAsset Include="Platforms\iOS\Resources\Assets.xcassets\**\*" Link="Assets.xcassets\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
   <!-- iOS 26+ system alarms: the Swift AlarmKit bridge (src/OnCue.AlarmKit/build.sh, built by CI on a Mac). It is

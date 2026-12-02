@@ -22,6 +22,9 @@ Sign in, and the iPhone you already use and the web show the same calendars, eve
 - Set `ONCUE_ALLOWED_EMAILS` so only you can create an account. Five wrong passwords lock an account for 15 minutes.
 - For the iPhone build, add the repository variable `ONCUE_SERVER_URL`; without it, type the address on the sign-in screen.
 
+### Also
+- **The iPhone app icon is back.** Since M9 the iPhone build left out its icon (the catalog with the light, dark and tinted icons was skipped at build time); a phone that already had OnCue kept showing the old icon until it was reinstalled.
+
 ### Not yet
 - Email verification and "forgot password" (need a mail provider), Sign in with Apple and passkeys (need a paid Apple developer account), instant push of changes (polling every two minutes for now).
 
