@@ -252,6 +252,54 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public IReadOnlyList<PlanNote> NotesIn(Guid? projectId) => Notes.Where(n => n.ProjectId == projectId).ToList();
 
+    /// <summary>
+    /// The notes linked to a task, in link order: only notes that still exist and are in the task's project (a note
+    /// moved elsewhere or deleted simply drops out; its id stays in <see cref="PlanTask.NoteIds"/> harmlessly).
+    /// </summary>
+    public IReadOnlyList<PlanNote> LinkedNotes(PlanTask task)
+    {
+        if (task.ProjectId is not { } project || task.NoteIds.Count == 0)
+        {
+            return [];
+        }
+
+        lock (_gate)
+        {
+            return task.NoteIds.Distinct()
+                .Select(id => _notes.GetValueOrDefault(id))
+                .Where(n => n is not null && n.ProjectId == project)
+                .Select(n => n!)
+                .ToList();
+        }
+    }
+
+    /// <summary>The tasks a note is linked to (same project only), open ones first.</summary>
+    public IReadOnlyList<PlanTask> TasksLinkedTo(Guid noteId)
+    {
+        if (GetNote(noteId) is not { ProjectId: { } project })
+        {
+            return [];
+        }
+
+        var linked = Tasks.Where(t => t.ProjectId == project && t.NoteIds.Contains(noteId)).ToList();
+        return PlanOrder.Sort(linked.Where(t => !t.IsDone)).Concat(linked.Where(t => t.IsDone).OrderByDescending(t => t.CompletedAt)).ToList();
+    }
+
+    /// <summary>Links or unlinks a note and a task (both must be in the same project to show up).</summary>
+    public async Task<PlanTask?> SetNoteLinkAsync(Guid taskId, Guid noteId, bool linked)
+    {
+        if (GetTask(taskId) is not { } task || task.NoteIds.Contains(noteId) == linked)
+        {
+            return null;
+        }
+
+        // Unlinking also drops ids of notes that are gone, so the list doesn't collect dead links.
+        var ids = linked
+            ? task.NoteIds.Append(noteId).ToList()
+            : task.NoteIds.Where(id => id != noteId && GetNote(id) is not null).ToList();
+        return await SaveTaskAsync(task with { NoteIds = ids }).ConfigureAwait(false);
+    }
+
     public ProjectProgress ProgressOf(Guid projectId, DateOnly today, TimeZoneInfo zone) =>
         ProjectProgress.From(InProject(projectId), today, zone);
 
@@ -281,6 +329,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         Notes = string.IsNullOrWhiteSpace(task.Notes) ? null : task.Notes,
         // Planned for a day again: it's no longer "back from" an earlier one.
         CarriedOverFrom = task.Date is null ? task.CarriedOverFrom : null,
+        NoteIds = task.NoteIds.Distinct().ToList(),
         CreatedAt = task.CreatedAt == default ? now : task.CreatedAt,
         UpdatedAt = now,
     };

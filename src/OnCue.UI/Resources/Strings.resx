@@ -925,4 +925,16 @@
   <data name="Task_ProjectHintNone" xml:space="preserve"><value>In a project, a task that isn't done when its day is over goes back to that project.</value></data>
   <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Not done when its day is over? It goes back to {0}.</value></data>
   <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} keeps unfinished tasks on Today as overdue.</value></data>
+  <data name="Task_LinkedNotes" xml:space="preserve"><value>Linked notes</value></data>
+  <data name="Task_LinksNeedProject" xml:space="preserve"><value>Put the task in a project to link that project's notes to it.</value></data>
+  <data name="Task_UnlinkNote" xml:space="preserve"><value>Unlink note</value></data>
+  <data name="Task_LinkNote" xml:space="preserve"><value>Link a note</value></data>
+  <data name="Task_NoProjectNotes" xml:space="preserve"><value>{0} has no notes yet. Make one with New note.</value></data>
+  <data name="Task_LinkedNotesCount" xml:space="preserve"><value>Linked notes: {0}</value></data>
+  <data name="Note_Tasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Note_TasksHint" xml:space="preserve"><value>Link this note to tasks in its project, like the notes for an assignment.</value></data>
+  <data name="Note_LinkTask" xml:space="preserve"><value>Link a task</value></data>
+  <data name="Note_NoProjectTasks" xml:space="preserve"><value>This project has no open tasks.</value></data>
+  <data name="Note_TaskCount" xml:space="preserve"><value>{0} tasks</value></data>
+  <data name="Note_TaskCountOne" xml:space="preserve"><value>1 task</value></data>
 </root>

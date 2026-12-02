@@ -33,6 +33,19 @@ public sealed record PlanTask
     /// </summary>
     public DateOnly? CarriedOverFrom { get; init; }
 
+    /// <summary>
+    /// Notes of the task's project linked to it (many-to-many: a note can belong to several tasks). Read them through
+    /// <see cref="PlannerStore.LinkedNotes"/>, which drops notes that were deleted or moved to another project.
+    /// </summary>
+    /// <remarks>Never null (tasks from before links have none).</remarks>
+    public IReadOnlyList<Guid> NoteIds
+    {
+        get => _noteIds ?? [];
+        init => _noteIds = value;
+    }
+
+    private readonly IReadOnlyList<Guid>? _noteIds;
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }

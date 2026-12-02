@@ -6,6 +6,7 @@
 @inject ToastService Toasts
 @inject TimeProvider Clock
 @inject UiInterop Ui
+@inject NavigationManager Nav
 @using OnCue.Core.Planner
 @*
     A task's details as a sheet (a panel on the right on desktop): tick it, rename it, star it, pick its day
@@ -106,6 +107,67 @@
                     </p>
                 </section>
 
+                @* ---- Linked notes ---- *@
+                <section class="task-section" aria-labelledby="task-links-h">
+                    @{ var linkedNotes = Planner.LinkedNotes(t); }
+                    <h4 id="task-links-h" class="task-section-title">
+                        <OcIcon Name="paperclip" Size="15" /> @L["Task_LinkedNotes"]
+                        @if (linkedNotes.Count > 0)
+                        {
+                            <span class="task-count tabular">@linkedNotes.Count</span>
+                        }
+                    </h4>
+                    @if (project is null)
+                    {
+                        <p class="task-hint">@L["Task_LinksNeedProject"]</p>
+                    }
+                    else
+                    {
+                        @if (linkedNotes.Count > 0)
+                        {
+                            <ul class="task-links">
+                                @foreach (var n in linkedNotes)
+                                {
+                                    var noteId = n.Id;
+                                    <li class="task-link" style="@(n.Color is null ? null : $"--nc: var(--event-{n.Color})")">
+                                        <button type="button" class="task-link-open" @onclick="() => OpenNoteAsync(noteId, false)">
+                                            <OcIcon Name="notes" Size="16" />
+                                            <span class="task-link-title">@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])</span>
+                                        </button>
+                                        <OcIconButton Icon="close" Label="@L["Task_UnlinkNote"]" Small OnClick="() => SetNoteLinkAsync(noteId, false)" />
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (_pickNotes)
+                        {
+                            var choices = Planner.NotesIn(project.Id);
+                            <div class="link-picker" role="group" aria-label="@L["Task_LinkNote"]">
+                                @foreach (var n in choices)
+                                {
+                                    var noteId = n.Id;
+                                    var on = t.NoteIds.Contains(noteId);
+                                    <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="link-choice @(on ? "is-on" : null)"
+                                            @onclick="() => SetNoteLinkAsync(noteId, !on)">
+                                        <span class="link-choice-box"><OcIcon Name="check" Size="13" /></span>
+                                        <span class="link-choice-text">@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])</span>
+                                    </button>
+                                }
+                                @if (choices.Count == 0)
+                                {
+                                    <p class="task-hint">@L["Task_NoProjectNotes", project.Name]</p>
+                                }
+                            </div>
+                        }
+                        <div class="task-link-actions">
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="@(_pickNotes ? "check" : "paperclip")" OnClick="() => _pickNotes = !_pickNotes">
+                                @(_pickNotes ? L["Common_Done"] : L["Task_LinkNote"])
+                            </OcButton>
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="NewNoteAsync">@L["Note_New"]</OcButton>
+                        </div>
+                    }
+                </section>
+
                 @* ---- Notes / steps ---- *@
                 <section class="task-section" aria-labelledby="task-notes-h">
                     <h4 id="task-notes-h" class="task-section-title">
@@ -137,6 +199,7 @@
     private ElementReference _titleInput;
     private OcNoteEditor? _notes;
     private bool _focusTitle;
+    private bool _pickNotes;
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
@@ -165,6 +228,11 @@
             }
 
             EventSheet.Close();
+            if (_task?.Id != id)
+            {
+                _pickNotes = false;
+            }
+
             _task = task;
             _title = task.Title;
             _open = true;
@@ -330,6 +398,42 @@
     {
         var day = PlanFormat.Due(e.LocalStartDate(Clock.LocalTimeZone), Today, L);
         return e.IsAllDay ? day : $"{day} {UiFormat.Time(e.Start, Clock.LocalTimeZone)}";
+    }
+
+    private async Task SetNoteLinkAsync(Guid noteId, bool on)
+    {
+        if (_task is not null)
+        {
+            _task = await Planner.SetNoteLinkAsync(_task.Id, noteId, on) ?? _task;
+        }
+    }
+
+    /// <summary>A new note in the task's project, linked to it and opened (back comes back to this task).</summary>
+    private async Task NewNoteAsync()
+    {
+        if (_task?.ProjectId is not { } projectId)
+        {
+            return;
+        }
+
+        var note = await Planner.SaveNoteAsync(new PlanNote { ProjectId = projectId });
+        await SetNoteLinkAsync(note.Id, true);
+        await OpenNoteAsync(note.Id, true);
+    }
+
+    private async Task OpenNoteAsync(Guid noteId, bool isNew)
+    {
+        if (_task is not { } task)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        Sheets.NoteReturnHref = Nav.ToBaseRelativePath(Nav.Uri);
+        _open = false;
+        _pickNotes = false;
+        Sheets.CloseTask();
+        Nav.NavigateTo($"plan/notes/{noteId}?task={task.Id}{(isNew ? "&new=1" : null)}");
     }
 
     private void OpenEvent(string id)

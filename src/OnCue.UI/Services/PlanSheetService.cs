@@ -8,6 +8,9 @@ public sealed class PlanSheetService
     /// <summary>A task that was just created: its sheet opens with the title ready to edit.</summary>
     public bool TaskIsNew { get; private set; }
 
+    /// <summary>The page under the task sheet when a linked note was opened from it: the note's back button returns there and reopens the task.</summary>
+    public string? NoteReturnHref { get; set; }
+
     public Guid? RoutineId { get; private set; }
 
     public DateOnly RoutineDay { get; private set; }

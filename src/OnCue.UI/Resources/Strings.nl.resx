@@ -925,4 +925,16 @@
   <data name="Task_ProjectHintNone" xml:space="preserve"><value>In een project gaat een taak die aan het eind van de geplande dag niet af is terug naar dat project.</value></data>
   <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Niet af als de dag voorbij is? Dan gaat de taak terug naar {0}.</value></data>
   <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} houdt onafgemaakte taken op Vandaag, als te laat.</value></data>
+  <data name="Task_LinkedNotes" xml:space="preserve"><value>Gekoppelde notities</value></data>
+  <data name="Task_LinksNeedProject" xml:space="preserve"><value>Zet de taak in een project om notities uit dat project eraan te koppelen.</value></data>
+  <data name="Task_UnlinkNote" xml:space="preserve"><value>Notitie loskoppelen</value></data>
+  <data name="Task_LinkNote" xml:space="preserve"><value>Notitie koppelen</value></data>
+  <data name="Task_NoProjectNotes" xml:space="preserve"><value>{0} heeft nog geen notities. Maak er een met Nieuwe notitie.</value></data>
+  <data name="Task_LinkedNotesCount" xml:space="preserve"><value>Gekoppelde notities: {0}</value></data>
+  <data name="Note_Tasks" xml:space="preserve"><value>Taken</value></data>
+  <data name="Note_TasksHint" xml:space="preserve"><value>Koppel deze notitie aan taken in het project, zoals de aantekeningen bij een opdracht.</value></data>
+  <data name="Note_LinkTask" xml:space="preserve"><value>Taak koppelen</value></data>
+  <data name="Note_NoProjectTasks" xml:space="preserve"><value>Dit project heeft geen open taken.</value></data>
+  <data name="Note_TaskCount" xml:space="preserve"><value>{0} taken</value></data>
+  <data name="Note_TaskCountOne" xml:space="preserve"><value>1 taak</value></data>
 </root>

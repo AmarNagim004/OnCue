@@ -95,5 +95,15 @@ internal static class IconData
         ["undo"] = "<path d='M9 14 4 9l5-5' /> <path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11' />",
         ["briefcase"] ="<path d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' /> <rect width='20' height='14' x='2' y='6' rx='2' />",
         ["clipboard-paste"] = "<path d='M12 14h8' /> <path d='M16 4h2a2 2 0 012 2v2.37' /> <path d='m17 17 3-3-3-3' /> <path d='M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-.37' /> <rect x='8' y='2' width='8' height='4' rx='1' />",
+        ["paperclip"] = "<path d='m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551' />",
+        ["flag"] = "<path d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' /> <path d='M4 22v-7' />",
+        ["gauge"] = "<path d='m12 14 4-4' /> <path d='M3.34 19a10 10 0 1 1 17.32 0' />",
+        ["columns"] = "<rect width='18' height='18' x='3' y='3' rx='2' /> <path d='M9 3v18' /> <path d='M15 3v18' />",
+        ["arrow-right"] = "<path d='M5 12h14' /> <path d='m12 5 7 7-7 7' />",
+        ["arrow-up"] = "<path d='m5 12 7-7 7 7' /> <path d='M12 19V5' />",
+        ["arrow-down"] = "<path d='M12 5v14' /> <path d='m19 12-7 7-7-7' />",
+        ["target"] = "<circle cx='12' cy='12' r='10' /> <circle cx='12' cy='12' r='6' /> <circle cx='12' cy='12' r='2' />",
+        ["zap"] = "<path d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z' />",
+        ["grip"] = "<circle cx='9' cy='12' r='1' /> <circle cx='9' cy='5' r='1' /> <circle cx='9' cy='19' r='1' /> <circle cx='15' cy='12' r='1' /> <circle cx='15' cy='5' r='1' /> <circle cx='15' cy='19' r='1' />",
     };
 }
