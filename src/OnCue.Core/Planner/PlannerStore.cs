@@ -5,7 +5,7 @@ using OnCue.Core.Storage;
 namespace OnCue.Core.Planner;
 
 /// <summary>
-/// The Plan tab's data: to-dos, projects, notes, routines and the routines' daily ticks. Loaded once into memory
+/// The Plan tab's data: tasks, projects, notes, routines and the routines' daily ticks. Loaded once into memory
 /// and written through to the platform store (so it follows the account like everything else). Raises
 /// <see cref="Changed"/> after every write.
 /// </summary>
@@ -221,20 +221,20 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
     }
 
-    /// <summary>Open to-dos for <paramref name="today"/>: planned for it or overdue.</summary>
+    /// <summary>Open tasks for <paramref name="today"/>: planned for it or overdue.</summary>
     public IReadOnlyList<PlanTask> OpenForToday(DateOnly today) =>
         PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date is { } d && d <= today));
 
-    /// <summary>To-dos ticked off on <paramref name="day"/> (local time).</summary>
+    /// <summary>Tasks ticked off on <paramref name="day"/> (local time).</summary>
     public IReadOnlyList<PlanTask> DoneOn(DateOnly day, TimeZoneInfo zone) =>
         Tasks.Where(t => t.CompletedAt is { } at && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime) == day)
             .OrderByDescending(t => t.CompletedAt)
             .ToList();
 
-    /// <summary>Open to-dos planned for exactly <paramref name="day"/>.</summary>
+    /// <summary>Open tasks planned for exactly <paramref name="day"/>.</summary>
     public IReadOnlyList<PlanTask> OpenOn(DateOnly day) => PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date == day));
 
-    /// <summary>Open to-dos after <paramref name="today"/> up to and including <paramref name="until"/>, by day.</summary>
+    /// <summary>Open tasks after <paramref name="today"/> up to and including <paramref name="until"/>, by day.</summary>
     public IReadOnlyList<IGrouping<DateOnly, PlanTask>> Upcoming(DateOnly today, DateOnly until) =>
         Tasks.Where(t => !t.IsDone && t.Date is { } d && d > today && d <= until)
             .OrderBy(t => t.Date)
@@ -242,7 +242,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             .Select(g => (IGrouping<DateOnly, PlanTask>)new Group(g.Key, PlanOrder.Sort(g)))
             .ToList();
 
-    /// <summary>Open to-dos without a day and without a project.</summary>
+    /// <summary>Open tasks without a day and without a project.</summary>
     public IReadOnlyList<PlanTask> Anytime() => PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date is null && t.ProjectId is null));
 
     public IReadOnlyList<PlanTask> InProject(Guid projectId) => Tasks.Where(t => t.ProjectId == projectId).ToList();
@@ -263,9 +263,9 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
     }
 
-    // ---------------------------------------------------------------- To-dos
+    // ---------------------------------------------------------------- Tasks
 
-    /// <summary>Adds or replaces a to-do (stamps it; a blank title is not saved).</summary>
+    /// <summary>Adds or replaces a task (stamps it; a blank title is not saved).</summary>
     public async Task<PlanTask> SaveTaskAsync(PlanTask task)
     {
         var now = clock.GetUtcNow();
@@ -286,7 +286,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     };
 
     /// <summary>
-    /// Saves to-dos that went back to their project (<see cref="PlanRollover"/>) in one write, skipping any that were
+    /// Saves tasks that went back to their project (<see cref="PlanRollover"/>) in one write, skipping any that were
     /// ticked off or re-planned in the meantime. Returns those saved.
     /// </summary>
     public async Task<IReadOnlyList<PlanTask>> CarryOverAsync(IReadOnlyList<PlanTask> carried)
@@ -333,7 +333,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public Task<PlanTask?> DeleteTaskAsync(Guid id) => RemoveAsync(TasksCollection, id, _tasks);
 
-    /// <summary>Removes the to-dos ticked off in a project (null: those without a project). Returns them for undo.</summary>
+    /// <summary>Removes the tasks ticked off in a project (null: those without a project). Returns them for undo.</summary>
     public async Task<IReadOnlyList<PlanTask>> ClearDoneAsync(Guid? projectId)
     {
         var done = Tasks.Where(t => t.IsDone && t.ProjectId == projectId).ToList();
@@ -422,7 +422,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         return saved;
     }
 
-    /// <summary>Deletes a project with its to-dos and notes. Returns what was removed, for undo.</summary>
+    /// <summary>Deletes a project with its tasks and notes. Returns what was removed, for undo.</summary>
     public async Task<(PlanProject Project, IReadOnlyList<PlanTask> Tasks, IReadOnlyList<PlanNote> Notes)?> DeleteProjectAsync(Guid id)
     {
         if (GetProject(id) is not { } project)
@@ -592,7 +592,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 }
 
-/// <summary>How open to-dos are listed everywhere: starred first, then by day (a carried-over one by the day it came from; no day last), then oldest first.</summary>
+/// <summary>How open tasks are listed everywhere: starred first, then by day (a carried-over one by the day it came from; no day last), then oldest first.</summary>
 public static class PlanOrder
 {
     public static IReadOnlyList<PlanTask> Sort(IEnumerable<PlanTask> tasks) =>

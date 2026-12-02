@@ -1,8 +1,8 @@
 /*
- * PLAN: to-dos, projects, notes, routines (DECISIONS §24)
+ * PLAN: tasks, projects, notes, routines (DECISIONS §24)
  * ---------------------------------------------------------------------------
  * Global classes (components and pages under Components/Plan, Pages/Plan, Layout/TaskDetailSheet and RoutineSheet).
- * Project and routine colours come in as --pc (an --event-* colour), the to-do checkbox colour as --check.
+ * Project and routine colours come in as --pc (an --event-* colour), the task checkbox colour as --check.
  * Motion: the check pops with the bouncy spring and throws sparks; a ticked row lingers, then folds away;
  * rings, bars and segments fill with the brand spring. Reduced motion keeps the state changes, drops movement.
  */
@@ -47,7 +47,7 @@
 .oc-check.is-burst { animation: oc-check-pop var(--dur-slower) var(--ease-spring-bouncy); }
 @keyframes oc-check-pop { 0% { transform: scale(0.7); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
-/* Eight sparks thrown out in the to-do's colour. */
+/* Eight sparks thrown out in the task's colour. */
 .oc-check-burst { position: absolute; inset: 0; pointer-events: none; }
 .oc-check-burst i {
   position: absolute;
@@ -67,7 +67,7 @@
   100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--size) * -0.95)) scale(0.3); }
 }
 
-/* ======================= To-do rows ======================= */
+/* ======================= Task rows ======================= */
 .oc-tasklist { display: flex; flex-direction: column; gap: 6px; }
 .oc-tasklist + .oc-tasklist, .oc-tasklist + .oc-capture { margin-top: var(--space-2); }
 
@@ -405,7 +405,7 @@
 .oc-routine-segs i.is-on::after { transform: scaleX(1); }
 .oc-routine-segs--lg i { height: 8px; }
 
-/* ======================= A day's to-dos (Today, Calendar) ======================= */
+/* ======================= A day's tasks (Today, Calendar) ======================= */
 .oc-planday { margin-top: var(--space-2); }
 .oc-planday-link { display: inline-flex; align-items: center; gap: 2px; font-size: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--color-primary-text); text-decoration: none; }
 .oc-planday-strip {
@@ -605,7 +605,7 @@
 .plan-starter-text { display: flex; flex-direction: column; gap: 2px; }
 .plan-starter-text span { font-size: var(--text-footnote); color: var(--color-text-secondary); }
 
-/* Desktop: to-dos left, projects/notes/routines right (a container, as on Today: sheets stay outside it). */
+/* Desktop: tasks left, projects/notes/routines right (a container, as on Today: sheets stay outside it). */
 .plan-layout { container-type: inline-size; }
 @container (min-width: 760px) {
   .plan-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: var(--space-8); align-items: start; }
@@ -684,7 +684,7 @@
 .project-done-head { display: flex; align-items: center; justify-content: space-between; }
 .project-notes { margin-top: var(--space-2); }
 
-/* ======================= To-do sheet ======================= */
+/* ======================= Task sheet ======================= */
 .task-detail { display: flex; flex-direction: column; gap: var(--space-5); padding-bottom: var(--space-6); }
 .task-head { display: flex; align-items: flex-start; gap: var(--space-3); }
 .task-head .oc-check { margin-top: 4px; }
@@ -880,7 +880,7 @@
 .routine-item-input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: var(--color-text); font: inherit; font-size: 16px; outline: none; }
 .routine-up .oc-icon { transform: rotate(180deg); }
 
-/* ======================= Event sheet: to-dos ======================= */
+/* ======================= Event sheet: tasks ======================= */
 /* The sheet's own section styles are scoped to EventDetailSheet; the same look here. */
 .oc-event-tasks { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--color-separator); }
 .oc-event-tasks .detail-section-title {

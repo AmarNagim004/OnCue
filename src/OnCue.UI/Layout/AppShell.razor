@@ -247,7 +247,7 @@
 
     private async Task FocusMain() => await _main.FocusAsync();
 
-    /// <summary>Unfinished to-dos went back to their projects (their work/school day ended).</summary>
+    /// <summary>Unfinished tasks went back to their projects (their work/school day ended).</summary>
     private void OnCarriedOver(int count) => InvokeAsync(() => PlanToasts.Show(L["Plan_CarriedToast", count]));
 
     public void Dispose()

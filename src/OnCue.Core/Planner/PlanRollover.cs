@@ -4,18 +4,18 @@ using OnCue.Core.Storage;
 namespace OnCue.Core.Planner;
 
 /// <summary>
-/// Unfinished to-dos go back to their project once their day is over, instead of piling up as overdue on Today.
-/// Only to-dos in a project (unless it's set to <see cref="PlanProject.StayOverdue"/>); to-dos without a project stay overdue (they
+/// Unfinished tasks go back to their project once their day is over, instead of piling up as overdue on Today.
+/// Only tasks in a project (unless it's set to <see cref="PlanProject.StayOverdue"/>); tasks without a project stay overdue (they
 /// have nowhere to go back to).
 /// <para>
-/// "The day is over" is the end of the work/school day: the latest end of the to-do's own event and of the project's
+/// "The day is over" is the end of the work/school day: the latest end of the task's own event and of the project's
 /// events that day (all events of its calendar, or the matching ones when it's linked by text only). Without any
-/// such event it's midnight. A night shift therefore keeps its to-dos until the shift ends the next morning.
+/// such event it's midnight. A night shift therefore keeps its tasks until the shift ends the next morning.
 /// </para>
 /// </summary>
 public static class PlanRollover
 {
-    /// <summary>The to-dos whose day is over, as they should be saved, and when the next one is due (null: none).</summary>
+    /// <summary>The tasks whose day is over, as they should be saved, and when the next one is due (null: none).</summary>
     public static (IReadOnlyList<PlanTask> Due, DateTimeOffset? Next) Plan(
         IEnumerable<PlanTask> tasks, Func<Guid, PlanProject?> project, CalendarStore calendar, DateTimeOffset now, TimeZoneInfo zone)
     {
@@ -44,14 +44,14 @@ public static class PlanRollover
         return (due, next);
     }
 
-    /// <summary>The to-do after going back to its project: no day, no event, and a note of the day it was planned for.</summary>
+    /// <summary>The task after going back to its project: no day, no event, and a note of the day it was planned for.</summary>
     public static PlanTask Carry(PlanTask task) =>
         task with { Date = null, EventId = null, CarriedOverFrom = task.Date ?? task.CarriedOverFrom };
 
-    /// <summary>When the to-do's work/school day ends (see the type's summary).</summary>
+    /// <summary>When the task's work/school day ends (see the type's summary).</summary>
     public static DateTimeOffset DayEnd(PlanTask task, PlanProject project, CalendarStore calendar, TimeZoneInfo zone)
     {
-        var day = task.Date ?? throw new ArgumentException("The to-do has no day.", nameof(task));
+        var day = task.Date ?? throw new ArgumentException("The task has no day.", nameof(task));
         DateTimeOffset? end = null;
         if (task.EventId is { } id && calendar.GetEvent(id) is { Status: not EventStatus.Cancelled } own)
         {
@@ -92,7 +92,7 @@ public sealed class PlanRolloverService(PlannerStore planner, CalendarStore cale
     private ITimer? _due;
     private bool _started;
 
-    /// <summary>Raised with the number of to-dos that just went back to their projects.</summary>
+    /// <summary>Raised with the number of tasks that just went back to their projects.</summary>
     public event Action<int>? CarriedOver;
 
     /// <summary>Starts following changes and runs now. Safe to call more than once.</summary>
@@ -124,7 +124,7 @@ public sealed class PlanRolloverService(PlannerStore planner, CalendarStore cale
         }
     }
 
-    /// <summary>Moves the to-dos whose day is over and sets the timer for the next. Returns how many moved.</summary>
+    /// <summary>Moves the tasks whose day is over and sets the timer for the next. Returns how many moved.</summary>
     public async Task<int> RunAsync()
     {
         int moved;
@@ -138,7 +138,7 @@ public sealed class PlanRolloverService(PlannerStore planner, CalendarStore cale
             var (due, next) = PlanRollover.Plan(planner.Tasks, planner.GetProject, calendar, now, zone);
             moved = due.Count == 0 ? 0 : (await planner.CarryOverAsync(due).ConfigureAwait(false)).Count;
 
-            // At least once a day: tomorrow's to-dos are only considered once tomorrow is today.
+            // At least once a day: tomorrow's tasks are only considered once tomorrow is today.
             var midnight = CalendarStore.ToInstant(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime).AddDays(1), zone);
             var at = next is { } n && n < midnight ? n : midnight;
             lock (_lock)

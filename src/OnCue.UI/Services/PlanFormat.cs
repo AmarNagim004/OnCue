@@ -74,7 +74,7 @@ public static class PlanFormat
     public static readonly IReadOnlyList<string> RoutineEmoji =
         ["☀️", "🎒", "💼", "🏃", "🍳", "🌙", "🧹", "💊", "📦", "🚲", "☕", "✅"];
 
-    /// <summary>Progress of a to-do's steps (its note's checkboxes), or null when it has none.</summary>
+    /// <summary>Progress of a task's steps (its note's checkboxes), or null when it has none.</summary>
     public static (int Done, int Total)? Steps(PlanTask t)
     {
         var (done, total) = Core.Notes.NoteDocument.CheckProgress(t.Notes);

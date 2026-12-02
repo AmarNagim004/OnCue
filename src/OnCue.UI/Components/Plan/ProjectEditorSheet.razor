@@ -7,7 +7,7 @@
 @*
     New / edit project: name, tags (School, Work, own ones), mark (emoji), colour, deadline, and its link to the calendar (a calendar, optionally
     only events whose title or course contains some text, e.g. a course code). Shows how many events match, so the
-    link can be checked before saving; then whether unfinished to-dos go back to the project after their day. Existing projects can be finished (archived) or deleted (with undo).
+    link can be checked before saving; then whether unfinished tasks go back to the project after their day. Existing projects can be finished (archived) or deleted (with undo).
 *@
 <OcSheet IsOpen="IsOpen" IsOpenChanged="OnOpenChanged" Title="@(Project is null ? L["Project_New"] : L["Project_Edit"])" Snaps="[1.0]">
     <HeaderEnd>

@@ -7,10 +7,10 @@ public sealed record QuickTask(string Title, DateOnly? Date, Guid? ProjectId, bo
 }
 
 /// <summary>
-/// Reads a typed to-do like "Hand in report friday #Databases !": a day word at the start or end (today, tomorrow,
+/// Reads a typed task like "Hand in report friday #Databases !": a day word at the start or end (today, tomorrow,
 /// a weekday, next week; English and Dutch, optionally after "on", "by", "for", "op", "voor"), a <c>#project</c>
 /// anywhere (matched to a project by name) and a lone <c>!</c> for starred. Anything it doesn't recognise stays in
-/// the title, and a title is never emptied: "Tomorrow" on its own stays a to-do called "Tomorrow".
+/// the title, and a title is never emptied: "Tomorrow" on its own stays a task called "Tomorrow".
 /// </summary>
 public static class QuickTaskParser
 {

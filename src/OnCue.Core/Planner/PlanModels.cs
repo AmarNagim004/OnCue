@@ -1,7 +1,7 @@
 namespace OnCue.Core.Planner;
 
 /// <summary>
-/// A to-do. It lives in a project or, without one, in "Anytime" (the inbox). It can be planned for a day and
+/// A task. It lives in a project or, without one, in "Anytime" (the inbox). It can be planned for a day and
 /// linked to one calendar event (e.g. a shift); its notes use the same markup as event notes, so "- [ ] " lines
 /// are its steps.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed record PlanTask
     /// <summary>The day it's planned for. Overdue when it's open after that day.</summary>
     public DateOnly? Date { get; init; }
 
-    /// <summary>A calendar event (occurrence id) this to-do belongs to; <see cref="Date"/> is that event's day.</summary>
+    /// <summary>A calendar event (occurrence id) this task belongs to; <see cref="Date"/> is that event's day.</summary>
     public string? EventId { get; init; }
 
     public bool Starred { get; init; }
@@ -28,7 +28,7 @@ public sealed record PlanTask
     public DateTimeOffset? CompletedAt { get; init; }
 
     /// <summary>
-    /// Set when the to-do wasn't finished on its day and went back to its project (<see cref="PlanRollover"/>): the
+    /// Set when the task wasn't finished on its day and went back to its project (<see cref="PlanRollover"/>): the
     /// day it was planned for. Cleared when it gets a day again.
     /// </summary>
     public DateOnly? CarriedOverFrom { get; init; }
@@ -41,7 +41,7 @@ public sealed record PlanTask
 }
 
 /// <summary>
-/// A project (a course, a work stream): a coloured group of to-dos and notes with its progress. Linked to a
+/// A project (a course, a work stream): a coloured group of tasks and notes with its progress. Linked to a
 /// calendar, optionally narrowed to events matching <see cref="Match"/> (a course code), it shows on Today on the
 /// days with such events and knows its next one ("Next class").
 /// </summary>
@@ -80,7 +80,7 @@ public sealed record PlanProject
     private readonly IReadOnlyList<string>? _tags;
 
     /// <summary>
-    /// Off (the default): to-dos of this project planned for a day that aren't done when that (work/school) day is
+    /// Off (the default): tasks of this project planned for a day that aren't done when that (work/school) day is
     /// over lose their day and go back to the project's list (<see cref="PlanRollover"/>). On: they stay on Today as
     /// overdue, as before. A "keep" switch rather than a "carry over" one, because a missing property reads as false.
     /// </summary>

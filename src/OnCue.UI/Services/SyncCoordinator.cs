@@ -33,7 +33,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         reminders.Start();
         // Wake-up alarms follow data changes too (debounced) and are generated for the coming week now.
         wakeUp.Start();
-        // Unfinished to-dos go back to their project when their work/school day is over.
+        // Unfinished tasks go back to their project when their work/school day is over.
         rollover.Start();
         _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
     }
@@ -46,7 +46,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         reminders.RequestReschedule(); // time moved on: roll the reminder window forward
         _ = RearmAlarmsAsync();         // settles rings that happened while away (iOS chains)
         wakeUp.RequestRegenerate();     // a new day: roll the wake-up week forward
-        rollover.RequestRun();          // days ended while away: unfinished to-dos go back to their projects
+        rollover.RequestRun();          // days ended while away: unfinished tasks go back to their projects
     }
 
     /// <summary>Account sync (M15): loads the link, then pushes and pulls once.</summary>

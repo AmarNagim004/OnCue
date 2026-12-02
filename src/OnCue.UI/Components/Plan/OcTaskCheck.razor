@@ -1,7 +1,7 @@
 @implements IDisposable
 @inject IHaptics Haptics
 @*
-    The round to-do checkbox. Ticking it fills the circle with a springy pop, draws the tick and throws a small
+    The round task checkbox. Ticking it fills the circle with a springy pop, draws the tick and throws a small
     burst of sparks in the project's colour (Color: an event colour key; default Cue Orange).
 *@
 <button type="button" role="checkbox" aria-checked="@(Checked ? "true" : "false")" aria-label="@Label" disabled="@Disabled"
