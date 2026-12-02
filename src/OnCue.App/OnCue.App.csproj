@@ -54,6 +54,7 @@
          to M15 had no app icon. MAUI's globs also copied the catalog files into the bundle as loose files. -->
     <ImageAsset Remove="Platforms\iOS\Resources\Assets.xcassets\**" />
     <BundleResource Remove="Platforms\iOS\Resources\Assets.xcassets\**" />
+    <Content Remove="Platforms\iOS\Resources\Assets.xcassets\**" />
     <ImageAsset Include="Platforms\iOS\Resources\Assets.xcassets\**\*" Link="Assets.xcassets\%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 
