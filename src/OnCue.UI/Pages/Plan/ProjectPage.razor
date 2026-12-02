@@ -81,12 +81,15 @@
 
     @if (_tab == 0 && p.IsProfessional)
     {
-        <OcTaskCapture ProjectId="p.Id" Placeholder="@L["Board_CapturePlaceholder"]" Class="project-capture" />
-        <OcBoard Project="p" Tasks="_tasks" />
+        <OcBoard Project="p" Tasks="_tasks" Sprint="_sprint" ShowCapture />
     }
     else if (_tab == 0)
     {
         <OcProjectTasks Project="p" />
+    }
+    else if (_tab == 2 && p.IsProfessional)
+    {
+        <OcSprintPanel Project="p" />
     }
     else
     {
@@ -117,6 +120,7 @@ else if (Planner.IsLoaded)
     private ProjectProgress _progress = new(0, 0, 0, new int[7]);
     private IReadOnlyList<PlanTask> _tasks = [];
     private int _openCount;
+    private Sprint? _sprint;
     private IReadOnlyList<PlanNote> _notes = [];
     private CalendarEvent? _next;
     private int _tab;
@@ -129,6 +133,7 @@ else if (Planner.IsLoaded)
     private IReadOnlyList<SegmentOption<int>> Tabs =>
     [
         new(0, _project is { IsProfessional: true } ? L["Project_TabBoard", _openCount] : L["Project_TabTasks", _openCount]),
+        .. (_project is { IsProfessional: true } ? new[] { new SegmentOption<int>(2, _sprint is null ? L["Project_TabSprints"] : L["Project_TabSprintActive"]) } : []),
         new(1, L["Project_TabNotes", _notes.Count]),
     ];
 
@@ -152,6 +157,11 @@ else if (Planner.IsLoaded)
 
         var tasks = _tasks = Planner.InProject(Id);
         _openCount = tasks.Count(t => !t.IsDone);
+        _sprint = Planner.ActiveSprint(Id);
+        if (_tab == 2 && !_project.IsProfessional)
+        {
+            _tab = 0;
+        }
         _notes = Planner.NotesIn(Id);
         _progress = ProjectProgress.From(tasks, Today, Clock.LocalTimeZone);
         _next = Store.IsLoaded ? PlanCalendar.NextEvent(_project, Store, Clock.GetUtcNow(), Clock.LocalTimeZone) : null;

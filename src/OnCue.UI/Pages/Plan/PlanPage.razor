@@ -30,12 +30,12 @@
 }
 else
 {
-    @if (_view is { } vp)
+    @* A professional project's board brings its own quick add (it knows the sprint view). *@
+    @if (_view is { IsProfessional: false } vp)
     {
-        <OcTaskCapture @key="vp.Id" ProjectId="vp.Id" Class="plan-capture"
-                       Placeholder="@(vp.IsProfessional ? L["Board_CapturePlaceholder"] : L["Project_CapturePlaceholder", vp.Name])" />
+        <OcTaskCapture @key="vp.Id" ProjectId="vp.Id" Class="plan-capture" Placeholder="@L["Project_CapturePlaceholder", vp.Name]" />
     }
-    else
+    else if (_view is null)
     {
         <OcTaskCapture ShowHint="@IsEmpty" Class="plan-capture" />
     }
@@ -111,7 +111,7 @@ else
                 </section>
                 @if (view.IsProfessional)
                 {
-                    <OcBoard @key="view.Id" Project="view" Tasks="Planner.InProject(view.Id)" />
+                    <OcBoard @key="view.Id" Project="view" Tasks="Planner.InProject(view.Id)" Sprint="Planner.ActiveSprint(view.Id)" ShowCapture />
                 }
                 else
                 {

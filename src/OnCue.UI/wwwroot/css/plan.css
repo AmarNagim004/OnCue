@@ -1182,3 +1182,78 @@
 .plan-view-head-line .is-late { color: var(--color-danger-text); font-weight: var(--weight-semibold); }
 .plan-view-open { display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 8px 4px 8px 10px; border-radius: var(--radius-pill); color: var(--color-primary-text); font-size: var(--text-footnote); font-weight: var(--weight-semibold); text-decoration: none; }
 .plan-view-open:hover { background: var(--color-fill); }
+
+/* ---- Sprints (M20) ---- */
+.board-scope { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.board-scope-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: 0; border-radius: var(--radius-pill); background: var(--color-fill); color: var(--color-text-secondary);
+  font: inherit; font-size: var(--text-footnote); font-weight: var(--weight-medium); cursor: pointer;
+}
+.board-scope-chip.is-selected { background: color-mix(in srgb, var(--pc) 16%, var(--color-surface)); box-shadow: inset 0 0 0 2px var(--pc); color: var(--color-text); font-weight: var(--weight-semibold); }
+
+.sprint-editor { display: flex; flex-direction: column; gap: var(--space-4); }
+.sprint-dates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.sprint-dates label { display: flex; flex-direction: column; gap: 6px; }
+.sprint-dates input { width: 100%; background-image: none; padding-right: 12px; }
+.sprint-dates + .project-link-hint { margin-top: calc(var(--space-2) * -1); }
+.sprint-picker .link-choice-text { flex: 1; min-width: 0; }
+.sprint-pick-other { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--color-fill); font-size: var(--text-caption); color: var(--color-text-secondary); white-space: nowrap; }
+
+.sprint-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+.sprint-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-xs); }
+.sprint-card.is-active { box-shadow: var(--shadow-xs), inset 0 0 0 2px color-mix(in srgb, var(--pc) 40%, transparent); }
+.sprint-card-head { display: flex; align-items: center; gap: var(--space-3); }
+.sprint-card-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--pc) 20%, var(--color-surface)); color: color-mix(in srgb, var(--pc) 70%, var(--color-text)); }
+.sprint-card-icon.is-planned { background: var(--color-fill); color: var(--color-text-secondary); }
+.sprint-card-title { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.sprint-card-title h3 { margin: 0; font-family: var(--font-display); font-size: var(--text-title3); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sprint-card-dates { font-size: var(--text-footnote); color: var(--color-text-secondary); }
+.sprint-badge { flex: none; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--color-fill); font-size: var(--text-caption); font-weight: var(--weight-semibold); color: var(--color-text-secondary); white-space: nowrap; }
+.sprint-badge.is-soon { background: var(--color-warning-soft); color: var(--color-warning-text); }
+.sprint-badge.is-over { background: var(--color-danger-soft); color: var(--color-danger-text); }
+.sprint-goal { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-sunken); font-size: var(--text-subhead); }
+.sprint-goal .oc-icon { flex: none; margin-top: 2px; color: color-mix(in srgb, var(--pc) 70%, var(--color-text)); }
+.sprint-stats { display: flex; gap: var(--space-6); }
+.sprint-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sprint-close { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.sprint-close-title { margin: 0; font-size: var(--text-subhead); font-weight: var(--weight-semibold); }
+.sprint-velocity-avg { font-size: var(--text-footnote); color: var(--color-text-secondary); }
+.sprint-history { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-xs); }
+.sprint-history-row { display: flex; align-items: center; gap: var(--space-3); padding: 12px var(--space-4); }
+.sprint-history-row + .sprint-history-row { border-top: 1px solid var(--color-separator); }
+.sprint-history-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.sprint-history-name { font-weight: var(--weight-medium); }
+.sprint-history-velocity { font-weight: var(--weight-semibold); }
+
+/* Burndown: one y-axis (0 to the sprint's total), 2 px lines that keep their width when the SVG stretches, hairline grid. */
+.oc-burndown { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.burndown-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--text-footnote); color: var(--color-text-secondary); }
+.burndown-key { display: inline-flex; align-items: center; gap: 6px; }
+.burndown-key i, .burndown-tip-row i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; background: var(--pc); }
+.burndown-key.is-ideal i, .burndown-tip-row.is-ideal i { background: repeating-linear-gradient(90deg, var(--color-text-tertiary) 0 4px, transparent 4px 7px); }
+.burndown-unit { margin-left: auto; color: var(--color-text-tertiary); }
+.burndown-plot { position: relative; height: 180px; margin-left: 28px; }
+.burndown-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.burndown-grid { stroke: var(--color-separator); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.burndown-ideal { fill: none; stroke: var(--color-text-tertiary); stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.burndown-line { fill: none; stroke: var(--pc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.burndown-cross { stroke: var(--color-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.burndown-hit { fill: transparent; cursor: crosshair; }
+.burndown-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 2px var(--color-surface); pointer-events: none; }
+.burndown-axis-y { position: absolute; left: -28px; width: 22px; transform: translateY(-50%); font-size: var(--text-caption); color: var(--color-text-tertiary); text-align: right; font-variant-numeric: tabular-nums; pointer-events: none; }
+.burndown-axis-x { display: flex; justify-content: space-between; margin-left: 28px; font-size: var(--text-caption); color: var(--color-text-tertiary); }
+.burndown-tip {
+  position: absolute; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 120px; margin-left: 10px; padding: 8px 10px;
+  border-radius: var(--radius-md); background: var(--color-surface-raised); box-shadow: var(--shadow-md);
+  font-size: var(--text-caption); color: var(--color-text-secondary); pointer-events: none;
+}
+.burndown-tip.is-left { transform: translateX(calc(-100% - 20px)); }
+.burndown-tip-day { font-weight: var(--weight-semibold); color: var(--color-text); }
+.burndown-tip-row { display: flex; align-items: center; gap: 6px; }
+.burndown-tip-row strong { color: var(--color-text); }
+.burndown-table summary { font-size: var(--text-footnote); color: var(--color-text-secondary); cursor: pointer; }
+.burndown-table table { width: 100%; margin-top: var(--space-2); border-collapse: collapse; font-size: var(--text-footnote); }
+.burndown-table th, .burndown-table td { padding: 4px 6px; text-align: right; }
+.burndown-table th[scope="row"], .burndown-table thead th:first-child { text-align: left; font-weight: var(--weight-medium); }
+.burndown-table tbody tr + tr { border-top: 1px solid var(--color-separator); }

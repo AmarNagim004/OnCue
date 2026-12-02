@@ -63,6 +63,9 @@ public sealed record PlanTask
     /// <summary>Manual order within its column (lower first); null comes after the ranked ones (see <see cref="ProjectBoard.Order"/>).</summary>
     public double? Rank { get; init; }
 
+    /// <summary>The <see cref="Sprint"/> it's planned into; null is the backlog (not in a sprint).</summary>
+    public Guid? SprintId { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
@@ -169,6 +172,44 @@ public sealed record PlanProject
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
+}
+
+/// <summary>
+/// A time box in a professional project: planned (tasks picked, not started), active (started; at most one per
+/// project) or closed. Its tasks point to it with <see cref="PlanTask.SprintId"/>; closing it hands the unfinished
+/// ones back to the backlog or on to the next sprint, so a closed sprint keeps only what was finished in it.
+/// </summary>
+public sealed record Sprint
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    public Guid ProjectId { get; init; }
+
+    public string Name { get; init; } = "";
+
+    public string? Goal { get; init; }
+
+    public DateOnly Start { get; init; }
+
+    /// <summary>The last day (inclusive).</summary>
+    public DateOnly End { get; init; }
+
+    public DateTimeOffset? StartedAt { get; init; }
+
+    public DateTimeOffset? ClosedAt { get; init; }
+
+    public DateTimeOffset CreatedAt { get; init; }
+
+    public DateTimeOffset UpdatedAt { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsActive => StartedAt is not null && ClosedAt is null;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsPlanned => StartedAt is null && ClosedAt is null;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsClosed => ClosedAt is not null;
 }
 
 /// <summary>A free-standing note (general, or in a project). Same markup as event notes.</summary>

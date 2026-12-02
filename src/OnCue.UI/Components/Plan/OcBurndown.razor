@@ -1,0 +1,93 @@
+@using OnCue.Core.Planner
+@*
+    A sprint's burndown as an inline SVG line chart: what's left (the project's colour) against the ideal line
+    (grey), one y-axis from 0 to the sprint's total, hairline grid. Hover (or tap) a day for a readout of both;
+    the same numbers are in a table under "Show as table". Legend on top, so neither line is colour-only.
+*@
+<figure class="oc-burndown" style="--pc: var(--event-@Color)">
+    <figcaption class="burndown-legend">
+        <span class="burndown-key is-remaining"><i aria-hidden="true"></i>@L["Burndown_Remaining"]</span>
+        <span class="burndown-key is-ideal"><i aria-hidden="true"></i>@L["Burndown_Ideal"]</span>
+        <span class="burndown-unit">@(Data.InPoints ? L["Burndown_InPoints"] : L["Burndown_InTasks"])</span>
+    </figcaption>
+    <div class="burndown-plot" @onpointerleave="() => _hover = null">
+        <svg viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="@Summary">
+            @foreach (var g in Grid)
+            {
+                <line class="burndown-grid" x1="@F(Left)" x2="@F(W - Right)" y1="@F(Y(g))" y2="@F(Y(g))" />
+            }
+            <polyline class="burndown-ideal" points="@Points(Data.Days.Select(d => (double?)d.Ideal))" />
+            <polyline class="burndown-line" points="@Points(Data.Days.Select(d => d.Remaining))" />
+            @if (_hover is { } h)
+            {
+                <line class="burndown-cross" x1="@F(X(h))" x2="@F(X(h))" y1="@F(Top)" y2="@F(H - Bottom)" />
+            }
+            @for (var i = 0; i < Data.Days.Count; i++)
+            {
+                var index = i;
+                <rect class="burndown-hit" x="@F(X(i) - Step / 2)" y="0" width="@F(Step)" height="@H"
+                      @onpointerenter="() => _hover = index" @onpointerdown="() => _hover = index" />
+            }
+        </svg>
+        @* End dot of the remaining line (HTML, so it stays round when the SVG stretches). *@
+        @if (LastIndex is { } last)
+        {
+            <span class="burndown-dot" style="left: @Pct(X(last) / W); top: @Pct(Y(Data.Days[last].Remaining!.Value) / H)"></span>
+        }
+        @if (_hover is { } hi)
+        {
+            var day = Data.Days[hi];
+            <div class="burndown-tip @(X(hi) > W * 0.6 ? "is-left" : null)" style="left: @Pct(X(hi) / W)" role="status">
+                <span class="burndown-tip-day">@day.Day.ToString("ddd d MMM", CultureInfo.CurrentCulture)</span>
+                @if (day.Remaining is { } r)
+                {
+                    <span class="burndown-tip-row is-remaining"><i></i><strong class="tabular">@Num(r)</strong> @L["Burndown_Remaining"]</span>
+                }
+                <span class="burndown-tip-row is-ideal"><i></i><strong class="tabular">@Num(day.Ideal)</strong> @L["Burndown_Ideal"]</span>
+            </div>
+        }
+        <span class="burndown-axis-y" style="top: @Pct(Y(Data.Total) / H)">@Num(Data.Total)</span>
+        <span class="burndown-axis-y" style="top: @Pct(Y(0) / H)">0</span>
+    </div>
+    <div class="burndown-axis-x" aria-hidden="true">
+        <span>@Data.Days[0].Day.ToString("d MMM", CultureInfo.CurrentCulture)</span>
+        <span>@Data.Days[^1].Day.ToString("d MMM", CultureInfo.CurrentCulture)</span>
+    </div>
+    <details class="burndown-table">
+        <summary>@L["Burndown_ShowTable"]</summary>
+        <table>
+            <thead><tr><th scope="col">@L["Burndown_Day"]</th><th scope="col">@L["Burndown_Remaining"]</th><th scope="col">@L["Burndown_Ideal"]</th></tr></thead>
+            <tbody>
+                @foreach (var d in Data.Days)
+                {
+                    <tr><th scope="row">@d.Day.ToString("ddd d MMM", CultureInfo.CurrentCulture)</th><td class="tabular">@(d.Remaining is { } r ? Num(r) : "–")</td><td class="tabular">@Num(d.Ideal)</td></tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</figure>
+
+@code {
+    private const double W = 600, H = 180, Left = 4, Right = 4, Top = 10, Bottom = 6;
+    private int? _hover;
+
+    [Parameter, EditorRequired] public Burndown Data { get; set; } = default!;
+    /// <summary>The project's colour (an EventColors key) for the remaining line.</summary>
+    [Parameter] public string Color { get; set; } = "iris";
+
+    private double Max => Math.Max(1, Data.Total);
+    private double Step => (W - Left - Right) / Math.Max(1, Data.Days.Count - 1);
+    private double X(int i) => Data.Days.Count == 1 ? W / 2 : Left + i * Step;
+    private double Y(double v) => Top + (H - Top - Bottom) * (1 - v / Max);
+    private IEnumerable<double> Grid => [0, Max / 2, Max];
+    private int? LastIndex => Data.Days.Select((d, i) => (d, i)).LastOrDefault(x => x.d.Remaining is not null) is { d: not null } l ? l.i : null;
+
+    private string Summary => L["Burndown_Aria", Num(Data.Remaining), Num(Data.Total)];
+
+    private string Points(IEnumerable<double?> values) =>
+        string.Join(' ', values.Select((v, i) => (v, i)).Where(x => x.v is not null).Select(x => $"{F(X(x.i))},{F(Y(x.v!.Value))}"));
+
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Pct(double fraction) => (fraction * 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    private static string Num(double v) => Math.Round(v, 1).ToString("0.#", CultureInfo.CurrentCulture);
+}

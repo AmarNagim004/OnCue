@@ -152,6 +152,22 @@
                         </div>
                         <p class="task-hint">@L["Task_PointsHint"]</p>
                     </section>
+                    var sprints = Planner.SprintsOf(project.Id).Where(s => !s.IsClosed || s.Id == t.SprintId).ToList();
+                    @if (sprints.Count > 0)
+                    {
+                        <section class="task-section" aria-labelledby="task-sprint-h">
+                            <h4 id="task-sprint-h" class="task-section-title"><OcIcon Name="zap" Size="15" /> @L["Sprint_Title"]</h4>
+                            <div class="task-chips" role="group" aria-labelledby="task-sprint-h">
+                                <OcChip Label="@L["Sprint_None"]" Selected="@(t.SprintId is null)" SelectedChanged="@(_ => UpdateAsync(x => x with { SprintId = null }))" />
+                                @foreach (var s in sprints)
+                                {
+                                    var sprintId = s.Id;
+                                    <OcChip Label="@s.Name" Icon="@(s.IsActive ? "zap" : null)" Selected="@(t.SprintId == sprintId)"
+                                            SelectedChanged="@(_ => UpdateAsync(x => x with { SprintId = sprintId }))" />
+                                }
+                            </div>
+                        </section>
+                    }
                 }
 
                 @* ---- Linked notes ---- *@

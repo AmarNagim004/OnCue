@@ -16,10 +16,11 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public const string NotesCollection = "notes";
     public const string RoutinesCollection = "routines";
     public const string RoutineDaysCollection = "routinedays";
+    public const string SprintsCollection = "sprints";
 
     /// <summary>Every collection this store owns (account sync reloads the store when one of them changed).</summary>
     public static readonly IReadOnlyList<string> Collections =
-        [TasksCollection, ProjectsCollection, NotesCollection, RoutinesCollection, RoutineDaysCollection];
+        [TasksCollection, ProjectsCollection, NotesCollection, RoutinesCollection, RoutineDaysCollection, SprintsCollection];
 
     /// <summary>Ticks older than this are dropped at start-up.</summary>
     public const int KeepRoutineDays = 35;
@@ -29,6 +30,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     private readonly Dictionary<Guid, PlanNote> _notes = [];
     private readonly Dictionary<Guid, Routine> _routines = [];
     private readonly Dictionary<string, RoutineDay> _days = new(StringComparer.Ordinal);
+    private readonly Dictionary<Guid, Sprint> _sprints = [];
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _loadGate = new(1, 1);
 
@@ -57,6 +59,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             var notes = await ReadAsync(NotesCollection, CoreJson.Default.PlanNote).ConfigureAwait(false);
             var routines = await ReadAsync(RoutinesCollection, CoreJson.Default.Routine).ConfigureAwait(false);
             var days = await ReadAsync(RoutineDaysCollection, CoreJson.Default.RoutineDay).ConfigureAwait(false);
+            var sprints = await ReadAsync(SprintsCollection, CoreJson.Default.Sprint).ConfigureAwait(false);
             var oldest = Today.AddDays(-KeepRoutineDays);
             lock (_gate)
             {
@@ -65,6 +68,12 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
                 _notes.Clear();
                 _routines.Clear();
                 _days.Clear();
+                _sprints.Clear();
+                foreach (var s in sprints)
+                {
+                    _sprints[s.Id] = s;
+                }
+
                 foreach (var t in tasks)
                 {
                     _tasks[t.Id] = t;
@@ -451,9 +460,24 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 
     /// <summary>Puts deleted items back as they were (undo).</summary>
-    public async Task RestoreAsync(IReadOnlyList<PlanTask> tasks, IReadOnlyList<PlanNote>? notes = null, PlanProject? project = null)
+    public async Task RestoreAsync(IReadOnlyList<PlanTask> tasks, IReadOnlyList<PlanNote>? notes = null, PlanProject? project = null, IReadOnlyList<Sprint>? sprints = null)
     {
         var now = clock.GetUtcNow();
+        if (sprints is { Count: > 0 })
+        {
+            var restored = sprints.Select(s => s with { UpdatedAt = now }).ToList();
+            await storage.WriteAsync(SprintsCollection,
+                restored.Select(s => new KeyValuePair<string, string>(s.Id.ToString(), JsonSerializer.Serialize(s, CoreJson.Default.Sprint))).ToList(), [])
+                .ConfigureAwait(false);
+            lock (_gate)
+            {
+                foreach (var s in restored)
+                {
+                    _sprints[s.Id] = s;
+                }
+            }
+        }
+
         if (project is not null)
         {
             var p = project with { UpdatedAt = now };
@@ -517,8 +541,8 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         return saved;
     }
 
-    /// <summary>Deletes a project with its tasks and notes. Returns what was removed, for undo.</summary>
-    public async Task<(PlanProject Project, IReadOnlyList<PlanTask> Tasks, IReadOnlyList<PlanNote> Notes)?> DeleteProjectAsync(Guid id)
+    /// <summary>Deletes a project with its tasks, notes and sprints. Returns what was removed, for undo.</summary>
+    public async Task<(PlanProject Project, IReadOnlyList<PlanTask> Tasks, IReadOnlyList<PlanNote> Notes, IReadOnlyList<Sprint> Sprints)?> DeleteProjectAsync(Guid id)
     {
         if (GetProject(id) is not { } project)
         {
@@ -527,8 +551,14 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
         var tasks = InProject(id);
         var notes = NotesIn(id);
+        var sprints = SprintsOf(id);
         await storage.WriteAsync(TasksCollection, [], tasks.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
         await storage.WriteAsync(NotesCollection, [], notes.Select(n => n.Id.ToString()).ToList()).ConfigureAwait(false);
+        if (sprints.Count > 0)
+        {
+            await storage.WriteAsync(SprintsCollection, [], sprints.Select(s => s.Id.ToString()).ToList()).ConfigureAwait(false);
+        }
+
         await storage.WriteAsync(ProjectsCollection, [], [id.ToString()]).ConfigureAwait(false);
         lock (_gate)
         {
@@ -542,11 +572,16 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
                 _notes.Remove(n.Id);
             }
 
+            foreach (var s in sprints)
+            {
+                _sprints.Remove(s.Id);
+            }
+
             _projects.Remove(id);
         }
 
         Changed?.Invoke();
-        return (project, tasks, notes);
+        return (project, tasks, notes, sprints);
     }
 
     // ---------------------------------------------------------------- Notes
@@ -567,6 +602,99 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 
     public Task<PlanNote?> DeleteNoteAsync(Guid id) => RemoveAsync(NotesCollection, id, _notes);
+
+    // ---------------------------------------------------------------- Sprints
+
+    /// <summary>A project's sprints, oldest first.</summary>
+    public IReadOnlyList<Sprint> SprintsOf(Guid projectId)
+    {
+        lock (_gate)
+        {
+            return _sprints.Values.Where(s => s.ProjectId == projectId).OrderBy(s => s.Start).ThenBy(s => s.CreatedAt).ToList();
+        }
+    }
+
+    public Sprint? GetSprint(Guid id)
+    {
+        lock (_gate)
+        {
+            return _sprints.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>The project's running sprint, if any (the most recently started, should two devices both have started one).</summary>
+    public Sprint? ActiveSprint(Guid projectId) =>
+        SprintsOf(projectId).Where(s => s.IsActive).OrderByDescending(s => s.StartedAt).FirstOrDefault();
+
+    public IReadOnlyList<PlanTask> InSprint(Guid sprintId) => Tasks.Where(t => t.SprintId == sprintId).ToList();
+
+    public async Task<Sprint> SaveSprintAsync(Sprint sprint)
+    {
+        var now = clock.GetUtcNow();
+        var saved = sprint with
+        {
+            Name = sprint.Name.Trim(),
+            Goal = string.IsNullOrWhiteSpace(sprint.Goal) ? null : sprint.Goal.Trim(),
+            End = sprint.End < sprint.Start ? sprint.Start : sprint.End,
+            CreatedAt = sprint.CreatedAt == default ? now : sprint.CreatedAt,
+            UpdatedAt = now,
+        };
+        await PutAsync(SprintsCollection, saved.Id.ToString(), JsonSerializer.Serialize(saved, CoreJson.Default.Sprint), () => _sprints[saved.Id] = saved)
+            .ConfigureAwait(false);
+        return saved;
+    }
+
+    /// <summary>
+    /// Sets which of the project's tasks are in a sprint (planning it): the chosen ones join, the others that were in
+    /// it go back to the backlog.
+    /// </summary>
+    public Task<IReadOnlyList<PlanTask>> SetSprintTasksAsync(Guid sprintId, IReadOnlySet<Guid> taskIds)
+    {
+        if (GetSprint(sprintId) is not { } sprint)
+        {
+            return Task.FromResult<IReadOnlyList<PlanTask>>([]);
+        }
+
+        var changed = InProject(sprint.ProjectId)
+            .Where(t => (t.SprintId == sprintId) != taskIds.Contains(t.Id))
+            .Select(t => t with { SprintId = taskIds.Contains(t.Id) ? sprintId : null })
+            .ToList();
+        return SaveTasksAsync(changed);
+    }
+
+    /// <summary>Starts a planned sprint. Null when another sprint of the project is still running.</summary>
+    public async Task<Sprint?> StartSprintAsync(Guid id)
+    {
+        if (GetSprint(id) is not { IsPlanned: true } sprint || ActiveSprint(sprint.ProjectId) is not null)
+        {
+            return null;
+        }
+
+        return await SaveSprintAsync(sprint with { StartedAt = clock.GetUtcNow() }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Closes a running sprint. Its finished tasks stay in it (they make its velocity); the unfinished ones go to
+    /// <paramref name="moveOpenTo"/> (a planned sprint of the same project) or, when null, back to the backlog.
+    /// </summary>
+    public async Task<Sprint?> CloseSprintAsync(Guid id, Guid? moveOpenTo)
+    {
+        if (GetSprint(id) is not { IsActive: true } sprint)
+        {
+            return null;
+        }
+
+        var target = moveOpenTo is { } t && GetSprint(t) is { IsPlanned: true } next && next.ProjectId == sprint.ProjectId ? next.Id : (Guid?)null;
+        await SaveTasksAsync(InSprint(id).Where(x => !x.IsDone).Select(x => x with { SprintId = target }).ToList()).ConfigureAwait(false);
+        return await SaveSprintAsync(sprint with { ClosedAt = clock.GetUtcNow() }).ConfigureAwait(false);
+    }
+
+    /// <summary>Deletes a sprint; its tasks go back to the backlog.</summary>
+    public async Task<Sprint?> DeleteSprintAsync(Guid id)
+    {
+        await SaveTasksAsync(InSprint(id).Select(t => t with { SprintId = null }).ToList()).ConfigureAwait(false);
+        return await RemoveAsync(SprintsCollection, id, _sprints).ConfigureAwait(false);
+    }
 
     // ---------------------------------------------------------------- Routines
 

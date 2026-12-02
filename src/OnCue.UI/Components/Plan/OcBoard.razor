@@ -10,6 +10,24 @@
     oncue.js (mouse: straight away; touch: after a long press) and land through OnDrop.
 *@
 <div class="oc-board" @ref="_root" style="--pc: var(--event-@Project.Color)">
+    @if (ShowCapture)
+    {
+        <OcTaskCapture @key="Project.Id" ProjectId="Project.Id" Class="project-capture" OnAdded="OnAddedAsync"
+                       Placeholder="@(InSprintScope ? L["Board_CaptureSprint", Sprint!.Name] : L["Board_CapturePlaceholder"])" />
+    }
+    @if (Sprint is { } sprint)
+    {
+        <div class="board-scope" role="radiogroup" aria-label="@L["Board_Scope"]">
+            <button type="button" role="radio" aria-checked="@(_onlySprint ? "true" : "false")" class="board-scope-chip @(_onlySprint ? "is-selected" : null)"
+                    @onclick="() => SetScope(true)">
+                <OcIcon Name="zap" Size="14" /> @sprint.Name
+            </button>
+            <button type="button" role="radio" aria-checked="@(!_onlySprint ? "true" : "false")" class="board-scope-chip @(!_onlySprint ? "is-selected" : null)"
+                    @onclick="() => SetScope(false)">
+                @L["Board_ScopeAll"]
+            </button>
+        </div>
+    }
     <div class="board-lane-tabs" role="tablist" aria-label="@L["Board_Lanes"]">
         @foreach (var lane in _lanes)
         {
@@ -43,7 +61,7 @@
                 <div class="board-lane-body" data-lane-body="@lane.Id">
                     @foreach (var t in tasks.Take(lane.Kind == LaneKind.Finished && !_showAllFinished ? FinishedShown : int.MaxValue))
                     {
-                        <OcBoardCard @key="t.Id" Item="t" Project="Project" Next="next" SprintName="@SprintNameOf?.Invoke(t)" />
+                        <OcBoardCard @key="t.Id" Item="t" Project="Project" Next="next" SprintName="@SprintNameOf(t)" />
                     }
                     @if (lane.Kind == LaneKind.Finished && tasks.Count > FinishedShown)
                     {
@@ -74,14 +92,40 @@
     [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
     /// <summary>The tasks to show (the project's, or only the active sprint's).</summary>
     [Parameter, EditorRequired] public IReadOnlyList<PlanTask> Tasks { get; set; } = [];
-    /// <summary>A sprint label for a card (shown when the board isn't filtered to one sprint).</summary>
-    [Parameter] public Func<PlanTask, string?>? SprintNameOf { get; set; }
+    /// <summary>The project's running sprint: the board can show only its tasks (the default) or everything.</summary>
+    [Parameter] public Sprint? Sprint { get; set; }
+    /// <summary>Quick add on top of the board (in Sprint view new tasks join the sprint).</summary>
+    [Parameter] public bool ShowCapture { get; set; }
 
-    protected override void OnParametersSet()
+    private bool _onlySprint = true;
+    private bool InSprintScope => Sprint is not null && _onlySprint;
+
+    private void SetScope(bool onlySprint)
     {
+        _onlySprint = onlySprint;
+        Compute();
+    }
+
+    /// <summary>A card's sprint label, when the board shows everything.</summary>
+    private string? SprintNameOf(PlanTask t) =>
+        !InSprintScope && t.SprintId is { } id && Planner.GetSprint(id) is { IsClosed: false } s ? s.Name : null;
+
+    private async Task OnAddedAsync(PlanTask task)
+    {
+        if (InSprintScope)
+        {
+            await Planner.SaveTaskAsync(task with { SprintId = Sprint!.Id });
+        }
+    }
+
+    protected override void OnParametersSet() => Compute();
+
+    private void Compute()
+    {
+        var shown = InSprintScope ? Tasks.Where(t => t.SprintId == Sprint!.Id).ToList() : Tasks;
         _lanes = ProjectBoard.Lanes(Project);
-        _byLane = _lanes.ToDictionary(l => l.Id, l => ProjectBoard.InLane(Tasks, Project, l.Id));
-        _totals = ProjectBoard.Totals(Tasks, Project);
+        _byLane = _lanes.ToDictionary(l => l.Id, l => ProjectBoard.InLane(shown, Project, l.Id));
+        _totals = ProjectBoard.Totals(shown, Project);
         if (_lanes.All(l => l.Id != _active))
         {
             _active = ProjectBoard.Backlog;

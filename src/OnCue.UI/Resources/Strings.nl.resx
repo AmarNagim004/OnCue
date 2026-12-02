@@ -977,4 +977,55 @@
   <data name="Plan_Views" xml:space="preserve"><value>Vandaag of een project tonen</value></data>
   <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} klaar</value></data>
   <data name="Plan_OpenProject" xml:space="preserve"><value>Project openen</value></data>
+  <data name="Board_CaptureSprint" xml:space="preserve"><value>Taak aan {0} toevoegen…</value></data>
+  <data name="Board_Scope" xml:space="preserve"><value>Op het bord tonen</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Alles</value></data>
+  <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
+  <data name="Project_TabSprintActive" xml:space="preserve"><value>Actieve sprint</value></data>
+  <data name="Sprint_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Sprint_Plan" xml:space="preserve"><value>Sprint plannen</value></data>
+  <data name="Sprint_Edit" xml:space="preserve"><value>Sprint bewerken</value></data>
+  <data name="Sprint_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Sprint_StartDate" xml:space="preserve"><value>Eerste dag</value></data>
+  <data name="Sprint_EndDate" xml:space="preserve"><value>Laatste dag</value></data>
+  <data name="Sprint_Length" xml:space="preserve"><value>{0} dagen</value></data>
+  <data name="Sprint_LengthOne" xml:space="preserve"><value>1 dag</value></data>
+  <data name="Sprint_Goal" xml:space="preserve"><value>Doel</value></data>
+  <data name="Sprint_GoalPlaceholder" xml:space="preserve"><value>Wat moet deze sprint opleveren?</value></data>
+  <data name="Sprint_Tasks" xml:space="preserve"><value>Taken in deze sprint</value></data>
+  <data name="Sprint_NoTasks" xml:space="preserve"><value>Dit project heeft nog geen open taken. Zet er eerst een paar op de backlog.</value></data>
+  <data name="Sprint_Delete" xml:space="preserve"><value>Sprint verwijderen</value></data>
+  <data name="Sprint_Deleted" xml:space="preserve"><value>{0} verwijderd</value></data>
+  <data name="Sprint_DefaultName" xml:space="preserve"><value>Sprint {0}</value></data>
+  <data name="Sprint_Start" xml:space="preserve"><value>Sprint starten</value></data>
+  <data name="Sprint_Started" xml:space="preserve"><value>{0} gestart</value></data>
+  <data name="Sprint_Close" xml:space="preserve"><value>Sprint afsluiten</value></data>
+  <data name="Sprint_Closed" xml:space="preserve"><value>{0} afgesloten</value></data>
+  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} taken zijn niet af. Waar gaan ze heen?</value></data>
+  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 taak is niet af. Waar gaat die heen?</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Alles is af. Deze sprint afsluiten?</value></data>
+  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Terug naar de backlog</value></data>
+  <data name="Sprint_DaysLeft" xml:space="preserve"><value>Nog {0} dagen</value></data>
+  <data name="Sprint_LastDay" xml:space="preserve"><value>Laatste dag</value></data>
+  <data name="Sprint_Ended" xml:space="preserve"><value>Tijd is om</value></data>
+  <data name="Sprint_PointsDone" xml:space="preserve"><value>punten af</value></data>
+  <data name="Sprint_TasksDone" xml:space="preserve"><value>taken af</value></data>
+  <data name="Sprint_Left" xml:space="preserve"><value>te gaan</value></data>
+  <data name="Sprint_TaskCount" xml:space="preserve"><value>taken in sprint</value></data>
+  <data name="Sprint_Empty" xml:space="preserve"><value>Nog geen taken in deze sprint. Bewerk hem om taken van de backlog te kiezen.</value></data>
+  <data name="Sprint_Planned" xml:space="preserve"><value>Gepland</value></data>
+  <data name="Sprint_EmptyTitle" xml:space="preserve"><value>Nog geen sprints</value></data>
+  <data name="Sprint_EmptyBody" xml:space="preserve"><value>Een sprint is een korte periode, vaak twee weken, met een doel en een set taken van de backlog.</value></data>
+  <data name="Sprint_Finished" xml:space="preserve"><value>Afgeronde sprints</value></data>
+  <data name="Sprint_AverageVelocity" xml:space="preserve"><value>Gemiddeld {0}</value></data>
+  <data name="Sprint_TasksAndPoints" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sprint_Points" xml:space="preserve"><value>{0} punten</value></data>
+  <data name="Sprint_PointOne" xml:space="preserve"><value>1 punt</value></data>
+  <data name="Burndown_Remaining" xml:space="preserve"><value>Te gaan</value></data>
+  <data name="Burndown_Ideal" xml:space="preserve"><value>Ideaal</value></data>
+  <data name="Burndown_InPoints" xml:space="preserve"><value>in punten</value></data>
+  <data name="Burndown_InTasks" xml:space="preserve"><value>in taken</value></data>
+  <data name="Burndown_ShowTable" xml:space="preserve"><value>Als tabel tonen</value></data>
+  <data name="Burndown_Day" xml:space="preserve"><value>Dag</value></data>
+  <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} van {1} te gaan</value></data>
 </root>

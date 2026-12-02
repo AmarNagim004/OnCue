@@ -66,6 +66,17 @@ public static class PlanFormat
 
     public static string PriorityLabel(TaskPriority p, IStringLocalizer<Strings> L) => L[$"Priority_{p}"];
 
+    /// <summary>"1 task" / "3 tasks".</summary>
+    public static string TaskCount(int n, IStringLocalizer<Strings> L) => n == 1 ? L["Note_TaskCountOne"] : L["Note_TaskCount", n];
+
+    /// <summary>"1 point" / "8 points" / "6,5 points" (averages keep one decimal).</summary>
+    public static string PointCount(double n, IStringLocalizer<Strings> L) =>
+        n == 1 ? L["Sprint_PointOne"] : L["Sprint_Points", Math.Round(n, 1).ToString("0.#", CultureInfo.CurrentCulture)];
+
+    /// <summary>A sprint's size: "4 tasks · 18 points", or just the tasks when nothing is estimated.</summary>
+    public static string SprintSize(int tasks, int points, IStringLocalizer<Strings> L) =>
+        points > 0 ? L["Sprint_TasksAndPoints", TaskCount(tasks, L), PointCount(points, L)] : TaskCount(tasks, L);
+
     public static string Mark(Routine r) => Mark(r.Emoji, r.Name);
 
     /// <summary>First text element, so an emoji or accented letter isn't cut in half.</summary>

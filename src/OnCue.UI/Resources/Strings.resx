@@ -977,4 +977,55 @@
   <data name="Plan_Views" xml:space="preserve"><value>Show today or a project</value></data>
   <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} done</value></data>
   <data name="Plan_OpenProject" xml:space="preserve"><value>Open project</value></data>
+  <data name="Board_CaptureSprint" xml:space="preserve"><value>Add a task to {0}…</value></data>
+  <data name="Board_Scope" xml:space="preserve"><value>Show on the board</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Everything</value></data>
+  <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
+  <data name="Project_TabSprintActive" xml:space="preserve"><value>Active sprint</value></data>
+  <data name="Sprint_None" xml:space="preserve"><value>None</value></data>
+  <data name="Sprint_Plan" xml:space="preserve"><value>Plan a sprint</value></data>
+  <data name="Sprint_Edit" xml:space="preserve"><value>Edit sprint</value></data>
+  <data name="Sprint_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Sprint_StartDate" xml:space="preserve"><value>First day</value></data>
+  <data name="Sprint_EndDate" xml:space="preserve"><value>Last day</value></data>
+  <data name="Sprint_Length" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Sprint_LengthOne" xml:space="preserve"><value>1 day</value></data>
+  <data name="Sprint_Goal" xml:space="preserve"><value>Goal</value></data>
+  <data name="Sprint_GoalPlaceholder" xml:space="preserve"><value>What should this sprint deliver?</value></data>
+  <data name="Sprint_Tasks" xml:space="preserve"><value>Tasks in this sprint</value></data>
+  <data name="Sprint_NoTasks" xml:space="preserve"><value>This project has no open tasks yet. Add some to the backlog first.</value></data>
+  <data name="Sprint_Delete" xml:space="preserve"><value>Delete sprint</value></data>
+  <data name="Sprint_Deleted" xml:space="preserve"><value>{0} deleted</value></data>
+  <data name="Sprint_DefaultName" xml:space="preserve"><value>Sprint {0}</value></data>
+  <data name="Sprint_Start" xml:space="preserve"><value>Start sprint</value></data>
+  <data name="Sprint_Started" xml:space="preserve"><value>{0} started</value></data>
+  <data name="Sprint_Close" xml:space="preserve"><value>Close sprint</value></data>
+  <data name="Sprint_Closed" xml:space="preserve"><value>{0} closed</value></data>
+  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} tasks aren't finished. Where do they go?</value></data>
+  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 task isn't finished. Where does it go?</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Everything is finished. Close this sprint?</value></data>
+  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Back to the backlog</value></data>
+  <data name="Sprint_DaysLeft" xml:space="preserve"><value>{0} days left</value></data>
+  <data name="Sprint_LastDay" xml:space="preserve"><value>Last day</value></data>
+  <data name="Sprint_Ended" xml:space="preserve"><value>Time's up</value></data>
+  <data name="Sprint_PointsDone" xml:space="preserve"><value>points done</value></data>
+  <data name="Sprint_TasksDone" xml:space="preserve"><value>tasks done</value></data>
+  <data name="Sprint_Left" xml:space="preserve"><value>left</value></data>
+  <data name="Sprint_TaskCount" xml:space="preserve"><value>tasks in sprint</value></data>
+  <data name="Sprint_Empty" xml:space="preserve"><value>No tasks in this sprint yet. Edit it to pick some from the backlog.</value></data>
+  <data name="Sprint_Planned" xml:space="preserve"><value>Planned</value></data>
+  <data name="Sprint_EmptyTitle" xml:space="preserve"><value>No sprints yet</value></data>
+  <data name="Sprint_EmptyBody" xml:space="preserve"><value>A sprint is a short stretch, often two weeks, with a goal and a set of tasks from the backlog.</value></data>
+  <data name="Sprint_Finished" xml:space="preserve"><value>Finished sprints</value></data>
+  <data name="Sprint_AverageVelocity" xml:space="preserve"><value>Average {0}</value></data>
+  <data name="Sprint_TasksAndPoints" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sprint_Points" xml:space="preserve"><value>{0} points</value></data>
+  <data name="Sprint_PointOne" xml:space="preserve"><value>1 point</value></data>
+  <data name="Burndown_Remaining" xml:space="preserve"><value>Left</value></data>
+  <data name="Burndown_Ideal" xml:space="preserve"><value>Ideal</value></data>
+  <data name="Burndown_InPoints" xml:space="preserve"><value>in points</value></data>
+  <data name="Burndown_InTasks" xml:space="preserve"><value>in tasks</value></data>
+  <data name="Burndown_ShowTable" xml:space="preserve"><value>Show as table</value></data>
+  <data name="Burndown_Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} of {1} left</value></data>
 </root>

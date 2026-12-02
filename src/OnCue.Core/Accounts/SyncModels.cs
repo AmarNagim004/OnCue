@@ -40,6 +40,7 @@ public static class SyncCollections
         PlannerStore.NotesCollection,
         PlannerStore.RoutinesCollection,
         PlannerStore.RoutineDaysCollection,
+        PlannerStore.SprintsCollection,
     ];
 
     /// <summary>

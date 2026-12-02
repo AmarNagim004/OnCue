@@ -264,6 +264,7 @@ public sealed class PlannerTests
         await _planner.SaveNoteAsync(new PlanNote { Title = "N" });
         var routine = await _planner.SaveRoutineAsync(new Routine { Name = "R", Items = [new RoutineItem { Text = "x" }] });
         await _planner.SetCheckedAsync(routine.Id, Wed, routine.Items[0].Id, true);
+        await _planner.SaveSprintAsync(new Sprint { ProjectId = project.Id, Name = "S", Start = Wed, End = Wed.AddDays(13) });
 
         foreach (var collection in PlannerStore.Collections)
         {

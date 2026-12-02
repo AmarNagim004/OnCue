@@ -393,7 +393,7 @@
         await IsOpenChanged.InvokeAsync(false);
         Nav.NavigateTo("plan");
         Toasts.Show(L["Project_Deleted", removed.Project.Name], ToastKind.Neutral, L["Common_Undo"],
-            () => Planner.RestoreAsync(removed.Tasks, removed.Notes, removed.Project));
+            () => Planner.RestoreAsync(removed.Tasks, removed.Notes, removed.Project, removed.Sprints));
     }
 
     private Task OnOpenChanged(bool open) => IsOpenChanged.InvokeAsync(open);
