@@ -1,0 +1,47 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject TimeProvider Clock
+@* A project in the Plan grid: its mark, name, progress ring and what's next (deadline or open count). *@
+<a class="oc-project-tile @(Project.Archived ? "is-archived" : null) @Class" href="plan/projects/@Project.Id"
+   style="--pc: var(--event-@Project.Color); @Style">
+    <span class="oc-project-tile-top">
+        <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(Project)</span>
+        <OcProgressRing Value="Progress.Fraction" Size="38" Stroke="12" Class="oc-project-ring" Label="@L["Plan_ProgressAria", Progress.Done, Progress.Total]">
+            <span class="oc-project-ring-pct tabular">@Percent</span>
+        </OcProgressRing>
+    </span>
+    <span class="oc-project-name">@Project.Name</span>
+    <span class="oc-project-sub">
+        @if (Project.Deadline is { } deadline && !Project.Archived)
+        {
+            <span class="@(deadline < Today ? "is-late" : deadline.DayNumber - Today.DayNumber <= 3 ? "is-soon" : null)">
+                <OcIcon Name="countdown" Size="13" /> @PlanFormat.Countdown(deadline, Today, L)
+            </span>
+        }
+        else if (Progress.Total == 0)
+        {
+            <span>@L["Plan_ProjectEmpty"]</span>
+        }
+        else if (Progress.Open == 0)
+        {
+            <span><OcIcon Name="check" Size="13" /> @L["Plan_AllDone"]</span>
+        }
+        else
+        {
+            <span>@L["Plan_OpenCount", Progress.Open]</span>
+        }
+        @if (Progress.Overdue > 0)
+        {
+            <span class="is-late"><OcIcon Name="warning" Size="13" /> @Progress.Overdue</span>
+        }
+    </span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public OnCue.Core.Planner.PlanProject Project { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private OnCue.Core.Planner.ProjectProgress Progress => Planner.ProgressOf(Project.Id, Today, Clock.LocalTimeZone);
+    private string Percent => Progress.Total == 0 ? "–" : $"{Math.Round(Progress.Fraction * 100)}";
+}

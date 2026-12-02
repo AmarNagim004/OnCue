@@ -144,6 +144,7 @@ Added after the first iPhone builds (the user's requests):
 16. Web push: reminders on the web even when the site is closed.
 17. Calendar sharing: share a calendar (or a work schedule) with someone else.
 18. Write back to Google and Outlook: events made in OnCue go to the user's Google or Outlook calendar.
+19. Plan: to-dos, notes and projects for work and school (progress per project, deadlines, links to the timetable or work schedule), general notes, and routines (checklists that come back on chosen days or on the days a calendar has events).
 After each milestone: builds for Android, iOS and web; tests pass; a short changelog; and a manual test checklist for physical devices (alarms and notifications must be tested on real phones).
 
 ## 12. Tests (xUnit)

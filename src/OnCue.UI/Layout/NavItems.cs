@@ -11,6 +11,7 @@ internal static class NavItems
     [
         new("", "today", "Nav_Today", NavLinkMatch.All),
         new("calendar", "calendar", "Nav_Calendar"),
+        new("plan", "list-checks", "Nav_Plan"),
         new("alarms", "alarm", "Nav_Alarms"),
         new("settings", "settings", "Nav_Settings"),
     ];
@@ -19,7 +20,7 @@ internal static class NavItems
     public static bool IsWidePage(string relativePath)
     {
         var path = relativePath.Split('?', '#')[0].Trim('/');
-        return path is "" or "calendar";
+        return path is "" or "calendar" or "plan";
     }
 
     /// <summary>Pages where the "new event" floating button makes sense.</summary>

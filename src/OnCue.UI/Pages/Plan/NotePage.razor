@@ -1,0 +1,173 @@
+@page "/plan/notes/{Id:guid}"
+@implements IAsyncDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject UiInterop Ui
+@using OnCue.Core.Planner
+@*
+    A note on its own page: a big title, then the text (bold, bullets and checklists, the same editor as event
+    notes). Pin, colour and project sit in a small bar under the title. A new note that stays empty is removed
+    when you leave.
+*@
+@if (_note is { } n)
+{
+    <PageTitle>@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"]) · @AppInfo.Name</PageTitle>
+    <OcPageHeader Title="@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])" BackHref="@BackHref" Class="note-page-header">
+        <Actions>
+            <OcIconButton Icon="thumbtack" Label="@(n.Pinned ? L["Note_Unpin"] : L["Note_Pin"])" Class="@(n.Pinned ? "note-pin is-on" : "note-pin")" OnClick="TogglePinAsync" />
+            <OcIconButton Icon="trash" Label="@L["Common_Delete"]" OnClick="DeleteAsync" />
+        </Actions>
+    </OcPageHeader>
+
+    <article class="note-page @(n.Color is null ? null : "is-tinted")" style="@(n.Color is null ? null : $"--nc: var(--event-{n.Color})")">
+        <textarea class="note-title-input" rows="1" placeholder="@L["Note_TitlePlaceholder"]" aria-label="@L["Note_TitleLabel"]" maxlength="200"
+                  value="@_title" @oninput="e => _title = e.Value?.ToString() ?? string.Empty" @onblur="SaveTitleAsync" @onkeydown="OnTitleKey"></textarea>
+
+        <div class="note-meta">
+            <div class="note-colors" role="radiogroup" aria-label="@L["Note_Color"]">
+                <button type="button" role="radio" aria-checked="@(n.Color is null ? "true" : "false")" class="note-color is-plain @(n.Color is null ? "is-selected" : null)"
+                        aria-label="@L["Note_ColorNone"]" @onclick="() => SetColorAsync(null)"></button>
+                @foreach (var c in EventColors.All)
+                {
+                    var color = c;
+                    <button type="button" role="radio" aria-checked="@(n.Color == color ? "true" : "false")" class="note-color @(n.Color == color ? "is-selected" : null)"
+                            style="--swatch: var(--event-@color)" aria-label="@color" @onclick="() => SetColorAsync(color)"></button>
+                }
+            </div>
+            <select class="oc-select note-project" aria-label="@L["Task_Project"]" @onchange="OnProject">
+                <option value="" selected="@(n.ProjectId is null)">@L["Note_General"]</option>
+                @foreach (var p in Planner.Projects.Where(p => !p.Archived || p.Id == n.ProjectId))
+                {
+                    <option value="@p.Id" selected="@(n.ProjectId == p.Id)">@PlanFormat.Mark(p) @p.Name</option>
+                }
+            </select>
+        </div>
+
+        <OcNoteEditor @ref="_editor" Key="@n.Id.ToString()" Value="@n.Body" OnSave="SaveBodyAsync"
+                      Placeholder="@L["Note_BodyPlaceholder"]" Class="note-body" />
+
+        <p class="note-edited">@L["Note_Edited", UiFormat.Ago(n.UpdatedAt, Clock.GetUtcNow(), L)]</p>
+    </article>
+}
+else if (Planner.IsLoaded)
+{
+    <OcPageHeader Title="@L["Plan_Notes"]" BackHref="plan" />
+    <OcCard><OcEmptyState Icon="notes" Title="@L["Note_Missing"]" /></OcCard>
+}
+
+@code {
+    private PlanNote? _note;
+    private string _title = "";
+    private OcNoteEditor? _editor;
+    private bool _focusTitle;
+    private bool _deleted;
+
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "new")] public int? New { get; set; }
+
+    private bool IsNew => New == 1;
+    private string BackHref => _note?.ProjectId is { } p ? $"plan/projects/{p}" : "plan";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        await Planner.EnsureLoadedAsync();
+        _note = Planner.GetNote(Id);
+        _title = _note?.Title ?? "";
+        _focusTitle = IsNew && _note is not null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTitle)
+        {
+            _focusTitle = false;
+            await Ui.TryInvokeVoidAsync("focusSelector", ".note-title-input");
+        }
+    }
+
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        if (Planner.GetNote(Id) is { } fresh)
+        {
+            _note = fresh;
+        }
+
+        StateHasChanged();
+    });
+
+    private async Task UpdateAsync(Func<PlanNote, PlanNote> change)
+    {
+        if (Planner.GetNote(Id) is { } current)
+        {
+            _note = await Planner.SaveNoteAsync(change(current));
+        }
+    }
+
+    private async Task SaveTitleAsync()
+    {
+        if (_note is not null && _title.Trim() != _note.Title)
+        {
+            await UpdateAsync(n => n with { Title = _title });
+        }
+    }
+
+    private async Task OnTitleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveTitleAsync();
+            if (_editor is not null)
+            {
+                await _editor.StartEditAsync();
+            }
+        }
+    }
+
+    private Task SaveBodyAsync(string? body) => UpdateAsync(n => n with { Body = body });
+
+    private Task TogglePinAsync() => UpdateAsync(n => n with { Pinned = !n.Pinned });
+
+    private Task SetColorAsync(string? color) => UpdateAsync(n => n with { Color = color });
+
+    private Task OnProject(ChangeEventArgs e) =>
+        UpdateAsync(n => n with { ProjectId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null });
+
+    private async Task DeleteAsync()
+    {
+        if (await Planner.DeleteNoteAsync(Id) is not { } removed)
+        {
+            return;
+        }
+
+        _deleted = true;
+        Nav.NavigateTo(BackHref);
+        if (removed.Title.Length > 0 || removed.Body is not null)
+        {
+            Toasts.Show(L["Note_Deleted"], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync([], [removed]));
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Planner.Changed -= OnChanged;
+        if (_deleted || _note is null)
+        {
+            return;
+        }
+
+        await SaveTitleAsync();
+        if (_editor is not null)
+        {
+            await _editor.FlushAsync();
+        }
+
+        // A new note left empty isn't kept.
+        if (Planner.GetNote(Id) is { } final && final.Title.Length == 0 && !NoteDocument.HasContent(final.Body))
+        {
+            await Planner.DeleteNoteAsync(Id);
+        }
+    }
+}

@@ -1,0 +1,224 @@
+@page "/plan/projects/{Id:guid}"
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject SyncCoordinator Coordinator
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject EventSheetService EventSheet
+@inject ToastService Toasts
+@using OnCue.Core.Planner
+@*
+    One project: a coloured hero with its progress ring, numbers, deadline countdown and the next class/shift
+    from its calendar link; the last seven days as little bars; then its to-dos (quick add files them here) and
+    its notes. Done to-dos fold into a section that can be cleared.
+*@
+@if (_project is { } p)
+{
+    <PageTitle>@p.Name · @AppInfo.Name</PageTitle>
+    <OcPageHeader Title="@p.Name" BackHref="plan" Eyebrow="@(p.Archived ? L["Project_FinishedBadge"].Value : null)">
+        <Actions>
+            <OcIconButton Icon="edit" Label="@L["Project_Edit"]" OnClick="() => _editing = true" />
+        </Actions>
+    </OcPageHeader>
+
+    <section class="project-hero" style="--pc: var(--event-@p.Color)">
+        <span class="project-hero-mark" aria-hidden="true">@PlanFormat.Mark(p)</span>
+        <div class="project-hero-ring">
+            <OcProgressRing Value="_progress.Fraction" Size="96" Stroke="10" Label="@L["Plan_ProgressAria", _progress.Done, _progress.Total]">
+                <span class="project-hero-pct tabular">@(_progress.Total == 0 ? "0" : Math.Round(_progress.Fraction * 100).ToString(CultureInfo.CurrentCulture))<small>%</small></span>
+            </OcProgressRing>
+        </div>
+        <div class="project-hero-stats">
+            <div class="project-stat"><span class="project-stat-num tabular">@_progress.Open</span><span class="project-stat-label">@L["Project_StatOpen"]</span></div>
+            <div class="project-stat"><span class="project-stat-num tabular">@_progress.Done</span><span class="project-stat-label">@L["Project_StatDone"]</span></div>
+            @if (_progress.Overdue > 0)
+            {
+                <div class="project-stat is-late"><span class="project-stat-num tabular">@_progress.Overdue</span><span class="project-stat-label">@L["Project_StatOverdue"]</span></div>
+            }
+        </div>
+        <div class="project-hero-week" aria-label="@L["Project_WeekAria", _progress.DoneThisWeek]">
+            <div class="project-week-bars" aria-hidden="true">
+                @for (var i = 0; i < 7; i++)
+                {
+                    var n = _progress.LastSevenDays[i];
+                    <span class="project-week-bar @(i == 6 ? "is-today" : null)" style="--h: @(Height(n)); --k: @i" title="@n">
+                        <i></i>
+                        <b>@Today.AddDays(i - 6).ToString("ddd", CultureInfo.CurrentCulture)[..1]</b>
+                    </span>
+                }
+            </div>
+            <span class="project-week-label">@L["Project_WeekDone", _progress.DoneThisWeek]</span>
+        </div>
+        @if (p.Deadline is { } deadline || _next is not null)
+        {
+            <div class="project-hero-chips">
+                @if (p.Deadline is { } d)
+                {
+                    <span class="project-chip @(d < Today ? "is-late" : d.DayNumber - Today.DayNumber <= 3 ? "is-soon" : null)">
+                        <OcIcon Name="countdown" Size="14" /> @PlanFormat.Countdown(d, Today, L) · @d.ToString("d MMM", CultureInfo.CurrentCulture)
+                    </span>
+                }
+                @if (_next is { } next)
+                {
+                    <button type="button" class="project-chip is-event" @onclick="() => EventSheet.Open(next.Id)">
+                        <OcIcon Name="first-event" Size="14" />
+                        @L["Project_Next", UiFormat.DayTitle(next.LocalStartDate(Clock.LocalTimeZone), Today, L)]
+                        @if (!next.IsAllDay)
+                        {
+                            <span class="tabular">@UiFormat.Time(next.Start, Clock.LocalTimeZone)</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </section>
+
+    <OcSegmented TValue="int" Options="Tabs" Value="_tab" ValueChanged="v => _tab = v" Block Label="@p.Name" Class="project-tabs" />
+
+    @if (_tab == 0)
+    {
+        <OcTaskCapture ProjectId="p.Id" Placeholder="@L["Project_CapturePlaceholder", p.Name]" Class="project-capture" />
+
+        @if (_open.Count == 0 && _done.Count == 0)
+        {
+            <OcCard Flat>
+                <OcEmptyState Icon="list-checks" Title="@L["Project_NoTasks"]" Body="@L["Project_NoTasksBody"]" Compact />
+            </OcCard>
+        }
+        else if (_open.Count == 0)
+        {
+            <p class="plan-quiet"><OcIcon Name="sparkles" Size="16" /> @L["Project_AllDone"]</p>
+        }
+
+        <div class="oc-tasklist">
+            @foreach (var t in _open)
+            {
+                <OcTaskRow @key="t.Id" Item="t" ShowProject="false" />
+            }
+        </div>
+
+        @if (_done.Count > 0)
+        {
+            <div class="project-done-head">
+                <button type="button" class="plan-done-toggle" aria-expanded="@(_showDone ? "true" : "false")" @onclick="() => _showDone = !_showDone">
+                    <OcIcon Name="check" Size="14" /> @L["Project_DoneCount", _done.Count]
+                    <OcIcon Name="chevron-down" Size="14" Class="@(_showDone ? "is-flipped" : null)" />
+                </button>
+                @if (_showDone)
+                {
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ClearDoneAsync">@L["Project_ClearDone"]</OcButton>
+                }
+            </div>
+            @if (_showDone)
+            {
+                <div class="oc-tasklist is-done">
+                    @foreach (var t in _done)
+                    {
+                        <OcTaskRow @key="t.Id" Item="t" ShowProject="false" ShowDue="false" />
+                    }
+                </div>
+            }
+        }
+    }
+    else
+    {
+        <div class="plan-notes oc-stagger project-notes">
+            <button type="button" class="oc-note-card oc-note-card--add" style="--i: 0" @onclick="NewNoteAsync">
+                <OcIcon Name="plus" Size="22" />
+                <span>@L["Note_New"]</span>
+            </button>
+            @for (var i = 0; i < _notes.Count; i++)
+            {
+                <OcNoteCard @key="_notes[i].Id" Note="_notes[i]" Style="@($"--i: {i + 1}")" />
+            }
+        </div>
+    }
+
+    <ProjectEditorSheet @bind-IsOpen="_editing" Project="p" />
+}
+else if (Planner.IsLoaded)
+{
+    <OcPageHeader Title="@L["Plan_Projects"]" BackHref="plan" />
+    <OcCard>
+        <OcEmptyState Icon="folder" Title="@L["Project_Missing"]" />
+    </OcCard>
+}
+
+@code {
+    private PlanProject? _project;
+    private ProjectProgress _progress = new(0, 0, 0, new int[7]);
+    private IReadOnlyList<PlanTask> _open = [];
+    private IReadOnlyList<PlanTask> _done = [];
+    private IReadOnlyList<PlanNote> _notes = [];
+    private CalendarEvent? _next;
+    private int _tab;
+    private bool _showDone;
+    private bool _editing;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private IReadOnlyList<SegmentOption<int>> Tabs =>
+    [
+        new(0, L["Project_TabTasks", _open.Count]),
+        new(1, L["Project_TabNotes", _notes.Count]),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        Store.Changed += OnChanged;
+        await Coordinator.StartAsync();
+        await Planner.EnsureLoadedAsync();
+    }
+
+    protected override void OnParametersSet() => Compute();
+
+    private void Compute()
+    {
+        _project = Planner.GetProject(Id);
+        if (_project is null)
+        {
+            return;
+        }
+
+        var tasks = Planner.InProject(Id);
+        _open = PlanOrder.Sort(tasks.Where(t => !t.IsDone));
+        _done = tasks.Where(t => t.IsDone).OrderByDescending(t => t.CompletedAt).ToList();
+        _notes = Planner.NotesIn(Id);
+        _progress = ProjectProgress.From(tasks, Today, Clock.LocalTimeZone);
+        _next = Store.IsLoaded ? PlanCalendar.NextEvent(_project, Store, Clock.GetUtcNow(), Clock.LocalTimeZone) : null;
+    }
+
+    /// <summary>Bar height (0..1) relative to the busiest day, with a sliver for zero.</summary>
+    private string Height(int n)
+    {
+        var max = Math.Max(1, _progress.LastSevenDays.Max());
+        return (n == 0 ? 0.06 : 0.18 + 0.82 * n / max).ToString("0.###", CultureInfo.InvariantCulture);
+    }
+
+    private async Task NewNoteAsync()
+    {
+        var note = await Planner.SaveNoteAsync(new PlanNote { ProjectId = Id, Color = _project?.Color });
+        Nav.NavigateTo($"plan/notes/{note.Id}?new=1");
+    }
+
+    private async Task ClearDoneAsync()
+    {
+        var removed = await Planner.ClearDoneAsync(Id);
+        if (removed.Count > 0)
+        {
+            Toasts.Show(L["Project_Cleared", removed.Count], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync(removed));
+        }
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose()
+    {
+        Planner.Changed -= OnChanged;
+        Store.Changed -= OnChanged;
+    }
+}

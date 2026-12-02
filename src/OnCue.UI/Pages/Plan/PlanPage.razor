@@ -1,0 +1,347 @@
+@page "/plan"
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject SyncCoordinator Coordinator
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject PlanSheetService Sheets
+@using OnCue.Core.Planner
+@*
+    The Plan tab: quick add on top; today's progress (to-dos and routines) as a hero ring; what's due today,
+    the coming week and anytime; projects with their progress; notes; routines. On desktop the to-dos sit on the
+    left and projects, notes and routines on the right.
+*@
+<PageTitle>@L["Nav_Plan"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Plan_Title"]" Eyebrow="@Eyebrow">
+    <Actions>
+        <OcIconButton Icon="notes" Label="@L["Note_New"]" OnClick="NewNoteAsync" />
+        <OcIconButton Icon="folder" Label="@L["Project_New"]" OnClick="() => _newProject = true" />
+    </Actions>
+</OcPageHeader>
+
+@if (!Planner.IsLoaded)
+{
+    <OcSkeleton Shape="SkeletonShape.Block" Height="150px" />
+    <div class="plan-skeleton"><OcSkeleton Lines="2" /><OcSkeleton Lines="2" /></div>
+}
+else
+{
+    <OcTaskCapture ShowHint="@IsEmpty" Class="plan-capture" />
+
+    @if (IsEmpty)
+    {
+        <div class="plan-welcome oc-stagger">
+            <OcCard Class="plan-welcome-card">
+                <OcEmptyState Icon="list-checks" Tone="Tone.Accent" Title="@L["Plan_EmptyTitle"]" Body="@L["Plan_EmptyBody"]" />
+            </OcCard>
+            <div class="plan-starters">
+                <button type="button" class="plan-starter" style="--i: 1; --pc: var(--event-iris)" @onclick="() => _newProject = true">
+                    <span class="plan-starter-icon">📚</span>
+                    <span class="plan-starter-text"><strong>@L["Plan_StartProject"]</strong><span>@L["Plan_StartProjectBody"]</span></span>
+                </button>
+                <button type="button" class="plan-starter" style="--i: 2; --pc: var(--event-amber)" @onclick="NewNoteAsync">
+                    <span class="plan-starter-icon">📝</span>
+                    <span class="plan-starter-text"><strong>@L["Plan_StartNote"]</strong><span>@L["Plan_StartNoteBody"]</span></span>
+                </button>
+                <button type="button" class="plan-starter" style="--i: 3; --pc: var(--event-teal)" @onclick='() => Nav.NavigateTo("plan/routines/new")'>
+                    <span class="plan-starter-icon">🎒</span>
+                    <span class="plan-starter-text"><strong>@L["Plan_StartRoutine"]</strong><span>@L["Plan_StartRoutineBody"]</span></span>
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="plan-layout">
+        <div class="plan-grid">
+        <div class="plan-main">
+            @* ---- Today ---- *@
+            <section class="plan-hero @(_todayTotal > 0 && _todayDone == _todayTotal ? "is-complete" : null)" aria-labelledby="plan-today-h">
+                <span class="plan-hero-glow" aria-hidden="true"></span>
+                <OcProgressRing Value="@(_todayTotal == 0 ? 0 : (double)_todayDone / _todayTotal)" Size="92" Stroke="10" Class="plan-hero-ring"
+                                Label="@L["Plan_ProgressAria", _todayDone, _todayTotal]">
+                    <span class="plan-hero-ring-num tabular">@_todayDone<small>/@_todayTotal</small></span>
+                </OcProgressRing>
+                <div class="plan-hero-text">
+                    <h2 id="plan-today-h" class="plan-hero-title">@L["Day_Today"]</h2>
+                    <p class="plan-hero-line">@HeroLine</p>
+                    @if (_overdue > 0)
+                    {
+                        <p class="plan-hero-overdue"><OcIcon Name="warning" Size="14" /> @L["Plan_OverdueCount", _overdue]</p>
+                    }
+                </div>
+                @if (_todayTotal > 0 && _todayDone == _todayTotal)
+                {
+                    <span class="plan-hero-party" aria-hidden="true">
+                        @for (var i = 0; i < 14; i++)
+                        {
+                            <i style="--a: @(i * 360 / 14)deg; --k: @(i % 4)"></i>
+                        }
+                    </span>
+                }
+            </section>
+
+            @if (_routines.Count > 0)
+            {
+                <div class="plan-routines-today">
+                    @foreach (var r in _routines)
+                    {
+                        <OcRoutineCard Routine="r" Day="Today" />
+                    }
+                </div>
+            }
+
+            @if (_today.Count > 0)
+            {
+                <div class="oc-tasklist">
+                    @foreach (var t in _today)
+                    {
+                        <OcTaskRow @key="t.Id" Item="t" ShowDue="@(t.Date != Today)" />
+                    }
+                </div>
+            }
+
+            @if (_doneToday.Count > 0)
+            {
+                <button type="button" class="plan-done-toggle" aria-expanded="@(_showDone ? "true" : "false")" @onclick="() => _showDone = !_showDone">
+                    <OcIcon Name="check" Size="14" /> @L["Plan_DoneToday", _doneToday.Count]
+                    <OcIcon Name="chevron-down" Size="14" Class="@(_showDone ? "is-flipped" : null)" />
+                </button>
+                @if (_showDone)
+                {
+                    <div class="oc-tasklist is-done">
+                        @foreach (var t in _doneToday)
+                        {
+                            <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
+                        }
+                    </div>
+                }
+            }
+
+            @* ---- Upcoming ---- *@
+            @if (_upcoming.Count > 0)
+            {
+                <OcSectionHeader Title="@L["Plan_Upcoming"]" />
+                @foreach (var day in _upcoming)
+                {
+                    <h3 class="plan-day-title">
+                        <span>@PlanFormat.Due(day.Key, Today, L)</span>
+                        <span class="plan-day-date">@day.Key.ToString("d MMM", CultureInfo.CurrentCulture)</span>
+                    </h3>
+                    <div class="oc-tasklist">
+                        @foreach (var t in day)
+                        {
+                            <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
+                        }
+                    </div>
+                }
+                @if (_later > 0)
+                {
+                    <p class="plan-later">@L["Plan_Later", _later]</p>
+                }
+            }
+
+            @* ---- Anytime ---- *@
+            @if (_anytime.Count > 0)
+            {
+                <OcSectionHeader Title="@L["Plan_Anytime"]">
+                    <Action><span class="plan-count">@_anytime.Count</span></Action>
+                </OcSectionHeader>
+                <div class="oc-tasklist">
+                    @foreach (var t in _anytime)
+                    {
+                        <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
+                    }
+                </div>
+            }
+        </div>
+
+        <aside class="plan-side">
+            @* ---- Projects ---- *@
+            <OcSectionHeader Title="@L["Plan_Projects"]">
+                <Action>
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="() => _newProject = true">@L["Common_New"]</OcButton>
+                </Action>
+            </OcSectionHeader>
+            <div class="plan-projects oc-stagger">
+                @for (var i = 0; i < _projects.Count; i++)
+                {
+                    <OcProjectTile @key="_projects[i].Id" Project="_projects[i]" Style="@($"--i: {i}")" />
+                }
+                <button type="button" class="oc-project-tile oc-project-tile--add" style="--i: @_projects.Count" @onclick="() => _newProject = true">
+                    <OcIcon Name="plus" Size="22" />
+                    <span>@L["Project_New"]</span>
+                </button>
+            </div>
+            @if (_finished.Count > 0)
+            {
+                <button type="button" class="plan-done-toggle" aria-expanded="@(_showFinished ? "true" : "false")" @onclick="() => _showFinished = !_showFinished">
+                    @L["Plan_FinishedProjects", _finished.Count]
+                    <OcIcon Name="chevron-down" Size="14" Class="@(_showFinished ? "is-flipped" : null)" />
+                </button>
+                @if (_showFinished)
+                {
+                    <div class="plan-projects">
+                        @foreach (var p in _finished)
+                        {
+                            <OcProjectTile @key="p.Id" Project="p" />
+                        }
+                    </div>
+                }
+            }
+
+            @* ---- Notes ---- *@
+            <OcSectionHeader Title="@L["Plan_Notes"]">
+                <Action>
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="NewNoteAsync">@L["Common_New"]</OcButton>
+                </Action>
+            </OcSectionHeader>
+            @if (_notes.Count == 0)
+            {
+                <button type="button" class="plan-empty-line" @onclick="NewNoteAsync"><OcIcon Name="notes" Size="16" /> @L["Plan_NotesEmpty"]</button>
+            }
+            else
+            {
+                <div class="plan-notes oc-stagger">
+                    @for (var i = 0; i < _notes.Count; i++)
+                    {
+                        <OcNoteCard @key="_notes[i].Id" Note="_notes[i]" Style="@($"--i: {i}")" />
+                    }
+                </div>
+            }
+
+            @* ---- Routines ---- *@
+            <OcSectionHeader Title="@L["Plan_Routines"]">
+                <Action>
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick='() => Nav.NavigateTo("plan/routines/new")'>@L["Common_New"]</OcButton>
+                </Action>
+            </OcSectionHeader>
+            @if (Planner.Routines.Count == 0)
+            {
+                <a class="plan-empty-line" href="plan/routines/new"><OcIcon Name="repeat" Size="16" /> @L["Plan_RoutinesEmpty"]</a>
+            }
+            else
+            {
+                <div class="plan-routine-list">
+                    @foreach (var r in Planner.Routines)
+                    {
+                        <a class="plan-routine-row" href="plan/routines/@r.Id" style="--pc: var(--event-@r.Color)">
+                            <span class="oc-routine-mark" aria-hidden="true">@PlanFormat.Mark(r)</span>
+                            <span class="plan-routine-row-text">
+                                <span class="plan-routine-row-name">@r.Name</span>
+                                <span class="plan-routine-row-when">@RoutineWhen(r) · @L["Routine_Items", r.Items.Count]</span>
+                            </span>
+                            <OcIcon Name="chevron-right" Size="16" Class="oc-row-chevron" />
+                        </a>
+                    }
+                </div>
+            }
+        </aside>
+        </div>
+        </div>
+    }
+}
+
+<ProjectEditorSheet @bind-IsOpen="_newProject" OnSaved="OnProjectSaved" />
+
+@code {
+    private IReadOnlyList<PlanTask> _today = [];
+    private IReadOnlyList<PlanTask> _doneToday = [];
+    private IReadOnlyList<IGrouping<DateOnly, PlanTask>> _upcoming = [];
+    private IReadOnlyList<PlanTask> _anytime = [];
+    private IReadOnlyList<PlanProject> _projects = [];
+    private IReadOnlyList<PlanProject> _finished = [];
+    private IReadOnlyList<PlanNote> _notes = [];
+    private IReadOnlyList<Routine> _routines = [];
+    private int _todayDone;
+    private int _todayTotal;
+    private int _overdue;
+    private int _later;
+    private bool _showDone;
+    private bool _showFinished;
+    private bool _newProject;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private string Eyebrow => UiFormat.Capitalize(Clock.GetLocalNow().ToString("dddd d MMMM", CultureInfo.CurrentCulture));
+
+    private bool IsEmpty => Planner.Tasks.Count == 0 && Planner.Projects.Count == 0 && Planner.Notes.Count == 0 && Planner.Routines.Count == 0;
+
+    private string HeroLine => _todayTotal == 0 ? L["Plan_HeroNothing"]
+        : _todayDone == _todayTotal ? L["Plan_HeroAllDone"]
+        : _todayDone == 0 ? L["Plan_HeroStart", _todayTotal - _todayDone]
+        : L["Plan_HeroLeft", _todayTotal - _todayDone];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        Store.Changed += OnChanged;
+        await Coordinator.StartAsync();
+        await Planner.EnsureLoadedAsync();
+        Compute();
+    }
+
+    private void Compute()
+    {
+        if (!Planner.IsLoaded)
+        {
+            return;
+        }
+
+        var zone = Clock.LocalTimeZone;
+        var today = Today;
+        _today = Planner.OpenForToday(today);
+        _overdue = _today.Count(t => t.Date < today);
+        _doneToday = Planner.DoneOn(today, zone);
+        var week = today.AddDays(7);
+        _upcoming = Planner.Upcoming(today, week);
+        _later = Planner.Tasks.Count(t => !t.IsDone && t.Date > week);
+        _anytime = Planner.Anytime();
+        _projects = Planner.ActiveProjects
+            .OrderBy(p => p.Deadline ?? DateOnly.MaxValue)
+            .ThenBy(p => p.CreatedAt)
+            .ToList();
+        _finished = Planner.Projects.Where(p => p.Archived).ToList();
+        _notes = Planner.NotesIn(null);
+        _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(today, Planner, Store, zone) : [];
+
+        var routineItems = _routines.Sum(r => r.Items.Count);
+        var routineDone = _routines.Sum(r => r.Items.Count(i => Planner.CheckedOn(r.Id, today).Contains(i.Id)));
+        _todayDone = _doneToday.Count + routineDone;
+        _todayTotal = _today.Count + _doneToday.Count + routineItems;
+    }
+
+    private string RoutineWhen(Routine r)
+    {
+        if (r.CalendarId is { } id)
+        {
+            return L["Routine_WhenCalendar", Store.GetSource(id)?.Name ?? L["Routine_MissingCalendar"]];
+        }
+
+        if (r.Days.Count is 0 or 7)
+        {
+            return L["Routine_EveryDay"];
+        }
+
+        var c = CultureInfo.CurrentCulture;
+        return string.Join(", ", r.Days.OrderBy(d => ((int)d - (int)c.DateTimeFormat.FirstDayOfWeek + 7) % 7).Select(d => c.DateTimeFormat.GetAbbreviatedDayName(d)));
+    }
+
+    private async Task NewNoteAsync()
+    {
+        var note = await Planner.SaveNoteAsync(new PlanNote());
+        Nav.NavigateTo($"plan/notes/{note.Id}?new=1");
+    }
+
+    private void OnProjectSaved(PlanProject project) => Nav.NavigateTo($"plan/projects/{project.Id}");
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose()
+    {
+        Planner.Changed -= OnChanged;
+        Store.Changed -= OnChanged;
+    }
+}

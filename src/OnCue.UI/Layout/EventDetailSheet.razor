@@ -140,6 +140,9 @@
                 <OcNoteEditor @ref="_notes" Key="@e.Id" Value="@overlay?.Note" OnSave="SaveNoteAsync" />
             </section>
 
+            @* ---- To-dos (Plan) ---- *@
+            <OcEventTasks Event="e" />
+
             @* ---- Reminders ---- *@
             <section class="detail-section" aria-labelledby="detail-rem-h">
                 <h4 id="detail-rem-h" class="detail-section-title">@L["Reminders_Title"]</h4>

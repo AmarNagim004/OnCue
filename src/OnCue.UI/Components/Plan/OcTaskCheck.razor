@@ -1,0 +1,57 @@
+@implements IDisposable
+@inject IHaptics Haptics
+@*
+    The round to-do checkbox. Ticking it fills the circle with a springy pop, draws the tick and throws a small
+    burst of sparks in the project's colour (Color: an event colour key; default Cue Orange).
+*@
+<button type="button" role="checkbox" aria-checked="@(Checked ? "true" : "false")" aria-label="@Label" disabled="@Disabled"
+        class="oc-check @(Checked ? "is-on" : null) @(_burst ? "is-burst" : null) @(Large ? "oc-check--lg" : null) @Class"
+        style="@(Color is null ? null : $"--check: var(--event-{Color})")" @onclick="ToggleAsync" @onclick:stopPropagation="true">
+    <svg class="oc-check-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.5l3.6 3.6 7.4-8.2" /></svg>
+    @if (_burst)
+    {
+        <span class="oc-check-burst" aria-hidden="true">
+            @for (var i = 0; i < 8; i++)
+            {
+                <i style="--a: @(i * 45)deg"></i>
+            }
+        </span>
+    }
+</button>
+
+@code {
+    private bool _burst;
+    private CancellationTokenSource? _burstEnd;
+
+    [Parameter] public bool Checked { get; set; }
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task ToggleAsync()
+    {
+        var on = !Checked;
+        Haptics.Play(on ? HapticKind.Success : HapticKind.Selection);
+        if (on)
+        {
+            _burstEnd?.Cancel();
+            _burstEnd = new CancellationTokenSource();
+            _burst = true;
+            var token = _burstEnd.Token;
+            _ = Task.Delay(750, token).ContinueWith(t =>
+            {
+                if (!t.IsCanceled)
+                {
+                    _ = InvokeAsync(() => { _burst = false; StateHasChanged(); });
+                }
+            }, TaskScheduler.Default);
+        }
+
+        await OnToggle.InvokeAsync(on);
+    }
+
+    public void Dispose() => _burstEnd?.Cancel();
+}

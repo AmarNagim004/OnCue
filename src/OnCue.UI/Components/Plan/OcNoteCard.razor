@@ -1,0 +1,40 @@
+@inject TimeProvider Clock
+@* A note as a little sheet of paper (folded corner, tinted by its colour): title, a few lines, checklist progress. *@
+<a class="oc-note-card @(Note.Color is null ? null : "is-tinted") @Class" href="plan/notes/@Note.Id"
+   style="@(Note.Color is null ? null : $"--nc: var(--event-{Note.Color})"); @Style">
+    @if (Note.Pinned)
+    {
+        <span class="oc-note-card-pin" aria-label="@L["Note_Pinned"]"><OcIcon Name="thumbtack" Size="13" /></span>
+    }
+    <span class="oc-note-card-title">@(string.IsNullOrWhiteSpace(Note.Title) ? L["Note_Untitled"] : Note.Title)</span>
+    @if (Preview.Length > 0)
+    {
+        <span class="oc-note-card-body">@Preview</span>
+    }
+    <span class="oc-note-card-foot">
+        @if (Steps.Total > 0)
+        {
+            <span class="oc-note-card-steps @(Steps.Done == Steps.Total ? "is-complete" : null)">
+                <OcIcon Name="list-checks" Size="13" /> @Steps.Done/@Steps.Total
+            </span>
+        }
+        <span class="oc-note-card-when">@UiFormat.Ago(Note.UpdatedAt, Clock.GetUtcNow(), L)</span>
+    </span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public OnCue.Core.Planner.PlanNote Note { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    private string Preview
+    {
+        get
+        {
+            var text = NoteDocument.PlainText(Note.Body);
+            return text.Length > 160 ? text[..160].TrimEnd() + "…" : text;
+        }
+    }
+
+    private (int Done, int Total) Steps => NoteDocument.CheckProgress(Note.Body);
+}

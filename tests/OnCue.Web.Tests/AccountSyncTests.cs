@@ -6,6 +6,7 @@ using OnCue.Core.Accounts;
 using OnCue.Core.Alarms;
 using OnCue.Core.Calendars;
 using OnCue.Core.Calendars.Manual;
+using OnCue.Core.Planner;
 using OnCue.Web.Accounts;
 
 namespace OnCue.Web.Tests;
@@ -450,5 +451,74 @@ public sealed class AccountSyncTests : IDisposable
         var response = await client.PostAsJsonAsync("api/auth/login?useCookies=true", new CredentialsRequest { Email = Email, Password = Password });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("MissingHeader", (await response.Content.ReadFromJsonAsync<ApiError>())?.Error);
+    }
+
+    // ---------------------------------------------------------------- Plan (to-dos, projects, notes, routines)
+
+    [Fact]
+    public async Task Plan_projects_todos_notes_and_routine_ticks_reach_the_web_and_come_back()
+    {
+        using var phone = new TestDevice(_server, cookies: false);
+        await FillAsync(phone);
+        await phone.Planner.EnsureLoadedAsync();
+        var project = await phone.Planner.SaveProjectAsync(new PlanProject { Name = "Databases", Emoji = "📚", Match = "INFDB01" });
+        var task = await phone.Planner.SaveTaskAsync(new PlanTask { Title = "ERD", ProjectId = project.Id, Date = new DateOnly(2026, 11, 6) });
+        await phone.Planner.SaveNoteAsync(new PlanNote { Title = "Lecture 1", Body = "- [ ] read ch. 1", ProjectId = project.Id });
+        var routine = await phone.Planner.SaveRoutineAsync(new Routine { Name = "Before work", Items = [new RoutineItem { Text = "Badge" }] });
+        await phone.Planner.SetCheckedAsync(routine.Id, new DateOnly(2026, 11, 5), routine.Items[0].Id, true);
+
+        await phone.Account.StartAsync();
+        await phone.Account.SignInAsync(Email, Password, register: true);
+
+        using var web = new TestDevice(_server, cookies: true);
+        await web.Account.StartAsync();
+        await web.Account.SignInAsync(Email, Password, register: false);
+        Assert.Equal(await phone.SnapshotAsync(), await web.SnapshotAsync());
+        Assert.Equal("ERD", Assert.Single(web.Planner.InProject(project.Id)).Title); // reloaded in memory
+        Assert.Equal([routine.Items[0].Id], web.Planner.CheckedOn(routine.Id, new DateOnly(2026, 11, 5)));
+
+        // Ticked off on the web: done on the phone after its next sync.
+        await web.Planner.SetDoneAsync(task.Id, true);
+        await web.Account.SyncNowAsync(wait: true);
+        await phone.Account.SyncNowAsync(wait: true);
+        Assert.True(phone.Planner.GetTask(task.Id)!.IsDone);
+    }
+
+    [Fact]
+    public async Task A_phone_linked_before_plan_existed_fetches_plan_data_once_after_updating()
+    {
+        using var web = new TestDevice(_server, cookies: true);
+        await web.Account.StartAsync();
+        await web.Account.SignInAsync(Email, Password, register: true);
+
+        using var phone = new TestDevice(_server, cookies: false);
+        await phone.Account.StartAsync();
+        await phone.Account.SignInAsync(Email, Password, register: false);
+
+        // Made on the web while the phone still ran the M15 version (which skipped these and moved its cursor on).
+        await web.Planner.EnsureLoadedAsync();
+        await web.Planner.SaveProjectAsync(new PlanProject { Name = "Thesis" });
+        await web.Account.SyncNowAsync(wait: true);
+        await phone.Account.SyncNowAsync(wait: true);
+        phone.Account.Dispose();
+        foreach (var collection in PlannerStore.Collections)
+        {
+            var ids = (await phone.RawStore.GetEntriesAsync(collection)).Select(e => e.Key).ToList();
+            await phone.RawStore.WriteAsync(collection, [], ids);
+        }
+
+        var stateJson = Assert.Single(await phone.RawStore.GetAllAsync(SyncCollections.Account));
+        var state = System.Text.Json.JsonSerializer.Deserialize(stateJson, AccountJson.Default.AccountState)! with { Collections = [] };
+        await phone.RawStore.WriteAsync(SyncCollections.Account,
+            [new(AccountState.DocumentId, System.Text.Json.JsonSerializer.Serialize(state, AccountJson.Default.AccountState))], []);
+
+        // The updated app starts: it fetches the new collections from the start once.
+        var planner = new PlannerStore(phone.Store, phone.Clock);
+        using var updated = new AccountService(phone.Store, phone.Secrets, phone.Api, phone.Platform, phone.Calendar, phone.Alarms, phone.WakeUp, planner, phone.Clock);
+        await updated.StartAsync();
+        await updated.SyncNowAsync(wait: true);
+        await planner.EnsureLoadedAsync();
+        Assert.Equal("Thesis", Assert.Single(planner.Projects).Name);
+        Assert.Equal(SyncCollections.Documents, updated.State.Collections);
     }
 }

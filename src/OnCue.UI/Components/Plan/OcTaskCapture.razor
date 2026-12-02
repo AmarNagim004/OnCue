@@ -1,0 +1,100 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject TimeProvider Clock
+@inject IHaptics Haptics
+@*
+    Quick add: type a to-do and press Enter. It understands a day ("friday", "tomorrow", "next week"), a
+    #project and "!" for starred, and shows what it understood as chips while you type (× keeps the text as
+    typed). Defaults (a project, a day, an event) come from where the field sits.
+*@
+<form class="oc-capture @(_flash ? "is-sent" : null) @(Compact ? "oc-capture--compact" : null) @Class" @onsubmit="AddAsync" autocomplete="off">
+    <div class="oc-capture-field">
+        <span class="oc-capture-plus" aria-hidden="true"><OcIcon Name="plus" Size="18" /></span>
+        <input class="oc-capture-input" type="text" value="@_text" @oninput="OnInput" placeholder="@(Placeholder ?? L["Plan_CapturePlaceholder"])"
+               aria-label="@L["Plan_CaptureLabel"]" enterkeyhint="done" maxlength="300" />
+        <button type="submit" class="oc-capture-go" disabled="@(Parsed.Title.Length == 0)" aria-label="@L["Plan_CaptureAdd"]">
+            <OcIcon Name="check" Size="18" />
+        </button>
+    </div>
+    @if (!_literal && Parsed.Understood && _text.Trim().Length > 0)
+    {
+        <div class="oc-capture-chips" aria-live="polite">
+            @if (Parsed.Date is { } date)
+            {
+                <span class="oc-capture-chip"><OcIcon Name="calendar-day" Size="14" /> @PlanFormat.Due(date, Today, L)</span>
+            }
+            @if (Parsed.ProjectId is { } pid && Planner.GetProject(pid) is { } p)
+            {
+                <span class="oc-capture-chip" style="--chip: var(--event-@p.Color)"><span class="oc-capture-chip-mark">@PlanFormat.Mark(p)</span> @p.Name</span>
+            }
+            @if (Parsed.Starred)
+            {
+                <span class="oc-capture-chip is-star"><OcIcon Name="star" Size="14" /> @L["Task_Starred"]</span>
+            }
+            <button type="button" class="oc-capture-literal" @onclick="() => _literal = true" aria-label="@L["Plan_CaptureLiteral"]" title="@L["Plan_CaptureLiteral"]">
+                <OcIcon Name="close" Size="14" />
+            </button>
+        </div>
+    }
+    else if (ShowHint && _text.Length == 0)
+    {
+        <p class="oc-capture-hint">@L["Plan_CaptureHint"]</p>
+    }
+</form>
+
+@code {
+    private string _text = "";
+    private bool _literal;
+    private bool _flash;
+
+    [Parameter] public Guid? ProjectId { get; set; }
+    [Parameter] public DateOnly? Date { get; set; }
+    [Parameter] public string? EventId { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    /// <summary>Shows a line explaining what can be typed while the field is empty.</summary>
+    [Parameter] public bool ShowHint { get; set; }
+    [Parameter] public EventCallback<OnCue.Core.Planner.PlanTask> OnAdded { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private OnCue.Core.Planner.QuickTask Parsed => _literal
+        ? new OnCue.Core.Planner.QuickTask(_text.Trim(), null, null, false)
+        : OnCue.Core.Planner.QuickTaskParser.Parse(_text, Today, Planner.Projects);
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _text = e.Value?.ToString() ?? "";
+        if (_text.Length == 0)
+        {
+            _literal = false;
+        }
+    }
+
+    private async Task AddAsync()
+    {
+        var parsed = Parsed;
+        if (parsed.Title.Length == 0)
+        {
+            return;
+        }
+
+        await Planner.EnsureLoadedAsync();
+        var task = await Planner.SaveTaskAsync(new OnCue.Core.Planner.PlanTask
+        {
+            Title = parsed.Title,
+            ProjectId = parsed.ProjectId ?? ProjectId,
+            Date = parsed.Date ?? Date,
+            EventId = parsed.Date is null ? EventId : null,
+            Starred = parsed.Starred,
+        });
+        Haptics.Play(HapticKind.Success);
+        _text = "";
+        _literal = false;
+        _flash = true;
+        StateHasChanged();
+        await OnAdded.InvokeAsync(task);
+        await Task.Delay(450);
+        _flash = false;
+    }
+}

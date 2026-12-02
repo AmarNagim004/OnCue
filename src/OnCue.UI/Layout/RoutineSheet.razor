@@ -1,0 +1,126 @@
+@implements IDisposable
+@inject PlanSheetService Sheets
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject NavigationManager Nav
+@inject TimeProvider Clock
+@using OnCue.Core.Planner
+@*
+    Ticking off a routine for one day: big rows, a segmented bar that fills, and a small celebration when every
+    item is done. The checkboxes are fresh again the next day the routine is on.
+*@
+<OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@(_routine?.Name)" FitContent OnClosedCallback="OnClosed">
+    <HeaderEnd>
+        @if (_routine is not null)
+        {
+            <OcIconButton Icon="edit" Label="@L["Routine_Edit"]" Variant="IconButtonVariant.Tonal" Small OnClick="Edit" />
+        }
+        <OcIconButton Icon="close" Label="@L["Common_Close"]" Variant="IconButtonVariant.Tonal" Small OnClick="() => OnOpenChanged(false)" />
+    </HeaderEnd>
+    <ChildContent>
+        @if (_routine is { } r)
+        {
+            var done = r.Items.Count(i => Checked.Contains(i.Id));
+            var complete = r.Items.Count > 0 && done == r.Items.Count;
+            <div class="routine-run @(complete ? "is-complete" : null)" style="--pc: var(--event-@r.Color)">
+                <div class="routine-run-head">
+                    <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true">@PlanFormat.Mark(r)</span>
+                    <div class="routine-run-text">
+                        <span class="routine-run-day">@UiFormat.DayTitle(Sheets.RoutineDay, Today, L)</span>
+                        <span class="routine-run-count tabular" aria-live="polite">
+                            @(complete ? L["Routine_AllDone"].Value : L["Routine_Progress", done, r.Items.Count].Value)
+                        </span>
+                    </div>
+                    @if (complete)
+                    {
+                        <span class="routine-run-party" aria-hidden="true">
+                            @for (var i = 0; i < 12; i++)
+                            {
+                                <i style="--a: @(i * 30)deg; --k: @(i % 4)"></i>
+                            }
+                        </span>
+                    }
+                </div>
+                <span class="oc-routine-segs oc-routine-segs--lg" aria-hidden="true">
+                    @for (var i = 0; i < r.Items.Count; i++)
+                    {
+                        <i class="@(Checked.Contains(r.Items[i].Id) ? "is-on" : null)" style="--k: @i"></i>
+                    }
+                </span>
+                <ul class="routine-run-items">
+                    @foreach (var item in r.Items)
+                    {
+                        var id = item.Id;
+                        var on = Checked.Contains(id);
+                        <li class="routine-run-item @(on ? "is-done" : null)">
+                            <OcTaskCheck Checked="on" Color="@r.Color" Label="@item.Text" OnToggle="v => SetAsync(id, v)" />
+                            <span class="routine-run-item-text" @onclick="() => SetAsync(id, !on)"><span>@item.Text</span></span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private bool _open;
+    private Routine? _routine;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private IReadOnlyList<Guid> Checked => _routine is null ? [] : Planner.CheckedOn(_routine.Id, Sheets.RoutineDay);
+
+    protected override void OnInitialized()
+    {
+        Sheets.Changed += OnChanged;
+        Planner.Changed += OnChanged;
+    }
+
+    private void OnChanged() => InvokeAsync(() =>
+    {
+        if (Sheets.RoutineId is { } id && Planner.GetRoutine(id) is { } routine)
+        {
+            _routine = routine;
+            _open = true;
+        }
+        else if (_open)
+        {
+            _open = false;
+        }
+
+        StateHasChanged();
+    });
+
+    private Task SetAsync(Guid item, bool on) =>
+        _routine is null ? Task.CompletedTask : Planner.SetCheckedAsync(_routine.Id, Sheets.RoutineDay, item, on);
+
+    private void OnOpenChanged(bool open)
+    {
+        if (!open)
+        {
+            _open = false;
+            Sheets.CloseRoutine();
+        }
+    }
+
+    private void OnClosed()
+    {
+        if (!_open)
+        {
+            _routine = null;
+        }
+    }
+
+    private void Edit()
+    {
+        var id = _routine?.Id;
+        _open = false;
+        Sheets.CloseRoutine();
+        Nav.NavigateTo($"plan/routines/{id}");
+    }
+
+    public void Dispose()
+    {
+        Sheets.Changed -= OnChanged;
+        Planner.Changed -= OnChanged;
+    }
+}

@@ -19,4 +19,9 @@ namespace OnCue.Core.Storage;
 [JsonSerializable(typeof(OnCue.Core.Alarms.Alarm))]
 [JsonSerializable(typeof(OnCue.Core.Alarms.AlarmRuntime))]
 [JsonSerializable(typeof(OnCue.Core.WakeUp.WakeUpSettings))]
+[JsonSerializable(typeof(OnCue.Core.Planner.PlanTask))]
+[JsonSerializable(typeof(OnCue.Core.Planner.PlanProject))]
+[JsonSerializable(typeof(OnCue.Core.Planner.PlanNote))]
+[JsonSerializable(typeof(OnCue.Core.Planner.Routine))]
+[JsonSerializable(typeof(OnCue.Core.Planner.RoutineDay))]
 public sealed partial class CoreJson : JsonSerializerContext;

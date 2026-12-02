@@ -867,3 +867,9 @@ export function focusSelector(selector) {
   const el = document.querySelector(selector);
   el?.focus({ preventScroll: true });
 }
+
+/** Plan: Enter in a single-line title ends editing (blur saves it). */
+export function blurActive() {
+  const el = document.activeElement;
+  if (el && el instanceof HTMLElement) el.blur();
+}

@@ -1,5 +1,42 @@
 # Changelog
 
+## Milestone 19: Plan (2026-12-02)
+
+A new **Plan** tab for work and school: projects with their to-dos, notes and progress, general notes, and routines that come back on your workdays. It's linked to your calendar and syncs with your account.
+
+### Projects
+- A project per course, assignment or work stream: a name, an emoji, a colour and an optional **deadline** ("5 days left").
+- **Progress:** a ring with the percentage done, open / done / overdue counts, and bars for what you finished on each of the last 7 days.
+- **Linked to your calendar:** pick a calendar and, if you like, a course code or word the events must contain (e.g. `INFDB01`); the editor shows how many events match. The project then shows its **next class or shift**, appears under **Today → To do** on days with its events, and its to-dos can be due "Next class".
+- Each project has its to-dos and its notes (a tab each). Done to-dos fold into "Done (n)", which can be cleared. Finished projects move to "Finished projects"; deleting one takes its to-dos and notes with it, with Undo.
+
+### To-dos
+- **Quick add** understands a day, a project and a star: `Hand in report friday #Databases !`. Chips show what it understood while you type (English and Dutch: vrijdag, morgen, volgende week…); × keeps the text as typed.
+- Tap a to-do for its sheet: rename, star, the day (Today, Tomorrow, Next class, the next shift of a work schedule, any date), the project, and notes. **Checklist lines in the notes are its steps**, and the list shows "2/5".
+- Ticking one off: the circle pops and throws sparks in the project's colour, the title strikes through, and the row folds away. Swipe left to delete, with Undo.
+- Plan shows **Today** (due today and overdue, with a progress ring that turns green, with confetti, once everything is done), **This week**, and **Anytime** (no day, no project).
+- **In an event's details** (a lesson, a shift) there's now a To-dos section: what you add there is due that day, linked to that event, and lands in the project the event belongs to.
+- **Calendar:** each day lists its to-dos, and "To-do for this day" adds one.
+
+### Notes
+- General notes and notes in a project, as paper cards with a folded corner, tinted in a colour of your choice. Bold, lists and checklists as in event notes. Pin a note to keep it first. An empty new note isn't kept.
+
+### Routines
+- A checklist that comes back with fresh checkboxes **every day, on chosen weekdays, or on the days a calendar has events** ("Before work" on every shift of your work schedule). It shows on Plan and Today on those days; tick the items in a sheet whose bar fills segment by segment.
+
+### Sync
+- Projects, to-dos, notes, routines and their ticks sync with your account like everything else (newest change wins).
+- **Update the server before the phones** (push `main`; Fly deploys it). The current server doesn't know the new data yet and would refuse it until then; nothing is lost in the meantime (it waits on the phone). From now on the server accepts new kinds of data before it knows them, and a phone that updates fetches the new kinds once from the start, so the order doesn't matter in future.
+
+### Tests
+- 397 Core unit tests (+20): what's due today and overdue, ticking off and restarting, deleting a project with Undo, progress and the 7-day bars, projects matched by course code with their next class, routines by calendar and weekday with fresh ticks per day, quick add (day words in English and Dutch, titles left alone, `#project`, `!`), and that every Plan document syncs with `updatedAt`.
+- 21 end-to-end tests (+2): a project, to-dos, a note and routine ticks go from the phone to the web and a tick comes back; a phone that was linked before Plan existed fetches the Plan data made elsewhere once after updating.
+
+### Verified
+- Core and end-to-end tests; the Android (Release, 0 warnings), iOS (Release, compile; only the older `BGTaskScheduler.Submit` warning) and web (Release, 0 warnings) builds.
+- Web, in the browser (phone size and desktop): first visit with starters → new project → quick add with chips (Friday, Starred, Today) → ticking (sparks, fold, ring 33 %, today's bar) → to-do sheet with steps (1/2) → Plan's Today ring and This week → a new note (title, then text, colour, project, pin) as a card in the project → a routine ticked to "All done" with confetti → Today's To do (routine and linked project with its lesson time) → a to-do added from an event's details → linking the project to a calendar with a match (count and next event shown live) → the two-column desktop layout.
+- **Not verified:** on phones (`docs/test-checklists/m19-plan.md`), with your HR timetable and work schedule, Dutch, light mode, and syncing between the iPhone and the web.
+
 ## Milestone 15: Accounts and sync (2026-12-02)
 
 Sign in, and the iPhone you already use and the web show the same calendars, events, notes, alarms and settings. Signing in never loses anything. (M13 and M14 are still to come; you asked for this one first.)

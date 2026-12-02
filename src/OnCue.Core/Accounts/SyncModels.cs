@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using OnCue.Core.Alarms;
 using OnCue.Core.Calendars.Sync;
+using OnCue.Core.Planner;
 using OnCue.Core.Storage;
 using OnCue.Core.WakeUp;
 
@@ -34,7 +35,33 @@ public static class SyncCollections
         CalendarStore.SchedulesCollection,
         AlarmService.AlarmsCollection,
         WakeUpService.Collection,
+        PlannerStore.TasksCollection,
+        PlannerStore.ProjectsCollection,
+        PlannerStore.NotesCollection,
+        PlannerStore.RoutinesCollection,
+        PlannerStore.RoutineDaysCollection,
     ];
+
+    /// <summary>
+    /// The documents milestone 15 synced. A device linked then (whose <see cref="AccountState.Collections"/> is
+    /// empty) fetches the collections added since once from the start (<c>AccountService</c>), since its cursor
+    /// already moved past them while it ignored them.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> FirstRelease =
+    [
+        CalendarStore.SourcesCollection,
+        CalendarStore.EventsCollection,
+        CalendarStore.OverlaysCollection,
+        CalendarStore.SettingsCollection,
+        CalendarStore.ManualCollection,
+        CalendarStore.SeriesCollection,
+        CalendarStore.SchedulesCollection,
+        AlarmService.AlarmsCollection,
+        WakeUpService.Collection,
+    ];
+
+    /// <summary>What this device has armed and scheduled: never leaves the device (the server refuses it).</summary>
+    public static readonly IReadOnlyList<string> DeviceOnly = [AlarmService.RuntimeCollection, Reminders.ReminderService.Collection];
 
     /// <summary>Everything the server accepts: the documents plus the secrets.</summary>
     public static readonly IReadOnlyList<string> All = [.. Documents, Secrets];
@@ -42,6 +69,15 @@ public static class SyncCollections
     public static bool IsDocument(string collection) => Documents.Contains(collection, StringComparer.Ordinal);
 
     public static bool IsSynced(string collection) => All.Contains(collection, StringComparer.Ordinal);
+
+    /// <summary>
+    /// What the server stores: the known collections, and any other plain lower-case name, so a newer app's new
+    /// collection syncs before the server is updated. Refused: device state (<see cref="DeviceOnly"/>) and
+    /// bookkeeping (names starting with "_").
+    /// </summary>
+    public static bool IsAcceptedByServer(string collection) =>
+        IsSynced(collection) ||
+        (!DeviceOnly.Contains(collection, StringComparer.Ordinal) && collection.Length is > 0 and <= 32 && collection[0] is >= 'a' and <= 'z' && collection.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'));
 
     /// <summary>Only subscription URLs sync; the account's own tokens never do.</summary>
     public static bool IsSyncedSecret(string key) => key.StartsWith(CalendarSyncService.SecretKeyPrefix, StringComparison.Ordinal);
@@ -53,6 +89,10 @@ public static class SyncCollections
         CalendarStore.ManualCollection,
         CalendarStore.SchedulesCollection,
         AlarmService.AlarmsCollection,
+        PlannerStore.TasksCollection,
+        PlannerStore.ProjectsCollection,
+        PlannerStore.NotesCollection,
+        PlannerStore.RoutinesCollection,
     ];
 }
 
@@ -217,6 +257,9 @@ public sealed record AccountState
     public long Cursor { get; init; }
 
     public DateTimeOffset? LastSyncAt { get; init; }
+
+    /// <summary>The document collections this device has fully fetched. Empty: those of milestone 15.</summary>
+    public IReadOnlyList<string> Collections { get; init; } = [];
 
     public DateTimeOffset UpdatedAt { get; init; }
 }

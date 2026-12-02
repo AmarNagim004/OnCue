@@ -5,6 +5,7 @@ using OnCue.Core.Abstractions;
 using OnCue.Core.Alarms;
 using OnCue.Core.Calendars;
 using OnCue.Core.Storage;
+using OnCue.Core.Planner;
 using OnCue.Core.WakeUp;
 
 namespace OnCue.Core.Accounts;
@@ -58,6 +59,7 @@ public sealed class AccountService : IDisposable
     private readonly CalendarStore _calendar;
     private readonly AlarmService _alarms;
     private readonly WakeUpService _wakeUp;
+    private readonly PlannerStore _planner;
     private readonly TimeProvider _clock;
     private readonly SemaphoreSlim _run = new(1, 1);
     private readonly SemaphoreSlim _startGate = new(1, 1);
@@ -70,8 +72,9 @@ public sealed class AccountService : IDisposable
     private bool _again;
 
     public AccountService(SyncingKeyValueStore store, SyncingSecureStore secrets, AccountApi api, IAccountPlatform platform,
-        CalendarStore calendar, AlarmService alarms, WakeUpService wakeUp, TimeProvider clock)
+        CalendarStore calendar, AlarmService alarms, WakeUpService wakeUp, PlannerStore planner, TimeProvider clock)
     {
+        _planner = planner;
         _store = store;
         _secrets = secrets;
         _api = api;
@@ -471,7 +474,8 @@ public sealed class AccountService : IDisposable
                 Changed?.Invoke();
             }
 
-            await SaveStateAsync(s => s with { Linked = true, Cursor = cursor, LastSyncAt = _clock.GetUtcNow() }).ConfigureAwait(false);
+            await SaveStateAsync(s => s with { Linked = true, Cursor = cursor, LastSyncAt = _clock.GetUtcNow(), Collections = SyncCollections.Documents })
+                .ConfigureAwait(false);
             await ReloadAsync(SyncCollections.All).ConfigureAwait(false);
             SetPhase(AccountPhase.Linked);
             StartTimers();
@@ -536,6 +540,7 @@ public sealed class AccountService : IDisposable
                 IsSyncing = true;
                 Changed?.Invoke();
                 await PushOutboxAsync(reload, ct).ConfigureAwait(false);
+                await CatchUpCollectionsAsync(reload, ct).ConfigureAwait(false);
                 await PullAsync(reload, ct).ConfigureAwait(false);
             }
             while (_again);
@@ -602,6 +607,40 @@ public sealed class AccountService : IDisposable
             {
                 reload.Add(collection);
             }
+        }
+    }
+
+    /// <summary>
+    /// After an app update that syncs new collections: an older version skipped them while its cursor moved on, so
+    /// fetch those collections once from the start (other devices' items in them would be missed otherwise).
+    /// </summary>
+    private async Task CatchUpCollectionsAsync(HashSet<string> reload, CancellationToken ct)
+    {
+        var known = State.Collections.Count == 0 ? SyncCollections.FirstRelease : State.Collections;
+        var missing = SyncCollections.Documents.Except(known, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        if (missing.Count > 0)
+        {
+            long cursor = 0;
+            while (true)
+            {
+                var page = await _api.PullAsync(cursor, device: null, PageSize, ct).ConfigureAwait(false);
+                var wanted = page.Changes.Where(c => missing.Contains(c.Collection)).ToList();
+                foreach (var collection in await ApplyAsync(wanted, overwritePending: false).ConfigureAwait(false))
+                {
+                    reload.Add(collection);
+                }
+
+                cursor = page.Version;
+                if (!page.More)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (State.Collections.Count != SyncCollections.Documents.Count || missing.Count > 0)
+        {
+            await SaveStateAsync(s => s with { Collections = SyncCollections.Documents }).ConfigureAwait(false);
         }
     }
 
@@ -713,6 +752,11 @@ public sealed class AccountService : IDisposable
             if (set.Contains(WakeUpService.Collection))
             {
                 await _wakeUp.ReloadAsync().ConfigureAwait(false);
+            }
+
+            if (PlannerStore.Collections.Any(set.Contains))
+            {
+                await _planner.ReloadAsync().ConfigureAwait(false);
             }
         }
         catch (Exception)

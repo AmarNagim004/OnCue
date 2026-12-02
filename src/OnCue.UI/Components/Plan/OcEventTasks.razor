@@ -1,0 +1,61 @@
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject TimeProvider Clock
+@using OnCue.Core.Planner
+@*
+    To-dos for one event, in its detail sheet ("bring laptop", "hand in chapter 2"). They are due on the event's
+    day and go to the project the event belongs to (its calendar link / course match), if there is one.
+*@
+<section class="detail-section oc-event-tasks" aria-labelledby="detail-tasks-h">
+    <h4 id="detail-tasks-h" class="detail-section-title">
+        @L["Event_Todos"]
+        @if (_tasks.Count > 0)
+        {
+            <span class="oc-event-tasks-count tabular">@_tasks.Count(t => t.IsDone)/@_tasks.Count</span>
+        }
+    </h4>
+    @if (_tasks.Count > 0)
+    {
+        <div class="oc-tasklist">
+            @foreach (var t in _tasks)
+            {
+                <OcTaskRow @key="t.Id" Item="t" ShowDue="false" ShowProject="@(t.ProjectId != _project?.Id)" ShowLink="false" LingerOnToggle="false" />
+            }
+        </div>
+    }
+    <OcTaskCapture Compact EventId="@Event.Id" Date="Event.LocalStartDate(Clock.LocalTimeZone)" ProjectId="_project?.Id"
+                   Placeholder="@L["Event_TodoPlaceholder"]" />
+    @if (_project is { } p)
+    {
+        <a class="oc-event-tasks-project" href="plan/projects/@p.Id" style="--pc: var(--event-@p.Color)">
+            <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(p)</span> @L["Event_InProject", p.Name]
+            <OcIcon Name="chevron-right" Size="14" />
+        </a>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<PlanTask> _tasks = [];
+    private PlanProject? _project;
+
+    [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        await Planner.EnsureLoadedAsync();
+        Compute();
+    }
+
+    protected override void OnParametersSet() => Compute();
+
+    private void Compute()
+    {
+        _tasks = Planner.ForEvent(Event.Id);
+        _project = Planner.ActiveProjects.FirstOrDefault(p => PlanCalendar.Matches(p, Event));
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose() => Planner.Changed -= OnChanged;
+}

@@ -748,4 +748,160 @@
   <data name="AccountError_GoogleUnavailable" xml:space="preserve"><value>Inloggen met Google is op deze server niet ingesteld.</value></data>
   <data name="AccountError_Expired" xml:space="preserve"><value>Dat duurde te lang. Probeer het opnieuw.</value></data>
   <data name="AccountError_Server" xml:space="preserve"><value>Er ging iets mis op de server. Probeer het later opnieuw.</value></data>
+  <data name="Common_New" xml:space="preserve"><value>Nieuw</value></data>
+  <data name="Nav_Plan" xml:space="preserve"><value>Plan</value></data>
+  <data name="Event_Todos" xml:space="preserve"><value>To-do's</value></data>
+  <data name="Event_TodoPlaceholder" xml:space="preserve"><value>To-do hiervoor toevoegen…</value></data>
+  <data name="Event_InProject" xml:space="preserve"><value>In {0}</value></data>
+  <data name="Note_New" xml:space="preserve"><value>Nieuwe notitie</value></data>
+  <data name="Note_Untitled" xml:space="preserve"><value>Naamloze notitie</value></data>
+  <data name="Note_TitlePlaceholder" xml:space="preserve"><value>Titel</value></data>
+  <data name="Note_TitleLabel" xml:space="preserve"><value>Titel van de notitie</value></data>
+  <data name="Note_BodyPlaceholder" xml:space="preserve"><value>Schrijf maar raak… Met de balk maak je vet, lijstjes en checklists.</value></data>
+  <data name="Note_Color" xml:space="preserve"><value>Kleur</value></data>
+  <data name="Note_ColorNone" xml:space="preserve"><value>Geen kleur</value></data>
+  <data name="Note_General" xml:space="preserve"><value>Algemene notitie</value></data>
+  <data name="Note_Pin" xml:space="preserve"><value>Bovenaan vastzetten</value></data>
+  <data name="Note_Unpin" xml:space="preserve"><value>Losmaken</value></data>
+  <data name="Note_Pinned" xml:space="preserve"><value>Vastgezet</value></data>
+  <data name="Note_Edited" xml:space="preserve"><value>Bewerkt {0}</value></data>
+  <data name="Note_Deleted" xml:space="preserve"><value>Notitie verwijderd</value></data>
+  <data name="Note_Missing" xml:space="preserve"><value>Deze notitie bestaat niet meer.</value></data>
+  <data name="Plan_Title" xml:space="preserve"><value>Plan</value></data>
+  <data name="Plan_CaptureLabel" xml:space="preserve"><value>Nieuwe to-do</value></data>
+  <data name="Plan_CapturePlaceholder" xml:space="preserve"><value>To-do toevoegen…</value></data>
+  <data name="Plan_CaptureToday" xml:space="preserve"><value>To-do voor vandaag…</value></data>
+  <data name="Plan_CaptureDay" xml:space="preserve"><value>To-do voor deze dag…</value></data>
+  <data name="Plan_CaptureAdd" xml:space="preserve"><value>Toevoegen</value></data>
+  <data name="Plan_CaptureLiteral" xml:space="preserve"><value>Laten zoals getypt</value></data>
+  <data name="Plan_CaptureHint" xml:space="preserve"><value>Probeer: Verslag inleveren vrijdag #Databases ! (een dag, een #project, ! voor een ster)</value></data>
+  <data name="Plan_EmptyTitle" xml:space="preserve"><value>Je werk en studie op één plek</value></data>
+  <data name="Plan_EmptyBody" xml:space="preserve"><value>Maak een project per vak of werkstroom, noteer notities en to-do's en zie je voortgang groeien.</value></data>
+  <data name="Plan_StartProject" xml:space="preserve"><value>Start een project</value></data>
+  <data name="Plan_StartProjectBody" xml:space="preserve"><value>Een vak, een opdracht, een werkstroom. Koppel het aan je rooster.</value></data>
+  <data name="Plan_StartNote" xml:space="preserve"><value>Schrijf een notitie</value></data>
+  <data name="Plan_StartNoteBody" xml:space="preserve"><value>Collegeaantekeningen, notulen, ideeën.</value></data>
+  <data name="Plan_StartRoutine" xml:space="preserve"><value>Maak een routine</value></data>
+  <data name="Plan_StartRoutineBody" xml:space="preserve"><value>Een checklist voor elke werk- of schooldag.</value></data>
+  <data name="Plan_ProgressAria" xml:space="preserve"><value>{0} van {1} klaar</value></data>
+  <data name="Plan_HeroNothing" xml:space="preserve"><value>Niets gepland. Voeg hierboven een to-do toe.</value></data>
+  <data name="Plan_HeroStart" xml:space="preserve"><value>Nog {0} te gaan. Dat lukt je.</value></data>
+  <data name="Plan_HeroLeft" xml:space="preserve"><value>Nog {0}. Lekker bezig!</value></data>
+  <data name="Plan_HeroAllDone" xml:space="preserve"><value>Alles klaar voor vandaag. Goed gedaan!</value></data>
+  <data name="Plan_OverdueCount" xml:space="preserve"><value>{0} te laat</value></data>
+  <data name="Plan_DoneToday" xml:space="preserve"><value>Vandaag klaar: {0}</value></data>
+  <data name="Plan_Upcoming" xml:space="preserve"><value>Deze week</value></data>
+  <data name="Plan_Later" xml:space="preserve"><value>Nog {0} later</value></data>
+  <data name="Plan_Anytime" xml:space="preserve"><value>Ooit</value></data>
+  <data name="Plan_Projects" xml:space="preserve"><value>Projecten</value></data>
+  <data name="Plan_FinishedProjects" xml:space="preserve"><value>Afgeronde projecten ({0})</value></data>
+  <data name="Plan_Notes" xml:space="preserve"><value>Notities</value></data>
+  <data name="Plan_NotesEmpty" xml:space="preserve"><value>Nog geen notities. Schrijf er een.</value></data>
+  <data name="Plan_Routines" xml:space="preserve"><value>Routines</value></data>
+  <data name="Plan_RoutinesEmpty" xml:space="preserve"><value>Een checklist die terugkomt, bijvoorbeeld voor elke dienst.</value></data>
+  <data name="Plan_ProjectEmpty" xml:space="preserve"><value>Nog geen to-do's</value></data>
+  <data name="Plan_AllDone" xml:space="preserve"><value>Alles klaar</value></data>
+  <data name="Plan_OpenCount" xml:space="preserve"><value>{0} open</value></data>
+  <data name="Plan_DeadlineToday" xml:space="preserve"><value>Vandaag inleveren</value></data>
+  <data name="Plan_DeadlineTomorrow" xml:space="preserve"><value>Morgen inleveren</value></data>
+  <data name="Plan_DaysLeft" xml:space="preserve"><value>Nog {0} dagen</value></data>
+  <data name="Plan_DayLate" xml:space="preserve"><value>1 dag te laat</value></data>
+  <data name="Plan_DaysLate" xml:space="preserve"><value>{0} dagen te laat</value></data>
+  <data name="Plan_TodoTitle" xml:space="preserve"><value>To-do</value></data>
+  <data name="Plan_TodoForDay" xml:space="preserve"><value>To-do's</value></data>
+  <data name="Plan_Open" xml:space="preserve"><value>Plan</value></data>
+  <data name="Plan_AddForDay" xml:space="preserve"><value>To-do voor deze dag</value></data>
+  <data name="Project_New" xml:space="preserve"><value>Nieuw project</value></data>
+  <data name="Project_Edit" xml:space="preserve"><value>Project bewerken</value></data>
+  <data name="Project_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Project_NamePlaceholder" xml:space="preserve"><value>bijv. Databases, Scriptie, Lancering website</value></data>
+  <data name="Project_Mark" xml:space="preserve"><value>Icoon</value></data>
+  <data name="Project_MarkLetter" xml:space="preserve"><value>Eerste letter</value></data>
+  <data name="Project_MarkOwn" xml:space="preserve"><value>Eigen</value></data>
+  <data name="Project_Color" xml:space="preserve"><value>Kleur</value></data>
+  <data name="Project_Deadline" xml:space="preserve"><value>Deadline</value></data>
+  <data name="Project_DeadlineClear" xml:space="preserve"><value>Deadline weghalen</value></data>
+  <data name="Project_Link" xml:space="preserve"><value>Gekoppeld aan je agenda</value></data>
+  <data name="Project_LinkHint" xml:space="preserve"><value>Het project staat dan op Vandaag op dagen met zijn lessen of diensten, en to-do's kunnen "volgende les" af moeten.</value></data>
+  <data name="Project_LinkCalendar" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Project_LinkNone" xml:space="preserve"><value>Niet gekoppeld</value></data>
+  <data name="Project_LinkAny" xml:space="preserve"><value>Elke agenda</value></data>
+  <data name="Project_Match" xml:space="preserve"><value>Alleen afspraken met</value></data>
+  <data name="Project_MatchPlaceholder" xml:space="preserve"><value>bijv. een vakcode</value></data>
+  <data name="Project_MatchHint" xml:space="preserve"><value>Gezocht in de titel en het vak, bijv. INFDEV01. Leeg laten voor de hele agenda.</value></data>
+  <data name="Project_MatchCount" xml:space="preserve"><value>Passende afspraken in de komende 60 dagen: {0}</value></data>
+  <data name="Project_MatchNext" xml:space="preserve"><value>volgende: {0}, {1}</value></data>
+  <data name="Project_MatchNone" xml:space="preserve"><value>Geen passende afspraken in de komende 60 dagen.</value></data>
+  <data name="Project_Finish" xml:space="preserve"><value>Project afronden</value></data>
+  <data name="Project_Reopen" xml:space="preserve"><value>Project heropenen</value></data>
+  <data name="Project_Finished" xml:space="preserve"><value>{0} afgerond. Goed gedaan!</value></data>
+  <data name="Project_Reopened" xml:space="preserve"><value>{0} is weer open</value></data>
+  <data name="Project_FinishedBadge" xml:space="preserve"><value>Afgerond</value></data>
+  <data name="Project_Delete" xml:space="preserve"><value>Project verwijderen</value></data>
+  <data name="Project_Deleted" xml:space="preserve"><value>{0} verwijderd</value></data>
+  <data name="Project_Missing" xml:space="preserve"><value>Dit project bestaat niet meer.</value></data>
+  <data name="Project_StatOpen" xml:space="preserve"><value>open</value></data>
+  <data name="Project_StatDone" xml:space="preserve"><value>klaar</value></data>
+  <data name="Project_StatOverdue" xml:space="preserve"><value>te laat</value></data>
+  <data name="Project_WeekDone" xml:space="preserve"><value>{0} klaar in de laatste 7 dagen</value></data>
+  <data name="Project_WeekAria" xml:space="preserve"><value>To-do's klaar in de laatste 7 dagen: {0}</value></data>
+  <data name="Project_Next" xml:space="preserve"><value>Volgende: {0}</value></data>
+  <data name="Project_TabTasks" xml:space="preserve"><value>To-do's · {0}</value></data>
+  <data name="Project_TabNotes" xml:space="preserve"><value>Notities · {0}</value></data>
+  <data name="Project_CapturePlaceholder" xml:space="preserve"><value>To-do toevoegen aan {0}…</value></data>
+  <data name="Project_NoTasks" xml:space="preserve"><value>Nog geen to-do's</value></data>
+  <data name="Project_NoTasksBody" xml:space="preserve"><value>Voeg hierboven de eerste toe. Typ een dag zoals "vrijdag" om hem te plannen.</value></data>
+  <data name="Project_AllDone" xml:space="preserve"><value>Alles hier is klaar.</value></data>
+  <data name="Project_DoneCount" xml:space="preserve"><value>Klaar ({0})</value></data>
+  <data name="Project_ClearDone" xml:space="preserve"><value>Opruimen</value></data>
+  <data name="Project_Cleared" xml:space="preserve"><value>Afgeronde to-do's opgeruimd: {0}</value></data>
+  <data name="Routine_New" xml:space="preserve"><value>Nieuwe routine</value></data>
+  <data name="Routine_Edit" xml:space="preserve"><value>Routine bewerken</value></data>
+  <data name="Routine_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Routine_NamePlaceholder" xml:space="preserve"><value>bijv. Voor het werk, Tas inpakken</value></data>
+  <data name="Routine_When" xml:space="preserve"><value>Wanneer</value></data>
+  <data name="Routine_EveryDay" xml:space="preserve"><value>Elke dag</value></data>
+  <data name="Routine_SomeDays" xml:space="preserve"><value>Sommige dagen</value></data>
+  <data name="Routine_CalendarDays" xml:space="preserve"><value>Agendadagen</value></data>
+  <data name="Routine_Days" xml:space="preserve"><value>Dagen</value></data>
+  <data name="Routine_Calendar" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Routine_EveryDayHint" xml:space="preserve"><value>Elke ochtend nieuwe vinkjes.</value></data>
+  <data name="Routine_NextOn" xml:space="preserve"><value>Volgende: {0}</value></data>
+  <data name="Routine_NoDays" xml:space="preserve"><value>Deze agenda heeft geen afspraken in de komende 60 dagen.</value></data>
+  <data name="Routine_WhenCalendar" xml:space="preserve"><value>Dagen met {0}</value></data>
+  <data name="Routine_MissingCalendar" xml:space="preserve"><value>een verwijderde agenda</value></data>
+  <data name="Routine_Checklist" xml:space="preserve"><value>Checklist</value></data>
+  <data name="Routine_Item" xml:space="preserve"><value>Punt {0}</value></data>
+  <data name="Routine_Items" xml:space="preserve"><value>{0} om af te vinken</value></data>
+  <data name="Routine_AddItem" xml:space="preserve"><value>Punt toevoegen…</value></data>
+  <data name="Routine_MoveUp" xml:space="preserve"><value>Omhoog</value></data>
+  <data name="Routine_RemoveItem" xml:space="preserve"><value>Weghalen</value></data>
+  <data name="Routine_Delete" xml:space="preserve"><value>Routine verwijderen</value></data>
+  <data name="Routine_Deleted" xml:space="preserve"><value>{0} verwijderd</value></data>
+  <data name="Routine_Saved" xml:space="preserve"><value>Routine opgeslagen</value></data>
+  <data name="Routine_Missing" xml:space="preserve"><value>Deze routine bestaat niet meer.</value></data>
+  <data name="Routine_Progress" xml:space="preserve"><value>{0} van {1} klaar</value></data>
+  <data name="Routine_AllDone" xml:space="preserve"><value>Alles klaar. Fijne dag!</value></data>
+  <data name="Task_Title" xml:space="preserve"><value>To-do</value></data>
+  <data name="Task_TitleLabel" xml:space="preserve"><value>Wat moet er gebeuren</value></data>
+  <data name="Task_TitlePlaceholder" xml:space="preserve"><value>Wat moet er gebeuren?</value></data>
+  <data name="Task_Untitled" xml:space="preserve"><value>Naamloze to-do</value></data>
+  <data name="Task_Star" xml:space="preserve"><value>Ster geven</value></data>
+  <data name="Task_Unstar" xml:space="preserve"><value>Ster weghalen</value></data>
+  <data name="Task_Starred" xml:space="preserve"><value>Met ster</value></data>
+  <data name="Task_When" xml:space="preserve"><value>Wanneer</value></data>
+  <data name="Task_PickDate" xml:space="preserve"><value>Kies een datum</value></data>
+  <data name="Task_NoDate" xml:space="preserve"><value>Geen datum</value></data>
+  <data name="Task_OverdueSince" xml:space="preserve"><value>Te laat sinds {0}</value></data>
+  <data name="Task_NextEvent" xml:space="preserve"><value>Volgende les · {0}</value></data>
+  <data name="Task_NextShift" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Task_ForEvent" xml:space="preserve"><value>Voor</value></data>
+  <data name="Task_Unlink" xml:space="preserve"><value>Loskoppelen van deze afspraak</value></data>
+  <data name="Task_LinkedEvent" xml:space="preserve"><value>Gekoppeld aan een afspraak</value></data>
+  <data name="Task_Project" xml:space="preserve"><value>Project</value></data>
+  <data name="Task_Notes" xml:space="preserve"><value>Notities en stappen</value></data>
+  <data name="Task_NotesHint" xml:space="preserve"><value>Checklistregels zijn de stappen van de to-do; de lijst laat zien hoeveel er klaar zijn.</value></data>
+  <data name="Task_CreatedAt" xml:space="preserve"><value>Toegevoegd {0}</value></data>
+  <data name="Task_CompletedAt" xml:space="preserve"><value>Klaar {0}</value></data>
+  <data name="Task_Deleted" xml:space="preserve"><value>To-do verwijderd</value></data>
 </root>

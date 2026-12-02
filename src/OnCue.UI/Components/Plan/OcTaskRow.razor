@@ -1,0 +1,141 @@
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject PlanSheetService Sheets
+@inject ToastService Toasts
+@inject TimeProvider Clock
+@*
+    One to-do in a list. Ticking it plays the check animation, lets the row linger a moment (so you see it done),
+    then folds it away and saves; the list moves it to its done section. Linger="false" saves straight away (lists
+    that keep done items in place). Tap the row for details; swipe left to delete (with undo).
+*@
+<div class="oc-task-wrap @(_leaving ? "is-leaving" : null)">
+    <div class="oc-task-fold">
+        <OcSwipeRow Label="@L["Common_Delete"]" OnAction="DeleteAsync">
+            <div class="oc-task @(Done ? "is-done" : null) @(Overdue ? "is-overdue" : null)" style="@ColorStyle">
+                <OcTaskCheck Checked="Done" Color="@Project?.Color" Label="@Item.Title" OnToggle="ToggleAsync" />
+                <button type="button" class="oc-task-body" @onclick="() => Sheets.OpenTask(Item.Id)">
+                    <span class="oc-task-title">
+                        @if (Item.Starred)
+                        {
+                            <span class="oc-task-star" aria-label="@L["Task_Starred"]"><OcIcon Name="star" Size="14" /></span>
+                        }
+                        <span class="oc-task-text">@(string.IsNullOrWhiteSpace(Item.Title) ? L["Task_Untitled"] : Item.Title)</span>
+                    </span>
+                    @if (HasMeta)
+                    {
+                        <span class="oc-task-meta">
+                            @if (ShowDue && Item.Date is { } date)
+                            {
+                                <span class="oc-task-due @(Overdue ? "is-overdue" : date == Today ? "is-today" : null)">
+                                    <OcIcon Name="@(Overdue ? "warning" : "calendar-day")" Size="13" />
+                                    @PlanFormat.Due(date, Today, L)
+                                </span>
+                            }
+                            @if (ShowLink && Item.EventId is not null)
+                            {
+                                <span class="oc-task-tag" title="@L["Task_LinkedEvent"]"><OcIcon Name="link" Size="13" /></span>
+                            }
+                            @if (PlanFormat.Steps(Item) is { } steps)
+                            {
+                                <span class="oc-task-tag @(steps.Done == steps.Total ? "is-complete" : null)">
+                                    <OcIcon Name="list-checks" Size="13" /> @steps.Done/@steps.Total
+                                </span>
+                            }
+                            else if (Item.Notes is not null)
+                            {
+                                <span class="oc-task-tag" title="@L["Notes_Title"]"><OcIcon Name="notes" Size="13" /></span>
+                            }
+                            @if (ShowProject && Project is { } p)
+                            {
+                                <span class="oc-task-project"><i style="background: var(--event-@p.Color)"></i>@p.Name</span>
+                            }
+                        </span>
+                    }
+                </button>
+            </div>
+        </OcSwipeRow>
+    </div>
+</div>
+
+@code {
+    private static readonly TimeSpan Linger = TimeSpan.FromMilliseconds(520);
+    private static readonly TimeSpan Fold = TimeSpan.FromMilliseconds(300);
+    private bool? _pending;
+    private bool _leaving;
+    private CancellationTokenSource? _commit;
+
+    [Parameter, EditorRequired] public OnCue.Core.Planner.PlanTask Item { get; set; } = default!;
+    [Parameter] public bool ShowProject { get; set; } = true;
+    [Parameter] public bool ShowDue { get; set; } = true;
+    /// <summary>The "linked to an event" mark (off inside that event's own sheet).</summary>
+    [Parameter] public bool ShowLink { get; set; } = true;
+    /// <summary>Let a ticked row linger and fold away before it's saved (it moves to another section).</summary>
+    [Parameter] public bool LingerOnToggle { get; set; } = true;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private bool Done => _pending ?? Item.IsDone;
+    private bool Overdue => !Done && Item.Date is { } d && d < Today;
+    private OnCue.Core.Planner.PlanProject? Project => Item.ProjectId is { } id ? Planner.GetProject(id) : null;
+    private string? ColorStyle => Project is { } p ? $"--task-color: var(--event-{p.Color})" : null;
+    private bool HasMeta => (ShowDue && Item.Date is not null) || (ShowLink && Item.EventId is not null) || Item.Notes is not null || (ShowProject && Project is not null);
+
+    protected override void OnParametersSet()
+    {
+        if (_pending is { } p && p == Item.IsDone && _commit is null)
+        {
+            _pending = null;
+            _leaving = false;
+        }
+    }
+
+    private async Task ToggleAsync(bool on)
+    {
+        _commit?.Cancel();
+        _commit = null;
+        _pending = on;
+        _leaving = false;
+        if (!LingerOnToggle)
+        {
+            await Planner.SetDoneAsync(Item.Id, on);
+            _pending = null;
+            return;
+        }
+
+        var cts = _commit = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Linger, cts.Token);
+            _leaving = true;
+            StateHasChanged();
+            await Task.Delay(Fold, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _commit = null;
+        await Planner.SetDoneAsync(Item.Id, on);
+    }
+
+    private async Task<bool> DeleteAsync()
+    {
+        if (await Planner.DeleteTaskAsync(Item.Id) is not { } removed)
+        {
+            return false;
+        }
+
+        Toasts.Show(L["Task_Deleted"], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync([removed]));
+        return true;
+    }
+
+    public void Dispose()
+    {
+        // Leaving the page mid-animation still saves the tick.
+        if (_commit is not null && _pending is { } on)
+        {
+            _commit.Cancel();
+            _ = Planner.SetDoneAsync(Item.Id, on);
+        }
+    }
+}

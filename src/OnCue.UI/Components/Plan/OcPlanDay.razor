@@ -1,0 +1,137 @@
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@using OnCue.Core.Planner
+@*
+    A day's to-dos where the calendar is: on Today (routines, projects with events today, to-dos due or overdue,
+    a quick add for today) and on Calendar (the selected day's to-dos; the quick add opens on demand).
+*@
+@if (Planner.IsLoaded && (Full || _tasks.Count > 0 || _routines.Count > 0 || _adding))
+{
+    <section class="oc-planday @Class" aria-label="@L["Plan_TodoTitle"]">
+        <OcSectionHeader Title="@(Full ? L["Plan_TodoTitle"].Value : L["Plan_TodoForDay"].Value)">
+            <Action>
+                @if (Full)
+                {
+                    <a class="oc-planday-link" href="plan">@L["Plan_Open"] <OcIcon Name="chevron-right" Size="14" /></a>
+                }
+                else if (!_adding)
+                {
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="() => _adding = true">@L["Plan_AddForDay"]</OcButton>
+                }
+            </Action>
+        </OcSectionHeader>
+
+        @if (_routines.Count > 0 || _projects.Count > 0)
+        {
+            <div class="oc-planday-strip">
+                @foreach (var r in _routines)
+                {
+                    <OcRoutineCard Routine="r" Day="Date" />
+                }
+                @foreach (var p in _projects)
+                {
+                    var next = PlanCalendar.EventsOn(p, Date, Store, Clock.LocalTimeZone).FirstOrDefault();
+                    <a class="oc-planday-project" href="plan/projects/@p.Id" style="--pc: var(--event-@p.Color)">
+                        <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(p)</span>
+                        <span class="oc-planday-project-text">
+                            <span class="oc-planday-project-name">@p.Name</span>
+                            <span class="oc-planday-project-sub">
+                                @if (next is not null && !next.IsAllDay)
+                                {
+                                    @UiFormat.Time(next.Start, Clock.LocalTimeZone)@(" · ")
+                                }
+                                @L["Plan_OpenCount", Planner.InProject(p.Id).Count(t => !t.IsDone)]
+                            </span>
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+
+        @if (_tasks.Count > 0)
+        {
+            <div class="oc-tasklist">
+                @foreach (var t in _tasks)
+                {
+                    <OcTaskRow @key="t.Id" Item="t" ShowDue="@(t.Date != Date)" />
+                }
+            </div>
+        }
+
+        @if (_doneCount > 0)
+        {
+            <p class="oc-planday-done"><OcIcon Name="check" Size="14" /> @L["Plan_DoneToday", _doneCount]</p>
+        }
+
+        @if (Full || _adding)
+        {
+            <OcTaskCapture Compact Date="Date" Placeholder="@(IsToday ? L["Plan_CaptureToday"] : L["Plan_CaptureDay"])" />
+        }
+    </section>
+}
+else if (Planner.IsLoaded)
+{
+    <button type="button" class="oc-planday-add @Class" @onclick="() => _adding = true">
+        <OcIcon Name="plus" Size="15" /> @L["Plan_AddForDay"]
+    </button>
+}
+
+@code {
+    private IReadOnlyList<PlanTask> _tasks = [];
+    private IReadOnlyList<Routine> _routines = [];
+    private IReadOnlyList<PlanProject> _projects = [];
+    private int _doneCount;
+    private bool _adding;
+    private DateOnly _for;
+
+    [Parameter] public DateOnly Date { get; set; }
+    /// <summary>Today's version: always shown, with linked projects, a link to Plan and a quick add.</summary>
+    [Parameter] public bool Full { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private bool IsToday => Date == Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        Store.Changed += OnChanged;
+        await Planner.EnsureLoadedAsync();
+        Compute();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_for != Date)
+        {
+            _for = Date;
+            _adding = false;
+        }
+
+        Compute();
+    }
+
+    private void Compute()
+    {
+        if (!Planner.IsLoaded)
+        {
+            return;
+        }
+
+        var zone = Clock.LocalTimeZone;
+        _tasks = IsToday ? Planner.OpenForToday(Date) : Planner.OpenOn(Date);
+        _doneCount = IsToday ? Planner.DoneOn(Date, zone).Count : Planner.Tasks.Count(t => t.IsDone && t.Date == Date);
+        _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(Date, Planner, Store, zone) : [];
+        _projects = Store.IsLoaded && Full ? PlanCalendar.ProjectsOn(Date, Planner, Store, zone) : [];
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose()
+    {
+        Planner.Changed -= OnChanged;
+        Store.Changed -= OnChanged;
+    }
+}

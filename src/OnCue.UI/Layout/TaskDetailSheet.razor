@@ -1,0 +1,355 @@
+@implements IDisposable
+@inject PlanSheetService Sheets
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject EventSheetService EventSheet
+@inject ToastService Toasts
+@inject TimeProvider Clock
+@inject UiInterop Ui
+@using OnCue.Core.Planner
+@*
+    A to-do's details as a sheet (a panel on the right on desktop): tick it, rename it, star it, pick its day
+    (quick picks include the project's next class and the next shift of each work schedule), its project, the
+    event it belongs to, and notes whose checkboxes are its steps. Everything saves as you go.
+*@
+<OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@L["Task_Title"]" Snaps="[0.7, 1.0]" InitialSnap="0" Side OnClosedCallback="OnClosed">
+    <HeaderEnd>
+        @if (_task is { } ht)
+        {
+            <OcIconButton Icon="star" Label="@(ht.Starred ? L["Task_Unstar"] : L["Task_Star"])" Variant="IconButtonVariant.Tonal" Small
+                          Class="@(ht.Starred ? "task-star is-on" : "task-star")" OnClick="ToggleStarAsync" />
+        }
+        <OcIconButton Icon="close" Label="@L["Common_Close"]" Variant="IconButtonVariant.Tonal" Small OnClick="() => OnOpenChanged(false)" />
+    </HeaderEnd>
+    <ChildContent>
+        @if (_task is { } t)
+        {
+            var project = t.ProjectId is { } pid ? Planner.GetProject(pid) : null;
+            var linked = t.EventId is { } eid ? Store.GetEvent(eid) : null;
+            <div class="task-detail" style="--pc: var(--event-@(project?.Color ?? "iris"))">
+                <div class="task-head">
+                    <OcTaskCheck Checked="t.IsDone" Color="@project?.Color" Large Label="@t.Title" OnToggle="SetDoneAsync" />
+                    <textarea class="task-title-input @(t.IsDone ? "is-done" : null)" rows="1" @ref="_titleInput" value="@_title" maxlength="300"
+                              placeholder="@L["Task_TitlePlaceholder"]" aria-label="@L["Task_TitleLabel"]"
+                              @oninput="e => _title = e.Value?.ToString() ?? string.Empty" @onblur="SaveTitleAsync" @onkeydown="OnTitleKey"></textarea>
+                </div>
+
+                @* ---- When ---- *@
+                <section class="task-section" aria-labelledby="task-when-h">
+                    <h4 id="task-when-h" class="task-section-title"><OcIcon Name="calendar-day" Size="15" /> @L["Task_When"]</h4>
+                    <div class="task-chips">
+                        <OcChip Label="@L["Day_Today"]" Selected="@(t.Date == Today && t.EventId is null)" SelectedChanged="@(_ => SetDateAsync(Today))" />
+                        <OcChip Label="@L["Day_Tomorrow"]" Selected="@(t.Date == Today.AddDays(1) && t.EventId is null)" SelectedChanged="@(_ => SetDateAsync(Today.AddDays(1)))" />
+                        @foreach (var pick in Picks(project))
+                        {
+                            var p = pick;
+                            <OcChip Label="@p.Label" Icon="@p.Icon" Selected="@(t.EventId == p.Event.Id)" SelectedChanged="@(_ => LinkEventAsync(p.Event))" />
+                        }
+                        <label class="oc-chip oc-tone--neutral is-selectable task-date-chip @(IsCustomDate(t) ? "is-selected" : null)">
+                            <OcIcon Name="calendar" Size="16" />
+                            <span>@(IsCustomDate(t) ? PlanFormat.Due(t.Date!.Value, Today, L) : L["Task_PickDate"])</span>
+                            <input type="date" class="task-date-input" aria-label="@L["Task_PickDate"]"
+                                   value="@(t.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" @onchange="OnDatePicked" />
+                        </label>
+                        @if (t.Date is not null)
+                        {
+                            <button type="button" class="task-clear" @onclick="() => SetDateAsync(null)">
+                                <OcIcon Name="close" Size="14" /> @L["Task_NoDate"]
+                            </button>
+                        }
+                    </div>
+                    @if (t.Date is { } due && t.Date < Today && !t.IsDone)
+                    {
+                        <p class="task-overdue"><OcIcon Name="warning" Size="14" /> @L["Task_OverdueSince", PlanFormat.Due(due, Today, L)]</p>
+                    }
+                    @if (linked is not null)
+                    {
+                        <div class="task-event" style="--event-color: var(--event-@Store.ColorFor(linked))">
+                            <button type="button" class="task-event-open" @onclick="() => OpenEvent(linked.Id)">
+                                <span class="task-event-bar" aria-hidden="true"></span>
+                                <span class="task-event-text">
+                                    <span class="task-event-label">@L["Task_ForEvent"]</span>
+                                    <span class="task-event-title">@linked.Title</span>
+                                    <span class="task-event-when tabular">@UiFormat.DayTitle(linked.LocalStartDate(Clock.LocalTimeZone), Today, L) · @UiFormat.TimeRange(linked, Clock.LocalTimeZone, L)</span>
+                                </span>
+                            </button>
+                            <OcIconButton Icon="close" Label="@L["Task_Unlink"]" Small OnClick="UnlinkAsync" />
+                        </div>
+                    }
+                </section>
+
+                @* ---- Project ---- *@
+                <section class="task-section" aria-labelledby="task-project-h">
+                    <h4 id="task-project-h" class="task-section-title"><OcIcon Name="folder" Size="15" /> @L["Task_Project"]</h4>
+                    <div class="task-projects" role="radiogroup" aria-labelledby="task-project-h">
+                        <button type="button" role="radio" aria-checked="@(t.ProjectId is null ? "true" : "false")"
+                                class="task-project @(t.ProjectId is null ? "is-selected" : null)" @onclick="() => SetProjectAsync(null)">
+                            <span class="task-project-mark"><OcIcon Name="inbox" Size="15" /></span> @L["Plan_Anytime"]
+                        </button>
+                        @foreach (var p in Planner.ActiveProjects.Concat(project is { Archived: true } ? [project] : []))
+                        {
+                            var id = p.Id;
+                            <button type="button" role="radio" aria-checked="@(t.ProjectId == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
+                                    class="task-project @(t.ProjectId == id ? "is-selected" : null)" @onclick="() => SetProjectAsync(id)">
+                                <span class="task-project-mark">@PlanFormat.Mark(p)</span> @p.Name
+                            </button>
+                        }
+                    </div>
+                </section>
+
+                @* ---- Notes / steps ---- *@
+                <section class="task-section" aria-labelledby="task-notes-h">
+                    <h4 id="task-notes-h" class="task-section-title">
+                        <OcIcon Name="list-checks" Size="15" /> @L["Task_Notes"]
+                        @if (PlanFormat.Steps(t) is { } steps)
+                        {
+                            <span class="task-steps tabular">@steps.Done/@steps.Total</span>
+                        }
+                    </h4>
+                    <OcNoteEditor @ref="_notes" Key="@t.Id.ToString()" Value="@t.Notes" OnSave="SaveNotesAsync" />
+                    <p class="task-hint">@L["Task_NotesHint"]</p>
+                </section>
+
+                <footer class="task-foot">
+                    <span>@(t.CompletedAt is { } at ? L["Task_CompletedAt", UiFormat.Ago(at, Clock.GetUtcNow(), L)] : L["Task_CreatedAt", UiFormat.Ago(t.CreatedAt, Clock.GetUtcNow(), L)])</span>
+                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" Icon="trash" OnClick="DeleteAsync">@L["Common_Delete"]</OcButton>
+                </footer>
+            </div>
+        }
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private sealed record Pick(string Label, string Icon, CalendarEvent Event);
+
+    private bool _open;
+    private PlanTask? _task;
+    private string _title = "";
+    private ElementReference _titleInput;
+    private OcNoteEditor? _notes;
+    private bool _focusTitle;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnInitialized()
+    {
+        Sheets.Changed += OnSheetsChanged;
+        Planner.Changed += OnPlannerChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTitle)
+        {
+            _focusTitle = false;
+            await Ui.TryInvokeVoidAsync("focusSelector", ".task-title-input");
+        }
+    }
+
+    private void OnSheetsChanged() => InvokeAsync(async () =>
+    {
+        if (Sheets.TaskId is { } id && Planner.GetTask(id) is { } task)
+        {
+            if (_task is not null && _task.Id != id)
+            {
+                await FlushAsync();
+            }
+
+            EventSheet.Close();
+            _task = task;
+            _title = task.Title;
+            _open = true;
+            _focusTitle = Sheets.TaskIsNew;
+        }
+        else if (Sheets.TaskId is null && _open)
+        {
+            await FlushAsync();
+            _open = false;
+        }
+
+        StateHasChanged();
+    });
+
+    private void OnPlannerChanged() => InvokeAsync(() =>
+    {
+        if (_task is null)
+        {
+            return;
+        }
+
+        if (Planner.GetTask(_task.Id) is { } fresh)
+        {
+            _task = fresh;
+        }
+        else if (_open)
+        {
+            Sheets.CloseTask(); // deleted (here or on another device)
+        }
+
+        StateHasChanged();
+    });
+
+    private async Task OnOpenChanged(bool open)
+    {
+        if (!open)
+        {
+            await FlushAsync();
+            _open = false;
+            Sheets.CloseTask();
+        }
+    }
+
+    private void OnClosed()
+    {
+        if (!_open)
+        {
+            _task = null;
+        }
+    }
+
+    private async Task FlushAsync()
+    {
+        await SaveTitleAsync();
+        if (_notes is not null)
+        {
+            await _notes.FlushAsync();
+        }
+    }
+
+    private async Task UpdateAsync(Func<PlanTask, PlanTask> change)
+    {
+        if (_task is null || Planner.GetTask(_task.Id) is not { } current)
+        {
+            return;
+        }
+
+        _task = await Planner.SaveTaskAsync(change(current));
+    }
+
+    private async Task SaveTitleAsync()
+    {
+        if (_task is null)
+        {
+            return;
+        }
+
+        var title = _title.Trim();
+        if (title.Length == 0)
+        {
+            _title = _task.Title; // never save an empty title
+            return;
+        }
+
+        if (title != _task.Title)
+        {
+            await UpdateAsync(t => t with { Title = title });
+        }
+    }
+
+    private async Task OnTitleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Ui.TryInvokeVoidAsync("blurActive");
+        }
+    }
+
+    private async Task SetDoneAsync(bool done)
+    {
+        if (_task is null)
+        {
+            return;
+        }
+
+        _task = await Planner.SetDoneAsync(_task.Id, done) ?? _task;
+    }
+
+    private Task ToggleStarAsync() => UpdateAsync(t => t with { Starred = !t.Starred });
+
+    private Task SetDateAsync(DateOnly? date) => UpdateAsync(t => t with { Date = date, EventId = null });
+
+    private Task LinkEventAsync(CalendarEvent e) =>
+        UpdateAsync(t => t with { EventId = e.Id, Date = e.LocalStartDate(Clock.LocalTimeZone) });
+
+    private Task UnlinkAsync() => UpdateAsync(t => t with { EventId = null });
+
+    private Task SetProjectAsync(Guid? id) => UpdateAsync(t => t with { ProjectId = id });
+
+    private Task SaveNotesAsync(string? notes) => UpdateAsync(t => t with { Notes = notes });
+
+    private async Task OnDatePicked(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            await SetDateAsync(date);
+        }
+    }
+
+    private bool IsCustomDate(PlanTask t) => t.Date is { } d && t.EventId is null && d != Today && d != Today.AddDays(1);
+
+    /// <summary>Quick picks tied to the calendar: the project's next class, and the next shift of each work schedule.</summary>
+    private IEnumerable<Pick> Picks(PlanProject? project)
+    {
+        if (!Store.IsLoaded)
+        {
+            yield break;
+        }
+
+        var zone = Clock.LocalTimeZone;
+        var seen = new HashSet<string>();
+        if (project is not null && PlanCalendar.NextEventStartingAfter(project, Store, Clock.GetUtcNow(), zone) is { } next && seen.Add(next.Id))
+        {
+            yield return new Pick(L["Task_NextEvent", Short(next)], "first-event", next);
+        }
+
+        // A linked event in the past stays visible as a pick.
+        if (_task?.EventId is { } eid && Store.GetEvent(eid) is { } current && seen.Add(current.Id))
+        {
+            yield return new Pick(Short(current), "link", current);
+        }
+
+        foreach (var source in Store.Sources.Where(s => s.Kind == SourceKind.WorkSchedule && s.Enabled).Take(2))
+        {
+            if (PlanCalendar.NextInCalendar(source.Id, Store, Today, zone) is { } shift && seen.Add(shift.Id))
+            {
+                yield return new Pick(L["Task_NextShift", source.Name, Short(shift)], "briefcase", shift);
+            }
+        }
+    }
+
+    private string Short(CalendarEvent e)
+    {
+        var day = PlanFormat.Due(e.LocalStartDate(Clock.LocalTimeZone), Today, L);
+        return e.IsAllDay ? day : $"{day} {UiFormat.Time(e.Start, Clock.LocalTimeZone)}";
+    }
+
+    private void OpenEvent(string id)
+    {
+        _ = FlushAsync();
+        _open = false;
+        Sheets.CloseTask();
+        EventSheet.Open(id);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_task is null)
+        {
+            return;
+        }
+
+        var removed = await Planner.DeleteTaskAsync(_task.Id);
+        _open = false;
+        Sheets.CloseTask();
+        if (removed is not null)
+        {
+            Toasts.Show(L["Task_Deleted"], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync([removed]));
+        }
+    }
+
+    public void Dispose()
+    {
+        Sheets.Changed -= OnSheetsChanged;
+        Planner.Changed -= OnPlannerChanged;
+    }
+}

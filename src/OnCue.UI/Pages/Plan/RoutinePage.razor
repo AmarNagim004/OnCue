@@ -1,0 +1,292 @@
+@page "/plan/routines/{Id}"
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@using OnCue.Core.Planner
+@*
+    Make or edit a routine: name, mark, colour, when it's on (every day, chosen weekdays, or the days a calendar
+    has events, e.g. every shift of a work schedule) and its checklist. Items are added with Enter and can be
+    moved up or removed.
+*@
+<PageTitle>@TitleText · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@TitleText" BackHref="plan">
+    <Actions>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Disabled="@(!CanSave)">@L["Common_Save"]</OcButton>
+    </Actions>
+</OcPageHeader>
+
+@if (_notFound)
+{
+    <OcCard><OcEmptyState Icon="repeat" Title="@L["Routine_Missing"]" /></OcCard>
+}
+else if (_draft is not null)
+{
+    <div class="routine-editor" style="--pc: var(--event-@_draft.Color)">
+        <div class="routine-editor-top">
+            <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true">@PlanFormat.Mark(_draft.Emoji, _draft.Name)</span>
+            <OcTextField Label="@L["Routine_Name"]" Value="@_draft.Name" ValueChanged="v => _draft = _draft with { Name = v ?? string.Empty }"
+                         Placeholder="@L["Routine_NamePlaceholder"]" EnterKeyHint="next" Class="routine-name" />
+        </div>
+
+        <div class="project-emoji" role="radiogroup" aria-label="@L["Project_Mark"]">
+            @foreach (var e in PlanFormat.RoutineEmoji)
+            {
+                var emoji = e;
+                <button type="button" role="radio" aria-checked="@(_draft.Emoji == emoji ? "true" : "false")"
+                        class="project-emoji-item @(_draft.Emoji == emoji ? "is-selected" : null)" @onclick="() => _draft = _draft with { Emoji = emoji }">@emoji</button>
+            }
+        </div>
+        <OcColorPicker Value="@_draft.Color" ValueChanged="v => _draft = _draft with { Color = v }" Label="@L["Project_Color"]" />
+
+        <OcSectionHeader Title="@L["Routine_When"]" />
+        <OcSegmented TValue="int" Options="WhenOptions" Value="_when" ValueChanged="SetWhen" Block Label="@L["Routine_When"]" />
+        <div class="routine-when">
+            @if (_when == 1)
+            {
+                <OcDayPicker Value="_draft.Days" ValueChanged="v => _draft = _draft with { Days = v }" Label="@L["Routine_Days"]" />
+            }
+            else if (_when == 2)
+            {
+                <select class="oc-select" aria-label="@L["Routine_Calendar"]" @onchange="OnCalendar">
+                    @foreach (var s in Store.Sources)
+                    {
+                        <option value="@s.Id" selected="@(_draft.CalendarId == s.Id)">@s.Name</option>
+                    }
+                </select>
+                <p class="routine-when-hint">
+                    @if (NextOn() is { } next)
+                    {
+                        <OcIcon Name="calendar-day" Size="14" /> @L["Routine_NextOn", UiFormat.DayTitle(next, Today, L)]
+                    }
+                    else
+                    {
+                        <OcIcon Name="warning" Size="14" /> @L["Routine_NoDays"]
+                    }
+                </p>
+            }
+            else
+            {
+                <p class="routine-when-hint"><OcIcon Name="repeat" Size="14" /> @L["Routine_EveryDayHint"]</p>
+            }
+        </div>
+
+        <OcSectionHeader Title="@L["Routine_Checklist"]">
+            <Action><span class="plan-count">@_draft.Items.Count</span></Action>
+        </OcSectionHeader>
+        <ol class="routine-items">
+            @for (var i = 0; i < _draft.Items.Count; i++)
+            {
+                var index = i;
+                var item = _draft.Items[i];
+                <li class="routine-item" @key="item.Id">
+                    <span class="routine-item-dot" aria-hidden="true"></span>
+                    <input class="routine-item-input" type="text" value="@item.Text" maxlength="200" aria-label="@L["Routine_Item", index + 1]"
+                           @onchange="e => Rename(index, e.Value?.ToString())" />
+                    @if (index > 0)
+                    {
+                        <OcIconButton Icon="chevron-down" Label="@L["Routine_MoveUp"]" Small Class="routine-up" OnClick="() => MoveUp(index)" />
+                    }
+                    <OcIconButton Icon="close" Label="@L["Routine_RemoveItem"]" Small OnClick="() => Remove(index)" />
+                </li>
+            }
+        </ol>
+        <form class="routine-add" @onsubmit="AddItemAsync">
+            <span class="routine-item-dot is-new" aria-hidden="true"><OcIcon Name="plus" Size="14" /></span>
+            <input class="routine-item-input routine-add-input" type="text" value="@_newItem" @oninput="e => _newItem = e.Value?.ToString() ?? string.Empty"
+                   placeholder="@L["Routine_AddItem"]" aria-label="@L["Routine_AddItem"]" enterkeyhint="enter" maxlength="200" />
+        </form>
+
+        @if (_existing is not null)
+        {
+            <div class="project-editor-danger">
+                <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">@L["Routine_Delete"]</OcButton>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private Routine? _existing;
+    private Routine? _draft;
+    private string _newItem = "";
+    private int _when;
+    private bool _notFound;
+
+    [Parameter] public string Id { get; set; } = "";
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private string TitleText => _existing is null ? L["Routine_New"] : _existing.Name;
+    private bool CanSave => _draft is not null && _draft.Name.Trim().Length > 0 && (_draft.Items.Count > 0 || _newItem.Trim().Length > 0);
+
+    /// <summary>"Calendar days" only when there is a calendar to pick.</summary>
+    private IReadOnlyList<SegmentOption<int>> WhenOptions => Store.Sources.Count == 0
+        ? [new(0, L["Routine_EveryDay"]), new(1, L["Routine_SomeDays"])]
+        : [new(0, L["Routine_EveryDay"]), new(1, L["Routine_SomeDays"]), new(2, L["Routine_CalendarDays"])];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Planner.EnsureLoadedAsync();
+        await Store.EnsureLoadedAsync();
+        if (Id == "new")
+        {
+            var work = Store.Sources.FirstOrDefault(s => s.Kind == SourceKind.WorkSchedule);
+            _draft = new Routine { Emoji = PlanFormat.RoutineEmoji[1], Color = EventColors.NextUnused(Planner.Routines.Select(r => r.Color)) };
+            _when = 0;
+            if (work is not null)
+            {
+                _draft = _draft with { CalendarId = work.Id };
+                _when = 2;
+            }
+        }
+        else if (Guid.TryParse(Id, out var id) && Planner.GetRoutine(id) is { } routine)
+        {
+            _existing = routine;
+            _draft = routine;
+            _when = routine.CalendarId is not null ? 2 : routine.Days.Count is > 0 and < 7 ? 1 : 0;
+        }
+        else
+        {
+            _notFound = true;
+        }
+    }
+
+    private void SetWhen(int when)
+    {
+        _when = when;
+        if (_draft is null)
+        {
+            return;
+        }
+
+        _draft = when switch
+        {
+            1 => _draft with { CalendarId = null, Days = _draft.Days.Count is > 0 and < 7 ? _draft.Days : OnCue.Core.Alarms.AlarmSchedule.Weekdays.ToList() },
+            2 => _draft with { CalendarId = _draft.CalendarId ?? Store.Sources.FirstOrDefault(s => s.Kind == SourceKind.WorkSchedule)?.Id ?? Store.Sources.FirstOrDefault()?.Id },
+            _ => _draft with { CalendarId = null, Days = [] },
+        };
+    }
+
+    private void OnCalendar(ChangeEventArgs e)
+    {
+        if (_draft is not null && Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            _draft = _draft with { CalendarId = id };
+        }
+    }
+
+    private DateOnly? NextOn()
+    {
+        if (_draft?.CalendarId is not { } source)
+        {
+            return null;
+        }
+
+        var probe = _draft with { Items = [new RoutineItem { Text = "x" }] };
+        for (var d = Today; d <= Today.AddDays(PlanCalendar.LookAheadDays); d = d.AddDays(1))
+        {
+            if (PlanCalendar.IsOn(probe, d, Store, Clock.LocalTimeZone))
+            {
+                return d;
+            }
+        }
+
+        return null;
+    }
+
+    private async Task AddItemAsync()
+    {
+        if (_draft is null || _newItem.Trim().Length == 0)
+        {
+            return;
+        }
+
+        Haptics.Play(HapticKind.Selection);
+        _draft = _draft with { Items = [.. _draft.Items, new RoutineItem { Text = _newItem.Trim() }] };
+        _newItem = "";
+        await Ui.TryInvokeVoidAsync("focusSelector", ".routine-add-input");
+    }
+
+    private void Rename(int index, string? text)
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        var items = _draft.Items.ToList();
+        items[index] = items[index] with { Text = text ?? "" };
+        _draft = _draft with { Items = items };
+    }
+
+    private void Remove(int index)
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        var items = _draft.Items.ToList();
+        items.RemoveAt(index);
+        _draft = _draft with { Items = items };
+    }
+
+    private void MoveUp(int index)
+    {
+        if (_draft is null || index == 0)
+        {
+            return;
+        }
+
+        var items = _draft.Items.ToList();
+        (items[index - 1], items[index]) = (items[index], items[index - 1]);
+        _draft = _draft with { Items = items };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        if (_newItem.Trim().Length > 0)
+        {
+            _draft = _draft with { Items = [.. _draft.Items, new RoutineItem { Text = _newItem.Trim() }] };
+            _newItem = "";
+        }
+
+        if (!CanSave)
+        {
+            return;
+        }
+
+        if (_when == 1 && _draft.Days.Count == 0)
+        {
+            _draft = _draft with { Days = [] }; // no days picked means every day
+        }
+
+        await Planner.SaveRoutineAsync(_draft);
+        Toasts.Show(L["Routine_Saved"], ToastKind.Success);
+        Nav.NavigateTo("plan");
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_existing is null)
+        {
+            return;
+        }
+
+        var removed = await Planner.DeleteRoutineAsync(_existing.Id);
+        Nav.NavigateTo("plan");
+        if (removed is not null)
+        {
+            Toasts.Show(L["Routine_Deleted", removed.Name], ToastKind.Neutral, L["Common_Undo"], () => Planner.SaveRoutineAsync(removed));
+        }
+    }
+}

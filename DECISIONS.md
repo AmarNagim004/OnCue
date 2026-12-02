@@ -1,9 +1,9 @@
 # Decisions
 
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
-Everything here is decided and can be revisited. Entries marked **(M1)**–**(M12)** were added or changed while building that milestone.
+Everything here is decided and can be revisited. Entries marked **(M1)**–**(M19)** were added or changed while building that milestone.
 
-Last updated: 2026-12-01 (Milestone 12: Dutch)
+Last updated: 2026-12-02 (Milestone 19: Plan)
 
 ---
 
@@ -402,3 +402,24 @@ The user asked for sign-in so the iPhone that's already in use, with its imports
 - **API status codes stay as they are:** the status-code pages middleware is switched off under `/api`, because it turned a 401 into the not-found page (and a POST into a 400).
 - **UI:** Settings → Account (signed out: what it does and that nothing is lost; linking: progress; the merge choice; signed in: email, sync status with "Sync now", sign-in methods, sign out, delete), the sign-in / create-account page (`/account/signin`), and "Already use OnCue? Sign in" on the first onboarding screen. Signing in from onboarding into an account that already has calendars or alarms skips the rest of onboarding. The Google "G" (`img/google-g.svg`) keeps Google's own colours, as their branding rules require; it's an image, not CSS, so `brand.css` stays the only place with colour values.
 - **Not done (later):** email verification and password reset (need a mail provider), passkeys and Sign in with Apple (need a paid Apple developer account), live push of changes (SSE/WebSockets; polling every 2 minutes is enough for one person), sharing (M17), multi-instance servers.
+
+## 24. Plan: to-dos, notes, projects, routines (M19)
+
+The user asked for "a cool, intuitive to-do list" that can be linked to calendars ("a checklist with notes for a workday"), projects holding notes and to-dos, and general notes, "especially for work and school: different projects, notes, to-dos, tracking my progress". Not in the spec; added as milestone 19.
+
+- **A fifth tab, Plan** (between Calendar and Alarms; on desktop in the sidebar, using the wide layout). Four kinds of things, one model each in `OnCue.Core/Planner` (`PlanModels.cs`):
+  - **To-do** (`PlanTask`): title, notes, a **day** (`Date`), an optional **event** (`EventId`, an occurrence id), a project or none ("Anytime"), starred, done (`CompletedAt`). Its notes use the event-note markup (§14), so **checkbox lines are its steps** and the list shows "2/5": no separate sub-task model.
+  - **Project** (`PlanProject`): name, one emoji (or the first letter), an event colour, an optional **deadline**, and an optional **link to the calendar**: a calendar, and/or text that event titles or course codes must contain (`Match`, e.g. "INFDB01"). Finished projects are archived, not deleted.
+  - **Note** (`PlanNote`): title + body (same markup), general or in a project, pinned, optional colour.
+  - **Routine** (`Routine`): a checklist that comes back with fresh checkboxes **every day, on chosen weekdays, or on the days a calendar has events** (e.g. every shift of a work schedule). What's ticked is stored per routine and day (`RoutineDay`, id `routine:yyyy-MM-dd`), a separate document so ticking on the phone and editing the list on the web never overwrite each other; ticks older than 35 days are dropped at start-up.
+  *Why these four:* "link a checklist to a workday" is two different wishes. A one-off ("for Tuesday's shift: ask about X") is a to-do with a day or an event. A recurring one ("before every shift: badge, laptop") is a routine. Projects carry the work/school structure and the progress; general notes and Anytime catch the rest.
+- **The calendar link is read-only and computed** (`PlanCalendar`): a linked project shows on **Today** on days with its events and knows its **next class/shift**; a to-do's day picker offers "Next class" (the project's next event) and the next shift of each work schedule, which sets both the day and the event. A to-do added in an event's detail sheet is due that day, linked to that event, and goes to the project the event matches. Nothing is written into calendar data, so imports and sync are untouched.
+- **Progress** (`ProjectProgress`): open / done / overdue, a percentage ring, and the to-dos finished on each of the last 7 days (bars on the project page). Today's hero ring on Plan counts today's to-dos (due or overdue, plus those done today) and today's routine items together.
+- **Quick add understands a little** (`QuickTaskParser`): a day word at the **start or end** (today, tomorrow, weekdays, "next week", "next friday", in English and Dutch, optionally after on/by/for/op/voor), a `#project` anywhere (exact name without spaces, or the only project starting with it), and a lone `!` for starred. Chips show what it understood while typing, and × keeps the text as typed. *Why only start/end:* "Call mom about the sunday lunch" must stay a title; a title is never emptied.
+- **Lists:** open to-dos sort starred first, then by day (none last), then oldest first. No manual drag ordering (yet). Ticking plays the check animation, lets the row linger ~0.5 s, then folds it away into the done section; in lists that keep done items in place (an event's to-dos) it saves at once. Swipe left deletes (with Undo), as elsewhere.
+- **Sync:** the five collections (`tasks`, `projects`, `notes`, `routines`, `routinedays`) are added to `SyncCollections.Documents`; every document has `updatedAt`, so newest-wins applies (§23). Two additions to §23 so a new collection never loses data:
+  - **The server stores any plain collection name** (lower-case letters, digits, dashes, ≤ 32), not only the ones it knows, so a newer app can sync before the server is updated. Device state (`alarmruntime`, `reminders`) and bookkeeping (`_…`) are still refused.
+  - **Catch-up after an update:** `AccountState.Collections` records which collections a device has fully fetched (empty = the M15 set). A device that updates to a version with new collections pulls those collections once from the start, because the older version skipped them while its cursor moved on.
+- **Deploy order:** update the server (push `main`) before installing the new app; an M15 server refuses the new collections and the phone's pushes would fail until it's updated (nothing is lost: the changes wait in the outbox).
+- **Look:** projects and routines carry their colour as `--pc`; tiles have a soft colour glow, notes are paper cards with a folded corner, and the Today ring is the Midnight hero tile. Motion: the check pops with the bouncy spring and throws sparks in the project colour, titles strike through with a drawn line, rings and week bars fill with the brand spring, routine segments fill one by one, and finishing everything for today (or a routine) throws confetti. All of it respects reduced motion. Styles are in their own sheet, `css/plan.css`.
+- **Not done (later):** reminders or alarms for to-dos, repeating to-dos (routines cover the daily case), drag to reorder, sections inside projects, attachments, sharing a project (M17).

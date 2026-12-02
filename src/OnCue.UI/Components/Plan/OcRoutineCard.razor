@@ -1,0 +1,27 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject PlanSheetService Sheets
+@* A routine for one day: its mark and name, and a bar with one segment per item that fills as you tick. *@
+<button type="button" class="oc-routine-card @(IsComplete ? "is-complete" : null) @Class" style="--pc: var(--event-@Routine.Color)"
+        @onclick="() => Sheets.OpenRoutine(Routine.Id, Day)">
+    <span class="oc-routine-card-head">
+        <span class="oc-routine-mark" aria-hidden="true">@PlanFormat.Mark(Routine)</span>
+        <span class="oc-routine-card-name">@Routine.Name</span>
+        <span class="oc-routine-card-count tabular">@if (IsComplete) { <OcIcon Name="check" Size="15" /> } else { @($"{Done}/{Routine.Items.Count}") }</span>
+    </span>
+    <span class="oc-routine-segs" aria-hidden="true">
+        @for (var i = 0; i < Routine.Items.Count; i++)
+        {
+            <i class="@(Checked.Contains(Routine.Items[i].Id) ? "is-on" : null)" style="--k: @i"></i>
+        }
+    </span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public OnCue.Core.Planner.Routine Routine { get; set; } = default!;
+    [Parameter] public DateOnly Day { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private IReadOnlyList<Guid> Checked => Planner.CheckedOn(Routine.Id, Day);
+    private int Done => Routine.Items.Count(i => Checked.Contains(i.Id));
+    private bool IsComplete => Routine.Items.Count > 0 && Done == Routine.Items.Count;
+}

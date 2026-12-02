@@ -1,3 +1,4 @@
+using OnCue.Core.Planner;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Time.Testing;
@@ -78,7 +79,8 @@ public sealed class TestDevice : IDisposable
         Alarms = new AlarmService(Store, AlarmScheduler, Reminders, Clock);
         WakeUp = new WakeUpService(Calendar, Alarms, Notifications, Store, Clock, CalendarSync);
         Api = new AccountApi(Http);
-        Account = new AccountService(Store, Secrets, Api, Platform, Calendar, Alarms, WakeUp, Clock);
+        Planner = new PlannerStore(Store, Clock);
+        Account = new AccountService(Store, Secrets, Api, Platform, Calendar, Alarms, WakeUp, Planner, Clock);
     }
 
     public string Name { get; }
@@ -116,6 +118,8 @@ public sealed class TestDevice : IDisposable
     public AlarmService Alarms { get; }
 
     public WakeUpService WakeUp { get; }
+
+    public PlannerStore Planner { get; }
 
     public AccountApi Api { get; }
 

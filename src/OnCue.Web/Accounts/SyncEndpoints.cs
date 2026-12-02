@@ -91,7 +91,7 @@ public static class SyncEndpoints
         var parsed = new List<(PushChange Change, long? At)>(request.Changes.Count);
         foreach (var change in request.Changes)
         {
-            if (!SyncCollections.IsSynced(change.Collection) || string.IsNullOrEmpty(change.Id) || change.Id.Length > SyncLimits.MaxIdLength)
+            if (!SyncCollections.IsAcceptedByServer(change.Collection) || string.IsNullOrEmpty(change.Id) || change.Id.Length > SyncLimits.MaxIdLength)
             {
                 return Error("InvalidChange");
             }

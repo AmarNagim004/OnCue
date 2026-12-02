@@ -20,7 +20,7 @@
             <span class="oc-note-status" aria-live="polite">@(_dirty ? L["Notes_Saving"].Value : _savedOnce ? L["Notes_Saved"].Value : null)</span>
             <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="DoneAsync">@L["Common_Done"]</OcButton>
         </div>
-        <textarea class="oc-note-input" @ref="_input" rows="5" placeholder="@L["Notes_Placeholder"]" aria-label="@L["Notes_Title"]"
+        <textarea class="oc-note-input" @ref="_input" rows="5" placeholder="@(Placeholder ?? L["Notes_Placeholder"])" aria-label="@L["Notes_Title"]"
                   value="@_text" @oninput="OnInput" @onblur="FlushAsync"></textarea>
     }
     else if (NoteDocument.HasContent(_text))
@@ -80,6 +80,9 @@
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> OnSave { get; set; }
     [Parameter] public string? Class { get; set; }
+    /// <summary>Opens straight in edit mode with the cursor in the text (a new note).</summary>
+    [Parameter] public bool StartEditing { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -88,7 +91,8 @@
             await FlushAsync(); // a different event: save what was typed for the previous one first
             _loadedFor = Key;
             _text = Value;
-            _editing = false;
+            _editing = StartEditing;
+            _focusAfterRender = StartEditing;
             _savedOnce = false;
         }
         else if (!_editing && !_dirty)
@@ -121,10 +125,12 @@
         }
     };
 
-    private Task StartEditAsync()
+    /// <summary>Switches to editing with the cursor in the text (also used by the note page's title field).</summary>
+    public Task StartEditAsync()
     {
         _editing = true;
         _focusAfterRender = true;
+        StateHasChanged();
         return Task.CompletedTask;
     }
 

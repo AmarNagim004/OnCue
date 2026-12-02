@@ -1,0 +1,195 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@inject ToastService Toasts
+@inject NavigationManager Nav
+@using OnCue.Core.Planner
+@*
+    New / edit project: name, mark (emoji), colour, deadline, and its link to the calendar (a calendar, optionally
+    only events whose title or course contains some text, e.g. a course code). Shows how many events match, so the
+    link can be checked before saving. Existing projects can be finished (archived) or deleted (with undo).
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="OnOpenChanged" Title="@(Project is null ? L["Project_New"] : L["Project_Edit"])" Snaps="[1.0]">
+    <HeaderEnd>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Disabled="@(_name.Trim().Length == 0)">@L["Common_Save"]</OcButton>
+    </HeaderEnd>
+    <ChildContent>
+        <div class="project-editor" style="--pc: var(--event-@_color)">
+            <div class="project-editor-hero">
+                <span class="oc-project-mark oc-project-mark--xl" aria-hidden="true">@PlanFormat.Mark(_emoji, _name)</span>
+            </div>
+            <OcTextField Label="@L["Project_Name"]" @bind-Value="_name" Placeholder="@L["Project_NamePlaceholder"]" EnterKeyHint="done" />
+
+            <div class="project-editor-group">
+                <span class="oc-field-label">@L["Project_Mark"]</span>
+                <div class="project-emoji" role="radiogroup" aria-label="@L["Project_Mark"]">
+                    <button type="button" role="radio" aria-checked="@(_emoji is null ? "true" : "false")" class="project-emoji-item @(_emoji is null ? "is-selected" : null)"
+                            @onclick="() => _emoji = null" aria-label="@L["Project_MarkLetter"]">@PlanFormat.Mark(null, _name.Length > 0 ? _name : "A")</button>
+                    @foreach (var e in PlanFormat.ProjectEmoji)
+                    {
+                        var emoji = e;
+                        <button type="button" role="radio" aria-checked="@(_emoji == emoji ? "true" : "false")" class="project-emoji-item @(_emoji == emoji ? "is-selected" : null)"
+                                @onclick="() => _emoji = emoji">@emoji</button>
+                    }
+                    <input class="project-emoji-own" type="text" maxlength="8" placeholder="@L["Project_MarkOwn"]" aria-label="@L["Project_MarkOwn"]"
+                           @onchange="e => _emoji = PlanFormat.OneEmoji(e.Value?.ToString()) ?? _emoji" />
+                </div>
+            </div>
+
+            <div class="project-editor-group">
+                <span class="oc-field-label">@L["Project_Color"]</span>
+                <OcColorPicker @bind-Value="_color" Label="@L["Project_Color"]" />
+            </div>
+
+            <div class="project-editor-group">
+                <label class="oc-field-label" for="project-deadline">@L["Project_Deadline"]</label>
+                <div class="project-deadline">
+                    <input id="project-deadline" type="date" class="oc-select" value="@(_deadline?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))"
+                           @onchange="OnDeadline" />
+                    @if (_deadline is { } d)
+                    {
+                        <span class="project-deadline-left">@PlanFormat.Countdown(d, Today, L)</span>
+                        <OcIconButton Icon="close" Label="@L["Project_DeadlineClear"]" Small OnClick="() => _deadline = null" />
+                    }
+                </div>
+            </div>
+
+            <div class="project-editor-group project-link">
+                <span class="oc-field-label"><OcIcon Name="link" Size="14" /> @L["Project_Link"]</span>
+                <p class="project-link-hint">@L["Project_LinkHint"]</p>
+                <select class="oc-select" aria-label="@L["Project_LinkCalendar"]" @onchange="OnCalendar">
+                    <option value="" selected="@(_calendar is null)">@L[_match.Trim().Length > 0 ? "Project_LinkAny" : "Project_LinkNone"]</option>
+                    @foreach (var s in Store.Sources)
+                    {
+                        <option value="@s.Id" selected="@(_calendar == s.Id)">@s.Name</option>
+                    }
+                </select>
+                <OcTextField Label="@L["Project_Match"]" @bind-Value="_match" Placeholder="@L["Project_MatchPlaceholder"]" Hint="@L["Project_MatchHint"]" AutoComplete="off" />
+                @if (_calendar is not null || _match.Trim().Length > 0)
+                {
+                    var (count, next) = Preview();
+                    <p class="project-link-preview @(count == 0 ? "is-empty" : null)">
+                        <OcIcon Name="@(count == 0 ? "warning" : "calendar-week")" Size="14" />
+                        @if (count == 0)
+                        {
+                            @L["Project_MatchNone"]
+                        }
+                        else
+                        {
+                            @L["Project_MatchCount", count]
+                            @if (next is not null)
+                            {
+                                <span> · @L["Project_MatchNext", next.Title, UiFormat.DayTitle(next.LocalStartDate(Clock.LocalTimeZone), Today, L)]</span>
+                            }
+                        }
+                    </p>
+                }
+            </div>
+
+            @if (Project is { } existing)
+            {
+                <div class="project-editor-danger">
+                    <OcButton Variant="ButtonVariant.Secondary" Block Icon="@(existing.Archived ? "sync" : "check")" OnClick="ToggleArchivedAsync">
+                        @(existing.Archived ? L["Project_Reopen"] : L["Project_Finish"])
+                    </OcButton>
+                    <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">@L["Project_Delete"]</OcButton>
+                </div>
+            }
+        </div>
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private string _name = "";
+    private string? _emoji;
+    private string _color = EventColors.Default;
+    private DateOnly? _deadline;
+    private Guid? _calendar;
+    private string _match = "";
+    private bool _wasOpen;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    /// <summary>Null: a new project.</summary>
+    [Parameter] public PlanProject? Project { get; set; }
+    [Parameter] public EventCallback<PlanProject> OnSaved { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            var p = Project;
+            _name = p?.Name ?? "";
+            _emoji = p?.Emoji ?? (p is null ? PlanFormat.ProjectEmoji[0] : null);
+            _color = p?.Color ?? EventColors.NextUnused(Planner.ActiveProjects.Select(x => x.Color));
+            _deadline = p?.Deadline;
+            _calendar = p?.CalendarId;
+            _match = p?.Match ?? "";
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private (int Count, CalendarEvent? Next) Preview()
+    {
+        var draft = new PlanProject { CalendarId = _calendar, Match = string.IsNullOrWhiteSpace(_match) ? null : _match.Trim() };
+        var now = Clock.GetUtcNow();
+        var events = Store.EventsBetween(now, now.AddDays(PlanCalendar.LookAheadDays), Clock.LocalTimeZone)
+            .Where(e => PlanCalendar.Matches(draft, e)).ToList();
+        return (events.Count, events.Where(e => e.End > now).OrderBy(e => e.Start).FirstOrDefault());
+    }
+
+    private void OnDeadline(ChangeEventArgs e) =>
+        _deadline = DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    private void OnCalendar(ChangeEventArgs e) => _calendar = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
+
+    private async Task SaveAsync()
+    {
+        if (_name.Trim().Length == 0)
+        {
+            return;
+        }
+
+        var saved = await Planner.SaveProjectAsync((Project ?? new PlanProject()) with
+        {
+            Name = _name,
+            Emoji = _emoji,
+            Color = _color,
+            Deadline = _deadline,
+            CalendarId = _calendar,
+            Match = _match,
+        });
+        await IsOpenChanged.InvokeAsync(false);
+        await OnSaved.InvokeAsync(saved);
+    }
+
+    private async Task ToggleArchivedAsync()
+    {
+        if (Project is null)
+        {
+            return;
+        }
+
+        var saved = await Planner.SaveProjectAsync(Project with { Archived = !Project.Archived });
+        Toasts.Show(saved.Archived ? L["Project_Finished", saved.Name] : L["Project_Reopened", saved.Name], ToastKind.Success);
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Project is null || await Planner.DeleteProjectAsync(Project.Id) is not { } removed)
+        {
+            return;
+        }
+
+        await IsOpenChanged.InvokeAsync(false);
+        Nav.NavigateTo("plan");
+        Toasts.Show(L["Project_Deleted", removed.Project.Name], ToastKind.Neutral, L["Common_Undo"],
+            () => Planner.RestoreAsync(removed.Tasks, removed.Notes, removed.Project));
+    }
+
+    private Task OnOpenChanged(bool open) => IsOpenChanged.InvokeAsync(open);
+}
