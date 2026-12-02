@@ -2,7 +2,7 @@
 @inject IPlatformInfo Platform
 @inject IMotionSensors Sensors
 @* Mission to stop an alarm: kind, difficulty (math), how many problems/shakes/steps, and why a sensor may not work here. *@
-<OcListGroup Header="@(Header ?? L["Alarm_Mission"])" Footer="@Footer">
+<OcListGroup Header="@(Header ?? L["Alarm_Mission"])" Info="@Info" Footer="@Warning">
     <div class="oc-list-field">
         <OcSegmented TValue="MissionKind" Options="_kinds" Value="Value.Kind" ValueChanged="SetKindAsync" Block Label="@L["Alarm_Mission"]" />
         @if (Value.Kind == MissionKind.Math)
@@ -39,12 +39,18 @@
         _ => L["Mission_StepsCount"],
     };
 
-    private string? Footer => Value.Kind switch
+    /// <summary>The mission can't work here: always shown.</summary>
+    private string? Warning => Value.Kind switch
     {
-        MissionKind.None => L["Mission_NoneHint"].Value,
         MissionKind.Steps when _steps == SensorAvailability.Denied => L["Mission_StepsDenied"].Value,
         MissionKind.Steps when _steps != SensorAvailability.Available => L["Mission_StepsMissing"].Value,
         MissionKind.Shake when Sensors.Shake != SensorAvailability.Available => L["Mission_ShakeMissing"].Value,
+        _ => null,
+    };
+
+    private string? Info => Value.Kind switch
+    {
+        MissionKind.None => L["Mission_NoneHint"].Value,
         MissionKind.Math => L["Mission_MathHint"].Value,
         MissionKind.Shake => L["Mission_ShakeHint"].Value,
         MissionKind.Steps => L["Mission_StepsHint"].Value,

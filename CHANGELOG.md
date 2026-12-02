@@ -1,5 +1,41 @@
 # Changelog
 
+## Milestone 21: Desktop and sprint feedback (2026-12-02)
+
+Fixes and changes from using the web version on a desktop: pages use the screen, every event is readable and shows its tasks, and sprints are clear to close and keep their history.
+
+### Layout on the desktop
+- **Welcome** is centred and no longer scrolls.
+- **Today:** the projects and routines above the tasks line up with the rest of the page and wrap instead of being cut off. (On phones the first card no longer slides to the screen edge.)
+- **Calendar and project pages** use up to 1800 px.
+- **Board:** each column is a clearly separate box, the columns fill the page, and the sideways scrollbar only appears with many columns. The project header is one row. Sprints use two columns, notes more per row.
+
+### Calendar
+- An event during a longer one lies on top of it and keeps three quarters of the width, instead of both getting half. Events that start within an hour of each other still sit side by side.
+- Short events show their title on one line (and the time if it fits); hover or keyboard focus opens them.
+- **Tasks on events:** a checklist with "1/3" on events with linked tasks, a green check when they're all done (week, day, all-day row, Today, search).
+- On phones the small title on top no longer overlaps the buttons next to it (any page with several buttons).
+
+### Sprints
+- **Closing** lists the unfinished tasks, lets you choose where they go when there is a choice, and the button says what it does: "Move to backlog and close". Tasks moved to the backlog are now really in the Backlog column.
+- **History:** open a finished sprint to see its goal, burndown, what was finished, and what wasn't and where it went. It stays as it was, also when tasks are renamed, reopened or deleted later. Sprints closed before this version only show the finished tasks they still have.
+- **The board leaves out finished sprints.** Finished ends with "12 in finished sprints", which opens the history. "Everything" is now "Whole board".
+- Reopening a task from a finished sprint puts it back on the board.
+
+### Plan
+- The task, event and routine panels close when you leave the page they were opened on.
+
+### Less small print
+- Explanations are behind an **i** that opens them in place, in the task sheet, project editor, note page, event details and editor, reminders, wake-up rules, alarms, calendars, work schedules and account.
+
+### Tests
+- 431 Core unit tests (+10): cascading and side-by-side layout, event task counts, closing to the backlog or a sprint, the closed sprint's snapshot (also after a reload), the board without finished sprints, reopening and dragging out of a closed sprint, and sprints from before history.
+
+### Verified
+- Core and end-to-end tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser: no sideways scrolling on Calendar, Today, Plan and a project at 1280, 1440, 1920 and 2560 px; the Today strip's edges; the overlapping and short events (dark), with hover and keyboard; ticking an event's task; leaving a project with a task open by the sidebar, the browser's back and the page's back, and back from a note reopening its task; closing a sprint to the next sprint and to the backlog, its history, and the board afterwards; the i buttons by mouse and keyboard, in Dutch, at phone size; light theme for the board and Today.
+- **Not verified:** anything on real phones (`docs/test-checklists/m21-desktop-feedback.md`), and sync of sprint history between devices.
+
 ## Milestone 20: Backlogs (2026-12-02)
 
 Every project now has a backlog, and a project can be **Standard** (the list it always was) or **Professional**: a board with Backlog, In progress, your own columns and Finished, with priorities, story points and sprints with a burndown. Notes can be linked to tasks in both modes, and "to-do" is now **task** (Dutch: **taak**).

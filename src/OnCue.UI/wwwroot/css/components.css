@@ -374,6 +374,48 @@ a.oc-row:hover { text-decoration: none; }
 .oc-field-msg { display: flex; align-items: center; gap: 6px; font-size: var(--text-footnote); color: var(--color-text-secondary); padding-inline: 2px; }
 .oc-field-msg--error { color: var(--color-danger-text); }
 
+/* ======================= Info (i) ======================= */
+.oc-list-headrow { margin: 0 var(--space-4) var(--space-2); }
+.oc-list-headrow .oc-list-header { margin: 0; }
+.oc-toggle--info { display: grid; grid-template-columns: minmax(0, auto) auto minmax(60px, 1fr); gap: 0 4px; }
+.oc-toggle--info .oc-toggle-label { min-width: 0; cursor: pointer; }
+.oc-toggle-end { position: relative; display: flex; flex: 1; align-items: center; justify-content: flex-end; min-width: 60px; min-height: var(--touch-target); cursor: pointer; }
+/* A long title wraps or is cut off before the i would move to a line of its own. */
+.oc-info-row { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); align-items: center; column-gap: 4px; }
+.oc-info {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-block: -4px;
+  border-radius: 50%;
+  color: var(--color-text-tertiary);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.oc-info::after { content: ""; position: absolute; inset: -8px; } /* 44 px target */
+.oc-info.is-open { background: var(--color-fill); color: var(--color-text); }
+@media (hover: hover) { .oc-info:hover { background: var(--color-fill); color: var(--color-text); } }
+.oc-info-text {
+  grid-column: 1 / -1;
+  order: 10;
+  margin: var(--space-2) 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: pre-line;
+  animation: oc-fade-in var(--dur-base) var(--ease-out) both;
+}
+
 /* ======================= Select ======================= */
 .oc-select {
   width: 100%;
@@ -688,7 +730,9 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
   top: 0;
   z-index: var(--z-nav);
   display: grid;
-  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  /* The title is centred while there is room; then the buttons push it aside, and it is cut off last. */
+  grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: var(--space-2);
   align-items: center;
   height: calc(var(--topbar-height) + var(--safe-top));
   padding: var(--safe-top) var(--space-2) 0;
@@ -900,6 +944,10 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
 .oc-timeline-lane { position: absolute; top: 0; bottom: 0; left: 52px; right: 0; }
 .oc-timeline-event {
   position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: calc(var(--width) - 3px);
+  height: var(--height);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -916,9 +964,48 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
 .oc-timeline-event:active { transform: scale(0.97); }
 .oc-timeline-event.is-cancelled { opacity: 0.55; }
 .oc-timeline-event.is-cancelled .oc-timeline-title { text-decoration: line-through; }
-.oc-timeline-title { font-size: var(--text-footnote); font-weight: var(--weight-semibold); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+/* Lying on another event: an edge in the page's colour keeps them apart. */
+.oc-timeline-event.is-over { box-shadow: inset 3px 0 0 var(--event-color), 0 0 0 2px var(--color-bg); }
+.oc-timeline-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.oc-timeline-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 3);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
 .oc-timeline-meta { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.oc-timeline-event.is-short { flex-direction: row; align-items: center; gap: 6px; padding-block: 2px; }
+/* One line: the title, then the time if it fits (it wraps out of sight otherwise). */
+.oc-timeline-event.is-short { --line: clamp(18px, calc(var(--height) - 6px), 22px); padding-block: 3px; }
+.oc-timeline-event.is-short .oc-timeline-text { flex-flow: row wrap; gap: 0 6px; max-height: var(--line); overflow: hidden; }
+.oc-timeline-event.is-short .oc-timeline-title { display: block; max-width: 100%; line-height: var(--line); white-space: nowrap; text-overflow: ellipsis; }
+.oc-timeline-event.is-short .oc-timeline-meta { line-height: var(--line); }
+/* Tasks on an event: checklist + "1/3", or a green check when they're all done. */
+.oc-taskmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: none;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--event-color, var(--color-text)) 26%, var(--color-surface));
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+.oc-taskmark.is-done { padding: 0; background: var(--color-success); color: var(--oc-midnight); }
+.oc-timeline-event .oc-taskmark { position: absolute; top: 5px; right: 5px; }
+.oc-timeline-event.is-short .oc-taskmark { top: 3px; right: 4px; padding: 0; }
+.oc-timeline-event.has-tasks .oc-timeline-text { padding-right: 40px; }
+.oc-timeline-event.has-tasks.is-short .oc-timeline-text { padding-right: 20px; }
 .oc-timeline-now { position: absolute; left: 46px; right: 0; height: 2px; background: var(--color-now-line); pointer-events: none; }
 .oc-timeline-now::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-now-line); }
 
@@ -1478,9 +1565,12 @@ kbd {
   font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
+.oc-week-chip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-week-chip .oc-taskmark { height: 16px; min-width: 16px; }
 
 .oc-week-grid {
   position: relative;
@@ -1517,7 +1607,12 @@ kbd {
 .oc-week-col .oc-timeline-event { padding: 4px 6px; }
 .oc-week-col .oc-timeline-event.is-open { box-shadow: inset 3px 0 0 var(--event-color), 0 0 0 2px var(--event-color); }
 @media (hover: hover) { .oc-week-col .oc-timeline-event:hover { filter: brightness(0.97); } }
-.oc-week-now { position: absolute; left: -4px; right: 0; height: 2px; background: var(--color-now-line); pointer-events: none; z-index: 2; }
+/* Too small for its text: hover or keyboard focus opens it up (never smaller than its time). */
+.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) { z-index: 4 !important; height: auto; min-height: var(--height); }
+.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-text { flex-flow: column nowrap; max-height: none; }
+.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-title { display: block; line-height: 1.25; white-space: normal; }
+.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-meta { line-height: 1.35; white-space: normal; }
+.oc-week-now { position: absolute; left: -4px; right: 0; height: 2px; background: var(--color-now-line); pointer-events: none; z-index: 4; }
 .oc-week-now::before { content: ""; position: absolute; left: -1px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-now-line); }
 
 /* ======================= Swipe rows (swipe left to delete / hide) ======================= */

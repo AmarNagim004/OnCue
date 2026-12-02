@@ -1,6 +1,6 @@
 @using OnCue.Core.Alarms
 @* Snooze: allowed or not, how long, and how often per ring. *@
-<OcListGroup Header="@L["Alarm_Snooze"]" Footer="@Footer">
+<OcListGroup Header="@L["Alarm_Snooze"]" Info="@Info">
     <OcListRow Icon="snooze" IconTone="Tone.Neutral" Title="@L["Alarm_SnoozeAllow"]" Chevron="false">
         <Trailing><OcToggle Checked="Value.Enabled" CheckedChanged="v => ValueChanged.InvokeAsync(Value with { Enabled = v })" AriaLabel="@L["Alarm_SnoozeAllow"]" /></Trailing>
     </OcListRow>
@@ -21,7 +21,7 @@
 
     [Parameter, EditorRequired] public SnoozeSettings Value { get; set; } = new();
     [Parameter] public EventCallback<SnoozeSettings> ValueChanged { get; set; }
-    [Parameter] public string? Footer { get; set; }
+    [Parameter] public string? Info { get; set; }
 
     protected override void OnInitialized()
     {

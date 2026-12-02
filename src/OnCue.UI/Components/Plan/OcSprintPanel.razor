@@ -2,13 +2,17 @@
 @inject OnCue.Core.Planner.PlannerStore Planner
 @inject TimeProvider Clock
 @inject ToastService Toasts
+@inject PlanSheetService Sheets
 @using OnCue.Core.Planner
 @*
     A professional project's sprints: the running one (goal, days left, done and remaining, the burndown, Close),
-    the planned ones (Start, Edit), and the finished ones with their velocity. Closing asks where unfinished tasks
-    go: back to the backlog, or into the next planned sprint.
+    the planned ones (Start, Edit), and the finished ones with their velocity; a finished one opens to its history
+    (burndown, what was finished, what wasn't and where it went). Closing says which tasks aren't finished and where
+    they go: the backlog, or a planned sprint. Wide: the running sprint on the left, the rest on the right.
 *@
 <div class="sprint-panel" style="--pc: var(--event-@Project.Color)">
+    <div class="sprint-grid @(_active is null && _planned.Count == 0 ? "is-stacked" : null)">
+    <div class="sprint-main">
     @if (_active is { } a && _burndown is { } b)
     {
         var left = SprintMath.DaysLeft(a, Today);
@@ -43,23 +47,53 @@
 
             @if (_closing)
             {
-                var open = Planner.InSprint(a.Id).Count(t => !t.IsDone);
+                var open = Planner.InSprint(a.Id).Where(t => !t.IsDone).ToList();
                 <div class="sprint-close" role="group" aria-labelledby="sprint-close-h">
-                    <p id="sprint-close-h" class="sprint-close-title">@(open == 0 ? L["Sprint_CloseAllDone"] : open == 1 ? L["Sprint_CloseOpenOne"] : L["Sprint_CloseOpen", open])</p>
-                    @if (open > 0)
+                    <div class="oc-info-row">
+                        <h4 id="sprint-close-h" class="sprint-close-title">@L["Sprint_CloseTitle", a.Name]</h4>
+                        <OcInfo About="@L["Sprint_Close"]" Text="@L["Sprint_CloseInfo"]" />
+                    </div>
+                    @if (open.Count == 0)
                     {
-                        <div class="task-chips">
-                            <OcChip Label="@L["Sprint_ToBacklog"]" Icon="inbox" Selected="@(_closeTo is null)" SelectedChanged="@(_ => _closeTo = null)" />
-                            @foreach (var s in _planned)
+                        <p class="sprint-close-count"><OcIcon Name="check" Size="15" /> @L["Sprint_CloseAllDone"]</p>
+                    }
+                    else
+                    {
+                        <p class="sprint-close-count">@(open.Count == 1 ? L["Sprint_UnfinishedOne"] : L["Sprint_Unfinished", open.Count])</p>
+                        <ul class="sprint-close-list">
+                            @foreach (var t in open.Take(CloseListed))
                             {
-                                var id = s.Id;
-                                <OcChip Label="@s.Name" Icon="zap" Selected="@(_closeTo == id)" SelectedChanged="@(_ => _closeTo = id)" />
+                                <li><i aria-hidden="true"></i><span>@(t.Title.Length > 0 ? t.Title : L["Task_Untitled"])</span></li>
                             }
-                        </div>
+                            @if (open.Count > CloseListed)
+                            {
+                                <li class="is-more">@L["Sprint_CloseMore", open.Count - CloseListed]</li>
+                            }
+                        </ul>
+                        @if (_planned.Count > 0)
+                        {
+                            <fieldset class="sprint-move">
+                                <legend>@L["Sprint_MoveTo"]</legend>
+                                <label class="sprint-move-option @(CloseTarget is null ? "is-selected" : null)">
+                                    <input type="radio" name="sprint-move" checked="@(CloseTarget is null)" @onchange="() => _closeTo = null" />
+                                    <OcIcon Name="inbox" Size="16" /> @L["Board_Backlog"]
+                                </label>
+                                @foreach (var s in _planned)
+                                {
+                                    var id = s.Id;
+                                    <label class="sprint-move-option @(CloseTarget?.Id == id ? "is-selected" : null)">
+                                        <input type="radio" name="sprint-move" checked="@(CloseTarget?.Id == id)" @onchange="() => _closeTo = id" />
+                                        <OcIcon Name="zap" Size="16" /> @s.Name
+                                    </label>
+                                }
+                            </fieldset>
+                        }
                     }
                     <div class="sprint-actions">
-                        <OcButton Size="ButtonSize.Sm" Icon="check" OnClick="CloseAsync">@L["Sprint_Close"]</OcButton>
-                        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="() => _closing = false">@L["Common_Cancel"]</OcButton>
+                        <OcButton Size="ButtonSize.Sm" Icon="check" OnClick="CloseAsync">
+                            @(open.Count == 0 ? L["Sprint_Close"] : CloseTarget is { } target ? L["Sprint_CloseTo", target.Name] : L["Sprint_CloseToBacklog"])
+                        </OcButton>
+                        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="() => _closing = false">@L["Sprint_KeepOpen"]</OcButton>
                     </div>
                 </div>
             }
@@ -72,68 +106,53 @@
             }
         </section>
     }
-
-    @foreach (var s in _planned)
+    else
     {
-        var tasks = Planner.InSprint(s.Id);
-        var points = tasks.Sum(t => t.Points ?? 0);
-        <section class="sprint-card" aria-label="@s.Name">
-            <header class="sprint-card-head">
-                <span class="sprint-card-icon is-planned"><OcIcon Name="zap" Size="18" /></span>
-                <div class="sprint-card-title">
-                    <h3>@s.Name</h3>
-                    <span class="sprint-card-dates">@Dates(s) · @PlanFormat.SprintSize(tasks.Count, points, L)</span>
-                </div>
-                <span class="sprint-badge is-planned">@L["Sprint_Planned"]</span>
-            </header>
-            @if (s.Goal is { } goal)
+        @PlannedSprints
+    }
+    </div>
+    @if (_active is not null || _closed.Count > 0)
+    {
+        <div class="sprint-side">
+            @if (_active is not null)
             {
-                <p class="sprint-goal"><OcIcon Name="target" Size="15" /> @goal</p>
+                @PlannedSprints
             }
-            <div class="sprint-actions">
-                @if (_active is null)
-                {
-                    <OcButton Size="ButtonSize.Sm" Icon="play" OnClick="() => StartAsync(s)">@L["Sprint_Start"]</OcButton>
-                }
-                <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="edit" OnClick="() => Edit(s)">@L["Sprint_Edit"]</OcButton>
-            </div>
-        </section>
-    }
-
-    @if (_active is null && _planned.Count == 0 && _closed.Count == 0)
-    {
-        <OcCard Flat>
-            <OcEmptyState Icon="zap" Title="@L["Sprint_EmptyTitle"]" Body="@L["Sprint_EmptyBody"]" Compact />
-        </OcCard>
-    }
-
-    <OcButton Variant="@(_active is null && _planned.Count == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)" Icon="plus" Block OnClick="() => Edit(null)">
-        @L["Sprint_Plan"]
-    </OcButton>
-
-    @if (_closed.Count > 0)
-    {
-        <OcSectionHeader Title="@L["Sprint_Finished"]">
-            <Action>
-                @if (_average is { } avg)
-                {
-                    <span class="sprint-velocity-avg">@L["Sprint_AverageVelocity", avg.InPoints ? PlanFormat.PointCount(avg.Value, L) : L["Note_TaskCount", Num(avg.Value)]]</span>
-                }
-            </Action>
-        </OcSectionHeader>
-        <ul class="sprint-history">
-            @foreach (var (s, v) in _closed)
+            @if (_closed.Count > 0)
             {
-                <li class="sprint-history-row">
-                    <span class="sprint-history-text">
-                        <span class="sprint-history-name">@s.Name</span>
-                        <span class="sprint-card-dates">@Dates(s)</span>
-                    </span>
-                    <span class="sprint-history-velocity tabular">@(v.InPoints ? PlanFormat.PointCount(v.Value, L) : PlanFormat.TaskCount((int)v.Value, L))</span>
-                </li>
+                <OcSectionHeader Title="@L["Sprint_Finished"]">
+                    <Action>
+                        @if (_average is { } avg)
+                        {
+                            <span class="sprint-velocity-avg">@L["Sprint_AverageVelocity", avg.InPoints ? PlanFormat.PointCount(avg.Value, L) : L["Note_TaskCount", Num(avg.Value)]]</span>
+                        }
+                    </Action>
+                </OcSectionHeader>
+                <ul class="sprint-history">
+                    @foreach (var (s, v) in _closed)
+                    {
+                        var id = s.Id;
+                        var expanded = _opened == id;
+                        <li class="sprint-history-item">
+                            <button type="button" class="sprint-history-row" aria-expanded="@(expanded ? "true" : "false")" @onclick="() => _opened = expanded ? null : id">
+                                <span class="sprint-history-text">
+                                    <span class="sprint-history-name">@s.Name</span>
+                                    <span class="sprint-card-dates">@Dates(s)</span>
+                                </span>
+                                <span class="sprint-history-velocity tabular">@(v.InPoints ? PlanFormat.PointCount(v.Value, L) : PlanFormat.TaskCount((int)v.Value, L))</span>
+                                <OcIcon Name="chevron-down" Size="16" Class="@(expanded ? "sprint-history-chevron is-flipped" : "sprint-history-chevron")" />
+                            </button>
+                            @if (expanded)
+                            {
+                                @History(s)
+                            }
+                        </li>
+                    }
+                </ul>
             }
-        </ul>
+        </div>
     }
+    </div>
 </div>
 
 <SprintEditorSheet @bind-IsOpen="_editing" Project="Project" Sprint="_edit" />
@@ -149,6 +168,123 @@
     private Guid? _closeTo;
     private bool _editing;
     private Sprint? _edit;
+    private Guid? _opened;
+
+    private const int CloseListed = 5;
+
+    /// <summary>Where unfinished tasks go when closing (null: the backlog).</summary>
+    private Sprint? CloseTarget => _planned.FirstOrDefault(s => s.Id == _closeTo);
+
+    private RenderFragment PlannedSprints => @<text>
+        @foreach (var s in _planned)
+        {
+            var tasks = Planner.InSprint(s.Id);
+            var points = tasks.Sum(t => t.Points ?? 0);
+            <section class="sprint-card" aria-label="@s.Name">
+                <header class="sprint-card-head">
+                    <span class="sprint-card-icon is-planned"><OcIcon Name="zap" Size="18" /></span>
+                    <div class="sprint-card-title">
+                        <h3>@s.Name</h3>
+                        <span class="sprint-card-dates">@Dates(s) · @PlanFormat.SprintSize(tasks.Count, points, L)</span>
+                    </div>
+                    <span class="sprint-badge is-planned">@L["Sprint_Planned"]</span>
+                </header>
+                @if (s.Goal is { } goal)
+                {
+                    <p class="sprint-goal"><OcIcon Name="target" Size="15" /> @goal</p>
+                }
+                <div class="sprint-actions">
+                    @if (_active is null)
+                    {
+                        <OcButton Size="ButtonSize.Sm" Icon="play" OnClick="() => StartAsync(s)">@L["Sprint_Start"]</OcButton>
+                    }
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="edit" OnClick="() => Edit(s)">@L["Sprint_Edit"]</OcButton>
+                </div>
+            </section>
+        }
+
+        @if (_active is null && _planned.Count == 0 && _closed.Count == 0)
+        {
+            <OcCard Flat>
+                <OcEmptyState Icon="zap" Title="@L["Sprint_EmptyTitle"]" Body="@L["Sprint_EmptyBody"]" Compact />
+            </OcCard>
+        }
+
+        <OcButton Variant="@(_active is null && _planned.Count == 0 ? ButtonVariant.Primary : ButtonVariant.Secondary)" Icon="plus" Block OnClick="() => Edit(null)">
+            @L["Sprint_Plan"]
+        </OcButton>
+    </text>;
+
+    /// <summary>A finished sprint as it was when it was closed.</summary>
+    private RenderFragment History(Sprint s) => __builder =>
+    {
+        var tasks = Planner.SprintTasks(s);
+        var closedOn = s.ClosedAt is { } at ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Clock.LocalTimeZone).DateTime) : Today;
+        var b = SprintMath.Of(s, tasks, closedOn, Clock.LocalTimeZone);
+        var done = tasks.Where(t => t.IsDone).OrderBy(t => t.CompletedAt).ToList();
+        var left = tasks.Where(t => !t.IsDone).ToList();
+        <div class="sprint-history-body">
+            @if (s.Goal is { } goal)
+            {
+                <p class="sprint-goal"><OcIcon Name="target" Size="15" /> @goal</p>
+            }
+            <div class="sprint-stats">
+                <div class="project-stat"><span class="project-stat-num tabular">@Num(b.Done)</span><span class="project-stat-label">@L[b.InPoints ? "Sprint_PointsDone" : "Sprint_TasksDone"]</span></div>
+                <div class="project-stat"><span class="project-stat-num tabular">@done.Count/@tasks.Count</span><span class="project-stat-label">@L["Sprint_TasksDone"]</span></div>
+            </div>
+            @if (b.Total > 0)
+            {
+                <OcBurndown Data="b" Color="@Project.Color" />
+            }
+            @if (done.Count > 0)
+            {
+                <h4 class="sprint-history-h">@L["Board_Finished"] <span class="tabular">@done.Count</span></h4>
+                <ul class="sprint-history-tasks">
+                    @foreach (var t in done)
+                    {
+                        <li>@HistoryTask(t, null)</li>
+                    }
+                </ul>
+            }
+            @if (left.Count > 0)
+            {
+                <h4 class="sprint-history-h">@L["Sprint_NotFinished"] <span class="tabular">@left.Count</span></h4>
+                <ul class="sprint-history-tasks">
+                    @foreach (var t in left)
+                    {
+                        <li>@HistoryTask(t, MovedTo(s, t.Id))</li>
+                    }
+                </ul>
+            }
+            @if (tasks.Count == 0)
+            {
+                <p class="task-hint">@L["Sprint_HistoryEmpty"]</p>
+            }
+        </div>
+    };
+
+    /// <summary>A task in the history: opens its sheet while it still exists.</summary>
+    private RenderFragment HistoryTask(PlanTask t, string? movedTo)
+    {
+        RenderFragment content = @<text>
+            <OcIcon Name="@(t.IsDone ? "check" : "arrow-right")" Size="15" />
+            <span class="sprint-history-title">@(t.Title.Length > 0 ? t.Title : L["Task_Untitled"])</span>
+            @if (t.Points is { } pts)
+            {
+                <span class="board-points tabular" title="@L["Task_Points"]">@pts</span>
+            }
+            @if (movedTo is not null)
+            {
+                <span class="sprint-pick-other">@movedTo</span>
+            }
+        </text>;
+        return Planner.GetTask(t.Id) is null
+            ? @<span class="sprint-history-task @(t.IsDone ? "is-done" : null)">@content</span>
+            : @<button type="button" class="sprint-history-task @(t.IsDone ? "is-done" : null)" @onclick="() => Sheets.OpenTask(t.Id)">@content</button>;
+    }
+
+    private string MovedTo(Sprint s, Guid task) =>
+        s.Entries.FirstOrDefault(e => e.TaskId == task)?.MovedTo is { } id && Planner.GetSprint(id) is { } next ? next.Name : L["Board_Backlog"];
 
     [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
 
@@ -167,7 +303,7 @@
         _burndown = _active is null ? null : SprintMath.Of(_active, activeTasks, Today, Clock.LocalTimeZone);
         _planned = sprints.Where(s => s.IsPlanned).ToList();
         _closed = sprints.Where(s => s.IsClosed).OrderByDescending(s => s.ClosedAt)
-            .Select(s => (s, SprintMath.Velocity(Planner.InSprint(s.Id)))).ToList();
+            .Select(s => (s, SprintMath.Velocity(Planner.SprintTasks(s)))).ToList();
         // Average over the last three, in the unit most of them used.
         var recent = _closed.Take(3).ToList();
         var inPoints = recent.Count(c => c.Velocity.InPoints) * 2 >= recent.Count;
@@ -205,10 +341,11 @@
             return;
         }
 
-        var closed = await Planner.CloseSprintAsync(_active.Id, _closeTo);
+        var closed = await Planner.CloseSprintAsync(_active.Id, CloseTarget?.Id);
         _closing = false;
         if (closed is not null)
         {
+            _opened = closed.Id; // shows where everything went
             Toasts.Show(L["Sprint_Closed", closed.Name], ToastKind.Success);
         }
     }

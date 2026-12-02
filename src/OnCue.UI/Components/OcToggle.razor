@@ -1,4 +1,20 @@
-@* iOS-style switch with a springy thumb. role="switch" for screen readers; the whole row is the hit target. *@
+@*
+    iOS-style switch with a springy thumb. role="switch" for screen readers; the whole row is the hit target. With Info,
+    an "i" next to the label opens an explanation (outside the labels: a button in a label would become its control).
+*@
+@if (Info is not null && Label is not null)
+{
+    <div class="oc-toggle oc-toggle--info @(Disabled ? "is-disabled" : null) @Class">
+        <label class="oc-toggle-label" for="@_id">@Label</label>
+        <OcInfo About="@Label" Text="@Info" />
+        <label class="oc-toggle-end">
+            <input id="@_id" type="checkbox" role="switch" class="oc-toggle-input" checked="@Checked" disabled="@Disabled" aria-label="@Label" @onchange="OnChange" />
+            <span class="oc-toggle-track" aria-hidden="true"><span class="oc-toggle-thumb"></span></span>
+        </label>
+    </div>
+}
+else
+{
 <label class="oc-toggle @(Disabled ? "is-disabled" : null) @(Label is null ? "oc-toggle--bare" : null) @Class">
     @if (Label is not null)
     {
@@ -14,14 +30,19 @@
            aria-label="@(Label is null ? AriaLabel : null)" @onchange="OnChange" />
     <span class="oc-toggle-track" aria-hidden="true"><span class="oc-toggle-thumb"></span></span>
 </label>
+}
 
 @code {
+    private readonly string _id = $"t{Guid.NewGuid():N}"[..9];
+
     [Inject] private IHaptics Haptics { get; set; } = default!;
 
     [Parameter] public bool Checked { get; set; }
     [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
+    /// <summary>An explanation behind an "i" (instead of a Description that's always there).</summary>
+    [Parameter] public string? Info { get; set; }
     [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string? Class { get; set; }

@@ -1,0 +1,21 @@
+@using OnCue.Core.Planner
+@* On a calendar event: it has tasks (checklist icon with "1/3"), or all of them are done (a green check). *@
+@if (Tally.Any)
+{
+    <span class="oc-taskmark @(Tally.AllDone ? "is-done" : null) @Class" title="@Text">
+        <OcIcon Name="@(Tally.AllDone ? "check" : "list-checks")" Size="12" StrokeWidth="@(Tally.AllDone ? 3 : 2.25)" Label="@Text" />
+        @if (!Tally.AllDone && !IconOnly)
+        {
+            <span class="tabular" aria-hidden="true">@Tally.Done/@Tally.Total</span>
+        }
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public TaskTally Tally { get; set; }
+    /// <summary>No numbers (a very small event).</summary>
+    [Parameter] public bool IconOnly { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string Text => Tally.AllDone ? L["Event_TasksAllDone"] : L["Event_TasksDone", Tally.Done, Tally.Total];
+}

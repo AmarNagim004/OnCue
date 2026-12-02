@@ -979,7 +979,7 @@
   <data name="Plan_OpenProject" xml:space="preserve"><value>Open project</value></data>
   <data name="Board_CaptureSprint" xml:space="preserve"><value>Add a task to {0}…</value></data>
   <data name="Board_Scope" xml:space="preserve"><value>Show on the board</value></data>
-  <data name="Board_ScopeAll" xml:space="preserve"><value>Everything</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Whole board</value></data>
   <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
   <data name="Project_TabSprintActive" xml:space="preserve"><value>Active sprint</value></data>
   <data name="Sprint_None" xml:space="preserve"><value>None</value></data>
@@ -1001,10 +1001,7 @@
   <data name="Sprint_Started" xml:space="preserve"><value>{0} started</value></data>
   <data name="Sprint_Close" xml:space="preserve"><value>Close sprint</value></data>
   <data name="Sprint_Closed" xml:space="preserve"><value>{0} closed</value></data>
-  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} tasks aren't finished. Where do they go?</value></data>
-  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 task isn't finished. Where does it go?</value></data>
-  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Everything is finished. Close this sprint?</value></data>
-  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Back to the backlog</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>All tasks are finished.</value></data>
   <data name="Sprint_DaysLeft" xml:space="preserve"><value>{0} days left</value></data>
   <data name="Sprint_LastDay" xml:space="preserve"><value>Last day</value></data>
   <data name="Sprint_Ended" xml:space="preserve"><value>Time's up</value></data>
@@ -1028,4 +1025,20 @@
   <data name="Burndown_ShowTable" xml:space="preserve"><value>Show as table</value></data>
   <data name="Burndown_Day" xml:space="preserve"><value>Day</value></data>
   <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} of {1} left</value></data>
+  <data name="Event_TasksDone" xml:space="preserve"><value>Tasks: {0} of {1} done</value></data>
+  <data name="Event_TasksAllDone" xml:space="preserve"><value>All tasks done</value></data>
+  <data name="Info_More" xml:space="preserve"><value>More information</value></data>
+  <data name="Info_MoreAbout" xml:space="preserve"><value>More about {0}</value></data>
+  <data name="Board_InHistory" xml:space="preserve"><value>{0} in finished sprints</value></data>
+  <data name="Sprint_CloseTitle" xml:space="preserve"><value>Close {0}</value></data>
+  <data name="Sprint_CloseInfo" xml:space="preserve"><value>Nothing is deleted. Finished tasks stay with this sprint: you find them under Finished sprints. Unfinished tasks move to the place you choose and keep their priority, points and notes. In the backlog they start in the first column again.</value></data>
+  <data name="Sprint_Unfinished" xml:space="preserve"><value>{0} unfinished tasks</value></data>
+  <data name="Sprint_UnfinishedOne" xml:space="preserve"><value>1 unfinished task</value></data>
+  <data name="Sprint_CloseMore" xml:space="preserve"><value>+ {0} more</value></data>
+  <data name="Sprint_MoveTo" xml:space="preserve"><value>Move to</value></data>
+  <data name="Sprint_CloseToBacklog" xml:space="preserve"><value>Move to backlog and close</value></data>
+  <data name="Sprint_CloseTo" xml:space="preserve"><value>Move to {0} and close</value></data>
+  <data name="Sprint_KeepOpen" xml:space="preserve"><value>Keep sprint open</value></data>
+  <data name="Sprint_NotFinished" xml:space="preserve"><value>Not finished</value></data>
+  <data name="Sprint_HistoryEmpty" xml:space="preserve"><value>This sprint had no tasks.</value></data>
 </root>

@@ -68,12 +68,12 @@
 </OcCard>
 
 <OcListGroup>
-    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Reminders_Master"]" Subtitle="@L["Reminders_MasterHint"]" Chevron="false">
+    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Reminders_Master"]" Info="@L["Reminders_MasterHint"]" Chevron="false">
         <Trailing><OcToggle Checked="Prefs.Enabled" CheckedChanged="v => SaveAsync(p => p with { Enabled = v })" AriaLabel="@L["Reminders_Master"]" /></Trailing>
     </OcListRow>
 </OcListGroup>
 
-<OcListGroup Header="@L["Reminders_Calendars"]" Footer="@L["Reminders_CalendarsHint"]">
+<OcListGroup Header="@L["Reminders_Calendars"]" Info="@L["Reminders_CalendarsHint"]">
     @if (Store.Sources.Count == 0)
     {
         <OcListRow Icon="calendar-add" Title="@L["Calendars_Add"]" Href="calendars/add" />
@@ -84,7 +84,7 @@
     }
 </OcListGroup>
 
-<OcListGroup Header="@L["Reminders_Repeat"]" Footer="@L["Reminders_RepeatHint"]">
+<OcListGroup Header="@L["Reminders_Repeat"]" Info="@L["Reminders_RepeatHint"]">
     <div class="rem-field">
         <OcSegmented TValue="int" Options="_repeatEvery" Value="Prefs.RepeatEveryMinutes" ValueChanged="v => SaveAsync(p => p with { RepeatEveryMinutes = v })"
                      Block Label="@L["Reminders_Repeat"]" />
@@ -96,7 +96,7 @@
     </div>
 </OcListGroup>
 
-<OcListGroup Header="@L["Reminders_Quiet"]" Footer="@L["Reminders_QuietHint"]">
+<OcListGroup Header="@L["Reminders_Quiet"]" Info="@L["Reminders_QuietHint"]">
     <OcListRow Icon="moon" IconTone="Tone.Neutral" Title="@L["Reminders_QuietToggle"]" Chevron="false">
         <Trailing><OcToggle Checked="Prefs.QuietHoursEnabled" CheckedChanged="v => SaveAsync(p => p with { QuietHoursEnabled = v })" AriaLabel="@L["Reminders_QuietToggle"]" /></Trailing>
     </OcListRow>

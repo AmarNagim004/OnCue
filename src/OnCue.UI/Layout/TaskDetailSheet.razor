@@ -85,7 +85,12 @@
 
                 @* ---- Project ---- *@
                 <section class="task-section" aria-labelledby="task-project-h">
-                    <h4 id="task-project-h" class="task-section-title"><OcIcon Name="folder" Size="15" /> @L["Task_Project"]</h4>
+                    <div class="oc-info-row">
+                        <h4 id="task-project-h" class="task-section-title"><OcIcon Name="folder" Size="15" /> @L["Task_Project"]</h4>
+                        <OcInfo About="@L["Task_Project"]" Text="@(project is null ? L["Task_ProjectHintNone"]
+                                : project.CarriesOver ? L["Task_ProjectHintCarry", project.Name]
+                                : L["Task_ProjectHintStay", project.Name])" />
+                    </div>
                     <div class="task-projects" role="radiogroup" aria-labelledby="task-project-h">
                         <button type="button" role="radio" aria-checked="@(t.ProjectId is null ? "true" : "false")"
                                 class="task-project @(t.ProjectId is null ? "is-selected" : null)" @onclick="() => SetProjectAsync(null)">
@@ -100,11 +105,6 @@
                             </button>
                         }
                     </div>
-                    <p class="task-hint">
-                        @(project is null ? L["Task_ProjectHintNone"]
-                          : project.CarriesOver ? L["Task_ProjectHintCarry", project.Name]
-                          : L["Task_ProjectHintStay", project.Name])
-                    </p>
                 </section>
 
                 @* ---- Board (professional projects) ---- *@
@@ -141,7 +141,10 @@
                         </div>
                     </section>
                     <section class="task-section" aria-labelledby="task-points-h">
-                        <h4 id="task-points-h" class="task-section-title"><OcIcon Name="gauge" Size="15" /> @L["Task_Points"]</h4>
+                        <div class="oc-info-row">
+                            <h4 id="task-points-h" class="task-section-title"><OcIcon Name="gauge" Size="15" /> @L["Task_Points"]</h4>
+                            <OcInfo About="@L["Task_Points"]" Text="@L["Task_PointsHint"]" />
+                        </div>
                         <div class="task-points" role="radiogroup" aria-labelledby="task-points-h">
                             @foreach (var n in ProjectBoard.PointScale)
                             {
@@ -150,7 +153,6 @@
                                         @onclick="() => UpdateAsync(x => x with { Points = x.Points == pts ? null : pts })">@pts</button>
                             }
                         </div>
-                        <p class="task-hint">@L["Task_PointsHint"]</p>
                     </section>
                     var sprints = Planner.SprintsOf(project.Id).Where(s => !s.IsClosed || s.Id == t.SprintId).ToList();
                     @if (sprints.Count > 0)
@@ -233,15 +235,17 @@
 
                 @* ---- Notes / steps ---- *@
                 <section class="task-section" aria-labelledby="task-notes-h">
-                    <h4 id="task-notes-h" class="task-section-title">
-                        <OcIcon Name="list-checks" Size="15" /> @L["Task_Notes"]
-                        @if (PlanFormat.Steps(t) is { } steps)
-                        {
-                            <span class="task-steps tabular">@steps.Done/@steps.Total</span>
-                        }
-                    </h4>
+                    <div class="oc-info-row">
+                        <h4 id="task-notes-h" class="task-section-title">
+                            <OcIcon Name="list-checks" Size="15" /> @L["Task_Notes"]
+                            @if (PlanFormat.Steps(t) is { } steps)
+                            {
+                                <span class="task-steps tabular">@steps.Done/@steps.Total</span>
+                            }
+                        </h4>
+                        <OcInfo About="@L["Task_Notes"]" Text="@L["Task_NotesHint"]" />
+                    </div>
                     <OcNoteEditor @ref="_notes" Key="@t.Id.ToString()" Value="@t.Notes" OnSave="SaveNotesAsync" />
-                    <p class="task-hint">@L["Task_NotesHint"]</p>
                 </section>
 
                 <footer class="task-foot">
@@ -304,7 +308,7 @@
         else if (Sheets.TaskId is null && _open)
         {
             await FlushAsync();
-            _open = false;
+            _open = Sheets.TaskId is not null; // another task may have been opened while this one saved
         }
 
         StateHasChanged();

@@ -1,0 +1,24 @@
+@*
+    An "i" button that opens a short explanation in place, instead of a line of text that's always there. Put it right
+    after what it explains in a row with class oc-info-row: the text takes a full line below.
+*@
+<button type="button" class="oc-info @(_open ? "is-open" : null) @Class" aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? _id : null)"
+        aria-label="@Name" title="@Name" @onclick="() => _open = !_open" @onclick:stopPropagation="true">
+    <OcIcon Name="info" Size="18" />
+</button>
+@if (_open)
+{
+    <p id="@_id" class="oc-info-text">@Text</p>
+}
+
+@code {
+    private readonly string _id = $"i{Guid.NewGuid():N}"[..9];
+    private bool _open;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    /// <summary>What it explains, for screen readers and the tooltip ("More about Story points").</summary>
+    [Parameter] public string? About { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string Name => About is null ? L["Info_More"] : L["Info_MoreAbout", About];
+}

@@ -16,11 +16,20 @@ internal static class NavItems
         new("settings", "settings", "Nav_Settings"),
     ];
 
-    /// <summary>Pages that use the extra width of the desktop layout (two columns, the week view).</summary>
-    public static bool IsWidePage(string relativePath)
+    /// <summary>
+    /// How much of the desktop's width a page uses: <c>is-full</c> (the week view, a project's board),
+    /// <c>is-wide</c> (two columns) or the normal reading width.
+    /// </summary>
+    public static string? WidthClass(string relativePath)
     {
         var path = relativePath.Split('?', '#')[0].Trim('/');
-        return path is "" or "calendar" or "plan";
+        return path switch
+        {
+            "calendar" => "is-full",
+            _ when path.StartsWith("plan/projects/", StringComparison.Ordinal) => "is-full",
+            "" or "plan" => "is-wide",
+            _ => null,
+        };
     }
 
     /// <summary>Pages where the "new event" floating button makes sense.</summary>

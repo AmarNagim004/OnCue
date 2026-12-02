@@ -256,6 +256,31 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public async Task An_event_knows_how_many_of_its_tasks_are_done()
+    {
+        var first = await _planner.SaveTaskAsync(new PlanTask { Title = "Bring laptop", EventId = "shift-1", Date = Wed });
+        await _planner.SaveTaskAsync(new PlanTask { Title = "Ask about X", EventId = "shift-1", Date = Wed });
+        await _planner.SaveTaskAsync(new PlanTask { Title = "Hand in", EventId = "class-1", Date = Wed });
+        await AddAsync("No event", Wed);
+        await _planner.SetDoneAsync(first.Id, true);
+
+        var tallies = _planner.EventTasks();
+        Assert.Equal(["class-1", "shift-1"], tallies.Keys.Order());
+        Assert.Equal(new TaskTally(1, 2), tallies["shift-1"]);
+        Assert.False(tallies["shift-1"].AllDone);
+        Assert.Equal(tallies["shift-1"], _planner.EventTasks("shift-1"));
+
+        foreach (var t in _planner.ForEvent("shift-1"))
+        {
+            await _planner.SetDoneAsync(t.Id, true);
+        }
+
+        Assert.True(_planner.EventTasks("shift-1").AllDone);
+        Assert.False(_planner.EventTasks("elsewhere").Any);
+        Assert.False(_planner.EventTasks("elsewhere").AllDone);
+    }
+
+    [Fact]
     public async Task Every_plan_document_carries_updatedAt_for_newest_wins()
     {
         await _planner.EnsureLoadedAsync();

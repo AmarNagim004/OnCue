@@ -21,9 +21,11 @@
             <OcTextField Label="@L["Project_Name"]" @bind-Value="_name" Placeholder="@L["Project_NamePlaceholder"]" EnterKeyHint="done" />
 
             <div class="project-editor-group">
-                <span class="oc-field-label" id="project-mode-h"><OcIcon Name="columns" Size="14" /> @L["Project_Mode"]</span>
+                <div class="oc-info-row">
+                    <span class="oc-field-label" id="project-mode-h"><OcIcon Name="columns" Size="14" /> @L["Project_Mode"]</span>
+                    <OcInfo About="@L["Project_Mode"]" Text="@ModeInfo" />
+                </div>
                 <OcSegmented TValue="ProjectMode" Options="Modes" Value="_mode" ValueChanged="m => _mode = m" Block Label="@L["Project_Mode"]" />
-                <p class="project-link-hint">@L[_mode == ProjectMode.Professional ? "Project_ModeProHint" : "Project_ModeStandardHint"]</p>
                 @if (_mode == ProjectMode.Professional)
                 {
                     <div class="board-columns" role="list" aria-label="@L["Board_Columns"]">
@@ -76,7 +78,10 @@
             </div>
 
             <div class="project-editor-group">
-                <span class="oc-field-label" id="project-tags-h"><OcIcon Name="tag" Size="14" /> @L["Project_Tags"]</span>
+                <div class="oc-info-row">
+                    <span class="oc-field-label" id="project-tags-h"><OcIcon Name="tag" Size="14" /> @L["Project_Tags"]</span>
+                    <OcInfo About="@L["Project_Tags"]" Text="@L["Project_TagsHint"]" />
+                </div>
                 <div class="project-tags" role="group" aria-labelledby="project-tags-h">
                     @foreach (var tag in TagChoices)
                     {
@@ -93,7 +98,6 @@
                                @bind="_newTag" @bind:event="oninput" @onkeydown="OnTagKey" @onblur="AddTypedTag" />
                     }
                 </div>
-                <p class="project-link-hint">@L["Project_TagsHint"]</p>
             </div>
 
             <div class="project-editor-group">
@@ -115,8 +119,10 @@
             </div>
 
             <div class="project-editor-group project-link">
-                <span class="oc-field-label"><OcIcon Name="link" Size="14" /> @L["Project_Link"]</span>
-                <p class="project-link-hint">@L["Project_LinkHint"]</p>
+                <div class="oc-info-row">
+                    <span class="oc-field-label"><OcIcon Name="link" Size="14" /> @L["Project_Link"]</span>
+                    <OcInfo About="@L["Project_Link"]" Text="@L["Project_LinkHint"]" />
+                </div>
                 <select class="oc-select" aria-label="@L["Project_LinkCalendar"]" @onchange="OnCalendar">
                     <option value="" selected="@(_calendar is null)">@L[_match.Trim().Length > 0 ? "Project_LinkAny" : "Project_LinkNone"]</option>
                     @foreach (var s in Store.Sources)
@@ -124,7 +130,7 @@
                         <option value="@s.Id" selected="@(_calendar == s.Id)">@s.Name</option>
                     }
                 </select>
-                <OcTextField Label="@L["Project_Match"]" @bind-Value="_match" Placeholder="@L["Project_MatchPlaceholder"]" Hint="@L["Project_MatchHint"]" AutoComplete="off" />
+                <OcTextField Label="@L["Project_Match"]" @bind-Value="_match" Placeholder="@L["Project_MatchPlaceholder"]" Info="@L["Project_MatchHint"]" AutoComplete="off" />
                 @if (_calendar is not null || _match.Trim().Length > 0)
                 {
                     var (count, next) = Preview();
@@ -146,7 +152,7 @@
                 }
             </div>
 
-            <OcToggle Label="@L["Project_CarryOver"]" Description="@L[_calendar is not null || _match.Trim().Length > 0 ? "Project_CarryOverLinked" : "Project_CarryOverUnlinked"]"
+            <OcToggle Label="@L["Project_CarryOver"]" Info="@L[_calendar is not null || _match.Trim().Length > 0 ? "Project_CarryOverLinked" : "Project_CarryOverUnlinked"]"
                       Checked="!_stayOverdue" CheckedChanged="on => _stayOverdue = !on" Class="project-carry" />
 
             @if (Project is { } existing)
@@ -163,6 +169,8 @@
 </OcSheet>
 
 @code {
+    private string ModeInfo => $"{L["Project_ModeStandard"]}: {L["Project_ModeStandardHint"]}\n{L["Project_ModePro"]}: {L["Project_ModeProHint"]}";
+
     private string _name = "";
     private string? _emoji;
     private string _color = EventColors.Default;

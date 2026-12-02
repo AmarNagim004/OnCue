@@ -3,7 +3,8 @@
 @inject TimeProvider Clock
 @inject CalendarStore Store
 @inject EventSheetService Sheet
-@* Hour grid for one day. Overlapping events sit side by side (DayLayout); a now-line marks the current time. *@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@* Hour grid for one day. Overlapping events lie on top of each other or side by side (DayLayout); a now-line marks the current time. *@
 <div class="oc-timeline" style="--hour: @(HourHeight)px" @ref="_root">
     @for (var h = 0; h < 24; h++)
     {
@@ -17,24 +18,28 @@
         {
             var e = slot.Item;
             var (top, height) = Position(e);
-            <button type="button" class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(height < 44 ? "is-short" : null)"
-                    style="--event-color: var(--event-@Store.ColorFor(e)); top: @Px(top); height: @Px(height); left: calc(@Pct(slot.Column, slot.Columns)); width: calc(@Pct(1, slot.Columns) - 3px)"
+            var tally = _tallies.GetValueOrDefault(e.Id);
+            <button type="button" class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(TimelineStyle.IsShort(height) ? "is-short" : null) @(slot.IsOnTop ? "is-over" : null) @(tally.Any ? "has-tasks" : null)"
+                    style="--event-color: var(--event-@Store.ColorFor(e)); @TimelineStyle.Place(slot, top, height)"
                     @onclick="() => Sheet.Open(e.Id)">
-                <span class="oc-timeline-title">@(string.IsNullOrWhiteSpace(e.Title) ? L["Event_NoTitle"] : e.Title)</span>
-                <span class="oc-timeline-meta tabular">
-                    @UiFormat.Time(e.Start, Zone)
-                    @if (Store.LocationFor(e).Kind != LocationKind.None)
-                    {
-                        <span> · @(Store.LocationFor(e).Kind == LocationKind.Rooms ? string.Join(", ", Store.LocationFor(e).Rooms.Select(r => r.Code)) : UiFormat.Where(Store.LocationFor(e), L))</span>
-                    }
+                <span class="oc-timeline-text">
+                    <span class="oc-timeline-title">@(string.IsNullOrWhiteSpace(e.Title) ? L["Event_NoTitle"] : e.Title)</span>
+                    <span class="oc-timeline-meta tabular">
+                        @UiFormat.Time(e.Start, Zone)
+                        @if (Store.LocationFor(e).Kind != LocationKind.None)
+                        {
+                            <span> · @(Store.LocationFor(e).Kind == LocationKind.Rooms ? string.Join(", ", Store.LocationFor(e).Rooms.Select(r => r.Code)) : UiFormat.Where(Store.LocationFor(e), L))</span>
+                        }
+                    </span>
                 </span>
+                <OcEventTaskMark Tally="tally" IconOnly="TimelineStyle.IsShort(height)" />
             </button>
         }
     </div>
 
     @if (IsToday)
     {
-        <div class="oc-timeline-now" style="top: @Px(NowOffset)" aria-hidden="true"></div>
+        <div class="oc-timeline-now" style="top: @TimelineStyle.Px(NowOffset)" aria-hidden="true"></div>
     }
 </div>
 
@@ -44,6 +49,7 @@
     private IReadOnlyList<LayoutSlot<CalendarEvent>> _slots = [];
     private DateOnly _scrolledFor;
     private ITimer? _timer;
+    private IReadOnlyDictionary<string, OnCue.Core.Planner.TaskTally> _tallies = new Dictionary<string, OnCue.Core.Planner.TaskTally>();
 
     [Parameter, EditorRequired] public DateOnly Date { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<CalendarEvent> Events { get; set; } = [];
@@ -54,8 +60,13 @@
     private bool IsToday => Date == DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
     private double NowOffset => Offset(Clock.GetUtcNow());
 
-    protected override void OnInitialized() =>
+    protected override async Task OnInitializedAsync()
+    {
         _timer = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        Planner.Changed += OnPlannerChanged;
+        await Planner.EnsureLoadedAsync();
+        _tallies = Planner.EventTasks();
+    }
 
     protected override void OnParametersSet() =>
         _slots = DayLayout.Compute(Events.Where(e => !e.IsAllDay), e => Max(e.Start, DayStart), e => Min(e.End, DayEnd));
@@ -75,7 +86,7 @@
     {
         var top = Offset(Max(e.Start, DayStart));
         var bottom = Offset(Min(e.End, DayEnd));
-        return (top, Math.Max(bottom - top, 22));
+        return (top, Math.Max(bottom - top, TimelineStyle.MinHeight));
     }
 
     /// <summary>Pixels from the top of the grid, in local wall-clock time (DST days are drawn as 24 h).</summary>
@@ -92,14 +103,15 @@
             ? new TimeOnly(hour, 0).ToString("HH:mm", CultureInfo.CurrentCulture)
             : new TimeOnly(hour, 0).ToString("h tt", CultureInfo.CurrentCulture);
 
-    private static string Px(double value) => $"{value.ToString("0.#", CultureInfo.InvariantCulture)}px";
-
-    private static string Pct(int numerator, int denominator) =>
-        $"{(100.0 * numerator / denominator).ToString("0.###", CultureInfo.InvariantCulture)}%";
-
     private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
 
     private static DateTimeOffset Min(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
 
-    public void Dispose() => _timer?.Dispose();
+    private void OnPlannerChanged() => InvokeAsync(() => { _tallies = Planner.EventTasks(); StateHasChanged(); });
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+        Planner.Changed -= OnPlannerChanged;
+    }
 }

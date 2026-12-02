@@ -259,6 +259,37 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public IReadOnlyList<PlanTask> ForEvent(string eventId) =>
         PlanOrder.Sort(Tasks.Where(t => t.EventId == eventId)).OrderBy(t => t.IsDone).ToList();
 
+    /// <summary>How many tasks each event has and how many are done, for the marks on the calendar (one pass over the tasks).</summary>
+    public IReadOnlyDictionary<string, TaskTally> EventTasks()
+    {
+        lock (_gate)
+        {
+            return _tasks.Values.Where(t => t.EventId is not null)
+                .GroupBy(t => t.EventId!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => new TaskTally(g.Count(t => t.IsDone), g.Count()), StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>One event's tally (<see cref="EventTasks()"/>).</summary>
+    public TaskTally EventTasks(string eventId)
+    {
+        lock (_gate)
+        {
+            var done = 0;
+            var total = 0;
+            foreach (var t in _tasks.Values)
+            {
+                if (t.EventId == eventId)
+                {
+                    total++;
+                    done += t.IsDone ? 1 : 0;
+                }
+            }
+
+            return new TaskTally(done, total);
+        }
+    }
+
     public IReadOnlyList<PlanNote> NotesIn(Guid? projectId) => Notes.Where(n => n.ProjectId == projectId).ToList();
 
     /// <summary>
@@ -416,7 +447,9 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
 
         var laneTasks = ProjectBoard.InLane(InProject(projectId), project, lane);
-        var changed = ProjectBoard.Move(task, project, lane, laneTasks, beforeId, clock.GetUtcNow());
+        var changed = ProjectBoard.Move(task, project, lane, laneTasks, beforeId, clock.GetUtcNow())
+            .Select(t => t.Id == taskId && task.IsDone && !t.IsDone ? LeaveClosedSprint(t) : t)
+            .ToList();
         var saved = await SaveTasksAsync(changed).ConfigureAwait(false);
         return saved.FirstOrDefault(t => t.Id == taskId);
     }
@@ -432,8 +465,16 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             return null;
         }
 
-        return await SaveTaskAsync(task with { CompletedAt = done ? clock.GetUtcNow() : null }).ConfigureAwait(false);
+        return await SaveTaskAsync(done ? task with { CompletedAt = clock.GetUtcNow() } : LeaveClosedSprint(task with { CompletedAt = null }))
+            .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// A reopened task is no longer part of a sprint that's closed (its history keeps it): otherwise finishing it again
+    /// would put it straight into that history instead of on the board.
+    /// </summary>
+    private PlanTask LeaveClosedSprint(PlanTask task) =>
+        task.SprintId is { } id && GetSprint(id) is { IsClosed: true } ? task with { SprintId = null } : task;
 
     public Task<PlanTask?> DeleteTaskAsync(Guid id) => RemoveAsync(TasksCollection, id, _tasks);
 
@@ -628,6 +669,23 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public IReadOnlyList<PlanTask> InSprint(Guid sprintId) => Tasks.Where(t => t.SprintId == sprintId).ToList();
 
+    /// <summary>
+    /// A sprint's tasks for its numbers and history: for a closed one as they stood when it was closed
+    /// (<see cref="Sprint.Entries"/>), otherwise the tasks in it now.
+    /// </summary>
+    public IReadOnlyList<PlanTask> SprintTasks(Sprint sprint) =>
+        sprint.IsClosed && sprint.Entries.Count > 0
+            ? sprint.Entries.Select(e => new PlanTask
+            {
+                Id = e.TaskId,
+                Title = e.Title,
+                Points = e.Points,
+                CompletedAt = e.CompletedAt,
+                ProjectId = sprint.ProjectId,
+                SprintId = sprint.Id,
+            }).ToList()
+            : InSprint(sprint.Id);
+
     public async Task<Sprint> SaveSprintAsync(Sprint sprint)
     {
         var now = clock.GetUtcNow();
@@ -674,8 +732,9 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 
     /// <summary>
-    /// Closes a running sprint. Its finished tasks stay in it (they make its velocity); the unfinished ones go to
-    /// <paramref name="moveOpenTo"/> (a planned sprint of the same project) or, when null, back to the backlog.
+    /// Closes a running sprint and records how its tasks stood (<see cref="Sprint.Entries"/>). Its finished tasks stay
+    /// in it (they make its velocity); the unfinished ones go to <paramref name="moveOpenTo"/> (a planned sprint of the
+    /// same project, keeping their column) or, when null, back to the Backlog lane.
     /// </summary>
     public async Task<Sprint?> CloseSprintAsync(Guid id, Guid? moveOpenTo)
     {
@@ -685,8 +744,22 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
 
         var target = moveOpenTo is { } t && GetSprint(t) is { IsPlanned: true } next && next.ProjectId == sprint.ProjectId ? next.Id : (Guid?)null;
-        await SaveTasksAsync(InSprint(id).Where(x => !x.IsDone).Select(x => x with { SprintId = target }).ToList()).ConfigureAwait(false);
-        return await SaveSprintAsync(sprint with { ClosedAt = clock.GetUtcNow() }).ConfigureAwait(false);
+        var tasks = InSprint(id);
+        await SaveTasksAsync(tasks.Where(x => !x.IsDone)
+            .Select(x => target is null ? x with { SprintId = null, ColumnId = null, Rank = null } : x with { SprintId = target })
+            .ToList()).ConfigureAwait(false);
+        return await SaveSprintAsync(sprint with
+        {
+            ClosedAt = clock.GetUtcNow(),
+            Entries = tasks.Select(x => new SprintEntry
+            {
+                TaskId = x.Id,
+                Title = x.Title,
+                Points = x.Points,
+                CompletedAt = x.CompletedAt,
+                MovedTo = x.IsDone ? null : target,
+            }).ToList(),
+        }).ConfigureAwait(false);
     }
 
     /// <summary>Deletes a sprint; its tasks go back to the backlog.</summary>

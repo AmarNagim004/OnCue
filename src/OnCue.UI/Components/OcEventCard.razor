@@ -4,6 +4,8 @@
 @inject TimeProvider Clock
 @inject EventActions Actions
 @inject ToastService Toasts
+@inject OnCue.Core.Planner.PlannerStore Planner
+@implements IDisposable
 @*
     Event in a list or timeline: colour bar, time, title, room/floor badge, course code. Tap opens the detail sheet.
     With Swipeable, swiping left deletes your own event or hides a calendar's (Undo in the toast).
@@ -39,6 +41,7 @@ else
                 var (done, total) = NoteDocument.CheckProgress(Note);
                 <span class="oc-event-note" title="@L["Notes_Has"]"><OcIcon Name="notes" Size="14" Label="@L["Notes_Has"]" />@(total > 0 ? $"{done}/{total}" : null)</span>
             }
+            <OcEventTaskMark Tally="Planner.EventTasks(Event.Id)" />
         </span>
         <span class="oc-event-title">@(string.IsNullOrWhiteSpace(Event.Title) ? L["Event_NoTitle"] : Event.Title)</span>
         @if (!Compact && (Location.Kind != LocationKind.None || Event.CourseCode is not null))
@@ -84,6 +87,16 @@ else
 
     /// <summary>In a list that drops the event once it's deleted or hidden (Today, the all-day row).</summary>
     [Parameter] public bool Swipeable { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnPlannerChanged;
+        await Planner.EnsureLoadedAsync();
+    }
+
+    private void OnPlannerChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Planner.Changed -= OnPlannerChanged;
 
     private void Open() => Sheet.Open(Event.Id);
 

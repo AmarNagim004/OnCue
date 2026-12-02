@@ -1,6 +1,13 @@
 @* Labelled text input with hint and error states. Font size ≥16px so iOS never zooms on focus. *@
 <div class="oc-field @(Error is not null ? "has-error" : null) @(Disabled ? "is-disabled" : null) @Class">
-    @if (Label is not null)
+    @if (Label is not null && Info is not null)
+    {
+        <div class="oc-info-row">
+            <label class="oc-field-label" for="@_id">@Label</label>
+            <OcInfo About="@Label" Text="@Info" />
+        </div>
+    }
+    else if (Label is not null)
     {
         <label class="oc-field-label" for="@_id">@Label</label>
     }
@@ -44,6 +51,8 @@
     [Parameter] public EventCallback OnBlur { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Hint { get; set; }
+    /// <summary>An explanation behind an "i" next to the label.</summary>
+    [Parameter] public string? Info { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public string? Icon { get; set; }
     [Parameter] public string Type { get; set; } = "text";

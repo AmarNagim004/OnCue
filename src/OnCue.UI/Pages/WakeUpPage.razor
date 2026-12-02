@@ -81,7 +81,7 @@
 
     @if (_days.Count > 0)
     {
-        <OcListGroup Header="@L["WakeUp_Week"]" Footer="@L["WakeUp_WeekHint"]">
+        <OcListGroup Header="@L["WakeUp_Week"]" Info="@L["WakeUp_WeekHint"]">
             @foreach (var day in _days)
             {
                 var d = day;
@@ -99,32 +99,34 @@
 }
 
 <OcListGroup Header="@L["WakeUp_Guards"]">
-    <OcListRow Icon="clock" IconTone="Tone.Neutral" Title="@L["WakeUp_Earliest"]" Subtitle="@L["WakeUp_EarliestHint"]" Chevron="false">
+    <OcListRow Icon="clock" IconTone="Tone.Neutral" Title="@L["WakeUp_Earliest"]" Info="@L["WakeUp_EarliestHint"]" Chevron="false">
         <Trailing><OcToggle Checked="Settings.EarliestTime is not null" CheckedChanged="SetEarliestOnAsync" AriaLabel="@L["WakeUp_Earliest"]" /></Trailing>
     </OcListRow>
     @if (Settings.EarliestTime is { } earliest)
     {
         <OcListRow Title="@L["WakeUp_EarliestAt"]" Value="@Time(earliest)" OnClick="@(() => _wheel = true)" />
     }
-    <OcListRow Icon="vacation" IconTone="Tone.Neutral" Title="@L["WakeUp_Vacation"]" Subtitle="@L["WakeUp_VacationHint"]" Chevron="false">
+    <OcListRow Icon="vacation" IconTone="Tone.Neutral" Title="@L["WakeUp_Vacation"]" Info="@L["WakeUp_VacationHint"]" Chevron="false">
         <Trailing><OcToggle Checked="Settings.Vacation" CheckedChanged="SetVacationAsync" AriaLabel="@L["WakeUp_Vacation"]" /></Trailing>
     </OcListRow>
     @if (Settings.Vacation)
     {
         <div class="oc-list-field">
-            <label class="oc-field">
-                <span class="oc-field-label">@L["WakeUp_VacationLastDay"]</span>
+            <div class="oc-field">
+                <div class="oc-info-row">
+                    <label class="oc-field-label" for="vacation-until">@L["WakeUp_VacationLastDay"]</label>
+                    <OcInfo About="@L["WakeUp_VacationLastDay"]" Text="@L["WakeUp_VacationLastDayHint"]" />
+                </div>
                 <span class="oc-field-control">
-                    <input type="date" class="oc-field-input" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                    <input id="vacation-until" type="date" class="oc-field-input" min="@Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
                            value="@Settings.VacationUntil?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" @onchange="SetVacationUntilAsync" />
                 </span>
-            </label>
-            <p class="oc-list-field-hint">@L["WakeUp_VacationLastDayHint"]</p>
+            </div>
         </div>
     }
 </OcListGroup>
 
-<OcListGroup Header="@L["WakeUp_Ignore"]" Footer="@L["WakeUp_IgnoreHint"]">
+<OcListGroup Header="@L["WakeUp_Ignore"]" Info="@L["WakeUp_IgnoreHint"]">
     <div class="oc-list-field">
         @if (Settings.IgnoreKeywords.Count > 0)
         {

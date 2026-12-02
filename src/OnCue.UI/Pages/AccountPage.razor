@@ -92,13 +92,12 @@
 
             <OcListGroup>
                 <OcListRow Icon="user" Title="@(Account.State.Email ?? "")" Subtitle="@L["Account_SignedInAs"]" Chevron="false" />
-                <OcListRow Icon="sync" IconTone="Tone.Success" Title="@L["Account_Sync"]" Subtitle="@SyncStatus" Chevron="false">
+                <OcListRow Icon="sync" IconTone="Tone.Success" Title="@L["Account_Sync"]" Subtitle="@SyncStatus" Info="@L["Account_SyncHint"]" Chevron="false">
                     <Trailing>
                         <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Loading="Account.IsSyncing" OnClick="SyncAsync">@L["Account_SyncNow"]</OcButton>
                     </Trailing>
                 </OcListRow>
             </OcListGroup>
-            <p class="account-footnote">@L["Account_SyncHint"]</p>
 
             <OcListGroup Header="@L["Account_Methods"]">
                 <OcListRow Icon="mail" IconTone="Tone.Neutral" Title="@L["Account_Password"]"

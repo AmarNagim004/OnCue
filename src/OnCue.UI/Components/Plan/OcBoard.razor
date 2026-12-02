@@ -2,12 +2,14 @@
 @inject OnCue.Core.Planner.PlannerStore Planner
 @inject UiInterop Ui
 @inject IHaptics Haptics
+@inject NavigationManager Nav
 @using OnCue.Core.Planner
 @*
-    A professional project's board: Backlog → its columns → Finished, each lane with its count and points. Wide
-    screens show the lanes side by side (scrolling sideways, with a visible scrollbar); phones show one lane at a
-    time with the lanes as chips on top (drop a card on a chip to move it there). Cards are dragged by initBoard in
-    oncue.js (mouse: straight away; touch: after a long press) and land through OnDrop.
+    A professional project's board: Backlog → its columns → Finished, each lane a box with its count and points. Wide
+    screens show the lanes side by side (with many columns they scroll sideways, with a visible scrollbar); phones show
+    one lane at a time with the lanes as chips on top (drop a card on a chip to move it there). Cards are dragged by
+    initBoard in oncue.js (mouse: straight away; touch: after a long press) and land through OnDrop. Tasks finished in
+    a closed sprint aren't here but in that sprint's history (a link at the end of Finished).
 *@
 <div class="oc-board" @ref="_root" style="--pc: var(--event-@Project.Color)">
     @if (ShowCapture)
@@ -73,6 +75,12 @@
                     {
                         <p class="board-lane-empty">@L[lane.Kind == LaneKind.Backlog ? "Board_EmptyBacklog" : "Board_EmptyLane"]</p>
                     }
+                    @if (lane.Kind == LaneKind.Finished && _historyCount > 0)
+                    {
+                        <button type="button" class="board-more board-history" @onclick="OpenHistoryAsync">
+                            <OcIcon Name="zap" Size="13" /> @L["Board_InHistory", _historyCount] <OcIcon Name="chevron-right" Size="14" />
+                        </button>
+                    }
                 </div>
             </section>
         }
@@ -88,6 +96,7 @@
     private IReadOnlyDictionary<Guid, LaneTotals> _totals = new Dictionary<Guid, LaneTotals>();
     private Guid _active = ProjectBoard.Backlog;
     private bool _showAllFinished;
+    private int _historyCount;
 
     [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
     /// <summary>The tasks to show (the project's, or only the active sprint's).</summary>
@@ -96,6 +105,8 @@
     [Parameter] public Sprint? Sprint { get; set; }
     /// <summary>Quick add on top of the board (in Sprint view new tasks join the sprint).</summary>
     [Parameter] public bool ShowCapture { get; set; }
+    /// <summary>Show the finished sprints (the project page switches tab); otherwise the board goes to the project page.</summary>
+    [Parameter] public EventCallback OnHistory { get; set; }
 
     private bool _onlySprint = true;
     private bool InSprintScope => Sprint is not null && _onlySprint;
@@ -122,7 +133,9 @@
 
     private void Compute()
     {
-        var shown = InSprintScope ? Tasks.Where(t => t.SprintId == Sprint!.Id).ToList() : Tasks;
+        var onBoard = ProjectBoard.WithoutHistory(Tasks, Planner.SprintsOf(Project.Id));
+        _historyCount = Tasks.Count - onBoard.Count;
+        var shown = InSprintScope ? onBoard.Where(t => t.SprintId == Sprint!.Id).ToList() : onBoard;
         _lanes = ProjectBoard.Lanes(Project);
         _byLane = _lanes.ToDictionary(l => l.Id, l => ProjectBoard.InLane(shown, Project, l.Id));
         _totals = ProjectBoard.Totals(shown, Project);
@@ -138,6 +151,18 @@
         {
             _self = DotNetObjectReference.Create(this);
             await Ui.TryInvokeVoidAsync("initBoard", _root, _self);
+        }
+    }
+
+    private async Task OpenHistoryAsync()
+    {
+        if (OnHistory.HasDelegate)
+        {
+            await OnHistory.InvokeAsync();
+        }
+        else
+        {
+            Nav.NavigateTo($"plan/projects/{Project.Id}?tab=sprints");
         }
     }
 

@@ -10,6 +10,7 @@
 @inject IncomingImports Incoming
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject EventSheetService Sheet
+@inject PlanSheetService PlanSheets
 @inject OnCue.Core.Alarms.AlarmService AlarmRings
 @inject ShellService Shell
 @inject IPlatformInfo Platform
@@ -30,7 +31,7 @@
         <SideNav OnNewEvent="OpenQuickAdd" OnShortcuts="() => _shortcutsOpen = true" />
     }
 
-    <main class="oc-main @(NavItems.IsWidePage(RelativePath) ? "is-wide" : null)" tabindex="-1" @ref="_main">
+    <main class="oc-main @NavItems.WidthClass(RelativePath)" tabindex="-1" @ref="_main">
         <div class="oc-page">
             <ErrorBoundary @ref="_boundary">
                 <ChildContent>@Body</ChildContent>
@@ -116,8 +117,11 @@
         Reminders.OpenRequested += OnReminderOpen;
         AlarmRings.RingRequested += OnRing;
         Rollover.CarriedOver += OnCarriedOver;
-        _locationChanging = Nav.RegisterLocationChangingHandler(async _ =>
+        _locationChanging = Nav.RegisterLocationChangingHandler(async context =>
         {
+            // Before the first await, so a sheet opened right after NavigateTo (back from a note, a tapped reminder) stays open.
+            CloseSheetsWhenLeaving(context.TargetLocation);
+
             // Capture the old page before the router swaps it (no-op without View Transitions).
             _transitionPending = await Ui.InvokeAsync<bool>("beginViewTransition");
         });
@@ -193,6 +197,20 @@
             Nav.NavigateTo("ringing");
         }
     });
+
+    /// <summary>The event, task and routine sheets belong to the page they were opened on: another page closes them (a changed query doesn't).</summary>
+    private void CloseSheetsWhenLeaving(string target)
+    {
+        var path = Nav.ToAbsoluteUri(target).GetLeftPart(UriPartial.Path).TrimEnd('/');
+        if (string.Equals(path, new Uri(Nav.Uri).GetLeftPart(UriPartial.Path).TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Sheet.Close();
+        PlanSheets.CloseTask();
+        PlanSheets.CloseRoutine();
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(() =>
     {

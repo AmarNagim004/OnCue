@@ -73,7 +73,8 @@
   --topbar-height: 52px;
   --sidebar-width: 264px;
   --page-max: 760px;
-  --page-max-wide: 1180px;       /* desktop Today and week view */
+  --page-max-wide: 1180px;       /* desktop Today and Plan */
+  --page-max-full: 1800px;       /* desktop Calendar and project pages */
   --side-panel-width: 400px;     /* desktop event details */
   --fab-size: 60px;
 

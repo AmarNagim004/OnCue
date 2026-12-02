@@ -1,6 +1,13 @@
-@* Inset grouped list (settings style). Put OcListRow children inside. *@
+@* Inset grouped list (settings style). Put OcListRow children inside. Info explains it behind an "i" next to the header; Footer is always shown. *@
 <section class="oc-list-group @Class" aria-label="@Header">
-    @if (Header is not null)
+    @if (Info is not null)
+    {
+        <div class="oc-list-headrow oc-info-row">
+            <h2 class="oc-list-header">@Header</h2>
+            <OcInfo About="@Header" Text="@Info" />
+        </div>
+    }
+    else if (Header is not null)
     {
         <h2 class="oc-list-header">@Header</h2>
     }
@@ -16,6 +23,8 @@
 @code {
     [Parameter] public string? Header { get; set; }
     [Parameter] public string? Footer { get; set; }
+    /// <summary>An explanation, behind an "i" next to the header.</summary>
+    [Parameter] public string? Info { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

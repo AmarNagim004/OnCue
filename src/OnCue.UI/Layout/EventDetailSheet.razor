@@ -145,7 +145,13 @@
 
             @* ---- Reminders ---- *@
             <section class="detail-section" aria-labelledby="detail-rem-h">
-                <h4 id="detail-rem-h" class="detail-section-title">@L["Reminders_Title"]</h4>
+                <div class="oc-info-row">
+                    <h4 id="detail-rem-h" class="detail-section-title">@L["Reminders_Title"]</h4>
+                    @if (e.IsAllDay)
+                    {
+                        <OcInfo About="@L["Reminders_Title"]" Text="@L["Reminders_AllDayHint"]" />
+                    }
+                </div>
                 <div class="detail-chips oc-no-drag">
                     @foreach (var minutes in EventActions.ReminderChoices)
                     {
@@ -155,7 +161,10 @@
                 </div>
                 @if (Actions.UsesCalendarDefault(e))
                 {
-                    <p class="detail-hint">@(e.IsAllDay ? L["Reminders_AllDayHint"] : L["Reminders_FromCalendar"])</p>
+                    @if (!e.IsAllDay)
+                    {
+                        <p class="detail-hint">@L["Reminders_FromCalendar"]</p>
+                    }
                 }
                 else
                 {
@@ -168,10 +177,16 @@
 
             @* ---- Options ---- *@
             <section class="detail-section" aria-labelledby="detail-opt-h">
-                <h4 id="detail-opt-h" class="detail-section-title">@L["Event_Options"]</h4>
+                <div class="oc-info-row">
+                    <h4 id="detail-opt-h" class="detail-section-title">@L["Event_Options"]</h4>
+                    @if (!Actions.IsManual(e))
+                    {
+                        <OcInfo About="@L["Event_Options"]" Text="@L[IsShift ? "Shift_Hint" : "Event_ReadOnlyHint"]" />
+                    }
+                </div>
                 <div class="detail-options">
                     <div class="detail-option">
-                        <OcToggle Label="@L["Event_NoWake"]" Description="@L["Event_NoWakeHint"]" Checked="_noWake" CheckedChanged="SetNoWakeAsync" />
+                        <OcToggle Label="@L["Event_NoWake"]" Info="@L["Event_NoWakeHint"]" Checked="_noWake" CheckedChanged="SetNoWakeAsync" />
                         @if (_noWake && HasSeries)
                         {
                             <OcSegmented TValue="bool" Options="ScopeOptions" Value="_noWakeSeries" ValueChanged="SetNoWakeScopeAsync" Block Label="@L["Event_Scope"]" />
@@ -235,12 +250,7 @@
             {
                 <section class="detail-section">
                     <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="calendar-skip" OnClick="DayOffAsync">@L["Shift_DayOff"]</OcButton>
-                    <p class="detail-hint"><OcIcon Name="info" Size="14" /> @L["Shift_Hint"]</p>
                 </section>
-            }
-            else
-            {
-                <p class="detail-hint"><OcIcon Name="info" Size="14" /> @L["Event_ReadOnlyHint"]</p>
             }
         </div>
     }
@@ -295,7 +305,12 @@
         }
         else
         {
-            _open = false;
+            if (_open && _notes is not null)
+            {
+                await _notes.FlushAsync();
+            }
+
+            _open = Sheet.OpenEventId is not null; // another event may have been opened while this one saved
         }
 
         StateHasChanged();

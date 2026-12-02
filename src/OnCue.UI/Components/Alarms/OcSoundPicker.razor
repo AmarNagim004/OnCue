@@ -16,7 +16,7 @@
             <OcIconButton Icon="@(_previewing == k ? "stop" : "play")" Label="@L["Alarm_Preview"]" Small OnClick="() => PreviewAsync(k)" />
         </div>
     }
-    <OcListRow Icon="volume" IconTone="Tone.Neutral" Title="@L["Alarm_Gradual"]" Subtitle="@L["Alarm_GradualHint"]" Chevron="false">
+    <OcListRow Icon="volume" IconTone="Tone.Neutral" Title="@L["Alarm_Gradual"]" Info="@L["Alarm_GradualHint"]" Chevron="false">
         <Trailing><OcToggle Checked="GradualVolume" CheckedChanged="GradualVolumeChanged" AriaLabel="@L["Alarm_Gradual"]" /></Trailing>
     </OcListRow>
     <OcListRow Icon="vibrate" IconTone="Tone.Neutral" Title="@L["Alarm_Vibrate"]" Chevron="false">

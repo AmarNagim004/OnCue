@@ -15,12 +15,14 @@
 @if (_project is { } p)
 {
     <PageTitle>@p.Name · @AppInfo.Name</PageTitle>
+    <div class="project-page @(p.IsProfessional ? "is-professional" : "is-standard")">
     <OcPageHeader Title="@p.Name" BackHref="plan" Eyebrow="@(p.Archived ? L["Project_FinishedBadge"].Value : null)">
         <Actions>
             <OcIconButton Icon="edit" Label="@L["Project_Edit"]" OnClick="() => _editing = true" />
         </Actions>
     </OcPageHeader>
 
+    <div class="project-hero-box">
     <section class="project-hero" style="--pc: var(--event-@p.Color)">
         <span class="project-hero-mark" aria-hidden="true">@PlanFormat.Mark(p)</span>
         <div class="project-hero-ring">
@@ -76,12 +78,13 @@
             </div>
         }
     </section>
+    </div>
 
     <OcSegmented TValue="int" Options="Tabs" Value="_tab" ValueChanged="v => _tab = v" Block Label="@p.Name" Class="project-tabs" />
 
     @if (_tab == 0 && p.IsProfessional)
     {
-        <OcBoard Project="p" Tasks="_tasks" Sprint="_sprint" ShowCapture />
+        <OcBoard Project="p" Tasks="_tasks" Sprint="_sprint" ShowCapture OnHistory="() => _tab = 2" />
     }
     else if (_tab == 0)
     {
@@ -104,6 +107,8 @@
             }
         </div>
     }
+
+    </div>
 
     <ProjectEditorSheet @bind-IsOpen="_editing" Project="p" />
 }
@@ -128,6 +133,11 @@ else if (Planner.IsLoaded)
 
     [Parameter] public Guid Id { get; set; }
 
+    /// <summary>"sprints" opens on the Sprints tab (the board's link to the finished sprints).</summary>
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private string? _tabFromQuery;
+
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
     private IReadOnlyList<SegmentOption<int>> Tabs =>
@@ -145,7 +155,16 @@ else if (Planner.IsLoaded)
         await Planner.EnsureLoadedAsync();
     }
 
-    protected override void OnParametersSet() => Compute();
+    protected override void OnParametersSet()
+    {
+        if (Tab != _tabFromQuery)
+        {
+            _tabFromQuery = Tab;
+            _tab = Tab == "sprints" ? 2 : _tab;
+        }
+
+        Compute();
+    }
 
     private void Compute()
     {

@@ -60,7 +60,7 @@ else
     @if (d.WakeUp is not null)
     {
         <OcListGroup>
-            <OcListRow Icon="alarm" IconTone="Tone.Neutral" Title="@L["WakeAlarm_On"]" Subtitle="@L["WakeAlarm_OnHint"]" Chevron="false">
+            <OcListRow Icon="alarm" IconTone="Tone.Neutral" Title="@L["WakeAlarm_On"]" Info="@L["WakeAlarm_OnHint"]" Chevron="false">
                 <Trailing><OcToggle Checked="d.Enabled" CheckedChanged="v => Change(a => a with { Enabled = v })" AriaLabel="@L["WakeAlarm_On"]" /></Trailing>
             </OcListRow>
         </OcListGroup>
@@ -77,7 +77,7 @@ else
             </div>
             @if (!IsNew && d.Repeats)
             {
-                <OcListRow Icon="calendar-skip" IconTone="Tone.Neutral" Title="@L["Alarm_SkipNext"]" Subtitle="@L["Alarm_SkipNextHint"]" Chevron="false">
+                <OcListRow Icon="calendar-skip" IconTone="Tone.Neutral" Title="@L["Alarm_SkipNext"]" Info="@L["Alarm_SkipNextHint"]" Chevron="false">
                     <Trailing><OcToggle Checked="d.SkipDate is not null" CheckedChanged="SkipNextAsync" AriaLabel="@L["Alarm_SkipNext"]" /></Trailing>
                 </OcListRow>
             }

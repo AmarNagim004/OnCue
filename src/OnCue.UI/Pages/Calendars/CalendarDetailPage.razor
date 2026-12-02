@@ -67,13 +67,13 @@ else
             <p class="oc-field-label">@L["Calendars_Color"]</p>
             <OcColorPicker Value="@s.Color" ValueChanged="SetColor" Label="@L["Calendars_Color"]" />
         </div>
-        <OcListRow Title="@L["Calendars_Show"]" Subtitle="@L["Calendars_ShowHint"]" Chevron="false">
+        <OcListRow Title="@L["Calendars_Show"]" Info="@L["Calendars_ShowHint"]" Chevron="false">
             <Trailing><OcToggle Checked="s.Enabled" CheckedChanged="SetEnabled" AriaLabel="@L["Calendars_Show"]" /></Trailing>
         </OcListRow>
     </OcListGroup>
 
     <div id="reminders">
-        <OcListGroup Header="@L["Reminders_Title"]" Footer="@L["Calendars_RemindersHint"]">
+        <OcListGroup Header="@L["Reminders_Title"]" Info="@L["Calendars_RemindersHint"]">
             <div class="cal-detail-field">
                 <div class="cal-detail-chips">
                     @foreach (var minutes in EventActions.ReminderChoices)
@@ -88,13 +88,13 @@ else
 
     @if (s.Kind == SourceKind.Subscription)
     {
-        <OcListGroup Header="@L["Calendars_Refresh"]" Footer="@L["Calendars_RefreshHint"]">
+        <OcListGroup Header="@L["Calendars_Refresh"]" Info="@L["Calendars_RefreshHint"]">
             <div class="cal-detail-field">
                 <OcSegmented TValue="int" Options="_intervals" Value="(int)s.RefreshInterval.TotalHours" ValueChanged="SetInterval" Block Label="@L["Calendars_Refresh"]" />
             </div>
         </OcListGroup>
 
-        <OcListGroup Header="@L["Calendars_Link"]" Footer="@L["Calendars_LinkHint"]">
+        <OcListGroup Header="@L["Calendars_Link"]" Info="@L["Calendars_LinkHint"]">
             <div class="cal-detail-field">
                 <OcTextField Label="@L["Calendars_NewLink"]" Icon="link" Type="url" InputMode="url" Placeholder="https://…" @bind-Value="_newUrl" Error="@_urlError" />
                 <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" OnClick="ReplaceUrl" Disabled="string.IsNullOrWhiteSpace(_newUrl)">@L["Calendars_ReplaceLink"]</OcButton>
@@ -104,7 +104,7 @@ else
 
     @if (s.Kind == SourceKind.WorkSchedule)
     {
-        <OcListGroup Header="@L["Schedule_Header"]" Footer="@L["Schedule_ExportHint"]">
+        <OcListGroup Header="@L["Schedule_Header"]" Info="@L["Schedule_ExportHint"]">
             <OcListRow Icon="briefcase" Title="@L["Schedule_EditTitle"]"
                        Subtitle="@(Store.GetSchedule(s.Id) is { } schedule ? UiFormat.ScheduleSummary(schedule, L) : null)" Href="@($"settings/calendars/{s.Id}/schedule")" />
             <OcListRow Icon="export" Title="@L["MyEvents_Export"]" OnClick="ExportScheduleAsync" />
@@ -113,7 +113,7 @@ else
 
     @if (s.Kind == SourceKind.Manual)
     {
-        <OcListGroup Header="@L["MyEvents_Header"]" Footer="@L["MyEvents_ExportHint"]">
+        <OcListGroup Header="@L["MyEvents_Header"]" Info="@L["MyEvents_ExportHint"]">
             <OcListRow Icon="calendar-add" Title="@L["Editor_NewTitle"]" Href="events/new" />
             <OcListRow Icon="export" Title="@L["MyEvents_Export"]" Subtitle="@(Store.ManualEvents.Count == 1 ? L["MyEvents_CountOne"] : L["MyEvents_Count", Store.ManualEvents.Count])" OnClick="ExportAsync" />
         </OcListGroup>

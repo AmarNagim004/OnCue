@@ -73,6 +73,14 @@ public sealed record PlanTask
     public bool IsDone => CompletedAt is not null;
 }
 
+/// <summary>An event's tasks: how many are done, out of how many.</summary>
+public readonly record struct TaskTally(int Done, int Total)
+{
+    public bool Any => Total > 0;
+
+    public bool AllDone => Total > 0 && Done == Total;
+}
+
 public enum TaskPriority
 {
     None,
@@ -177,7 +185,8 @@ public sealed record PlanProject
 /// <summary>
 /// A time box in a professional project: planned (tasks picked, not started), active (started; at most one per
 /// project) or closed. Its tasks point to it with <see cref="PlanTask.SprintId"/>; closing it hands the unfinished
-/// ones back to the backlog or on to the next sprint, so a closed sprint keeps only what was finished in it.
+/// ones back to the backlog or on to the next sprint, so a closed sprint keeps only what was finished in it, and
+/// <see cref="Entries"/> remembers how all of them stood.
 /// </summary>
 public sealed record Sprint
 {
@@ -198,6 +207,20 @@ public sealed record Sprint
 
     public DateTimeOffset? ClosedAt { get; init; }
 
+    /// <summary>
+    /// How the sprint's tasks stood when it was closed: its history, which deleting, renaming or reopening a task
+    /// later doesn't change. Empty while it's open, and for sprints closed before this was kept (they show the
+    /// finished tasks they still have; see <see cref="PlannerStore.SprintTasks"/>).
+    /// </summary>
+    /// <remarks>Never null (sprints saved before it have none).</remarks>
+    public IReadOnlyList<SprintEntry> Entries
+    {
+        get => _entries ?? [];
+        init => _entries = value;
+    }
+
+    private readonly IReadOnlyList<SprintEntry>? _entries;
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
@@ -210,6 +233,22 @@ public sealed record Sprint
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsClosed => ClosedAt is not null;
+}
+
+/// <summary>A task as it stood when its sprint was closed.</summary>
+public sealed record SprintEntry
+{
+    public Guid TaskId { get; init; }
+
+    public string Title { get; init; } = "";
+
+    public int? Points { get; init; }
+
+    /// <summary>Null: it wasn't finished.</summary>
+    public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>Not finished: the sprint it went on to, or null for the backlog.</summary>
+    public Guid? MovedTo { get; init; }
 }
 
 /// <summary>A free-standing note (general, or in a project). Same markup as event notes.</summary>

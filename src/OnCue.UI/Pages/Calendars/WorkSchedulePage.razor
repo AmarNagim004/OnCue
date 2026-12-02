@@ -46,7 +46,7 @@ else
 
     @if (_shifts.Count > 0)
     {
-        <OcListGroup Header="@L["Schedule_Hours"]" Footer="@L["Schedule_HoursHint"]">
+        <OcListGroup Header="@L["Schedule_Hours"]" Info="@L["Schedule_HoursHint"]">
             @foreach (var day in Days)
             {
                 var d = day;
@@ -54,7 +54,7 @@ else
             }
         </OcListGroup>
 
-        <OcListGroup Header="@L["Schedule_Wake"]" Footer="@L["Schedule_WakeHint"]">
+        <OcListGroup Header="@L["Schedule_Wake"]" Info="@L["Schedule_WakeHint"]">
             @foreach (var day in Days)
             {
                 var d = day;
@@ -69,7 +69,7 @@ else
 
     @if (DaysOff.Count > 0)
     {
-        <OcListGroup Header="@L["Schedule_DaysOff"]" Footer="@L["Schedule_DaysOffHint"]">
+        <OcListGroup Header="@L["Schedule_DaysOff"]" Info="@L["Schedule_DaysOffHint"]">
             @foreach (var date in DaysOff)
             {
                 var d = date;

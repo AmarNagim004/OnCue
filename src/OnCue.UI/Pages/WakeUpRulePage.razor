@@ -67,7 +67,7 @@ else
         }
     </OcCard>
 
-    <OcListGroup Header="@L["WakeRule_Days"]" Footer="@L["WakeRule_DaysHint"]">
+    <OcListGroup Header="@L["WakeRule_Days"]" Info="@L["WakeRule_DaysHint"]">
         <div class="oc-list-field">
             <OcDayPicker Value="r.Days" ValueChanged="days => Change(x => x with { Days = days })" Label="@L["WakeRule_Days"]" />
         </div>
@@ -85,7 +85,7 @@ else
                            Format="Minutes" ValueChanged="v => Change(x => x with { GapMinutes = v })" />
             }
         </div>
-        <OcListRow Icon="online" IconTone="Tone.Neutral" Title="@L["WakeRule_Online"]" Subtitle="@L["WakeRule_OnlineHint"]" Chevron="false">
+        <OcListRow Icon="online" IconTone="Tone.Neutral" Title="@L["WakeRule_Online"]" Info="@L["WakeRule_OnlineHint"]" Chevron="false">
             <Trailing><OcToggle Checked="r.OnlineLeadMinutes is not null" CheckedChanged="on => Change(x => x with { OnlineLeadMinutes = on ? Math.Max(WakeUpRule.MinLeadMinutes, x.LeadMinutes / 2) : null })" AriaLabel="@L["WakeRule_Online"]" /></Trailing>
         </OcListRow>
         @if (r.OnlineLeadMinutes is { } online)
@@ -97,7 +97,7 @@ else
         }
     </OcListGroup>
 
-    <OcListGroup Header="@L["WakeRule_Calendars"]" Footer="@L["WakeRule_CalendarsHint"]">
+    <OcListGroup Header="@L["WakeRule_Calendars"]" Info="@L["WakeRule_CalendarsHint"]">
         <OcListRow Icon="calendar" IconTone="Tone.Neutral" Title="@L["WakeRule_AllCalendars"]" Chevron="false">
             <Trailing><OcToggle Checked="r.CalendarIds is null" CheckedChanged="on => Change(x => x with { CalendarIds = on ? null : Store.Sources.Select(s => s.Id).ToList() })" AriaLabel="@L["WakeRule_AllCalendars"]" /></Trailing>
         </OcListRow>
@@ -116,7 +116,7 @@ else
     <OcMissionPicker Value="r.Mission" ValueChanged="m => Change(x => x with { Mission = m })">
         @if (r.AlarmCount > 1 && r.Mission.Kind != MissionKind.None)
         {
-            <OcListRow Icon="alarm-check" IconTone="Tone.Neutral" Title="@L["WakeRule_LastOnly"]" Subtitle="@L["WakeRule_LastOnlyHint"]" Chevron="false">
+            <OcListRow Icon="alarm-check" IconTone="Tone.Neutral" Title="@L["WakeRule_LastOnly"]" Info="@L["WakeRule_LastOnlyHint"]" Chevron="false">
                 <Trailing><OcToggle Checked="r.MissionOnLastOnly" CheckedChanged="v => Change(x => x with { MissionOnLastOnly = v })" AriaLabel="@L["WakeRule_LastOnly"]" /></Trailing>
             </OcListRow>
         }
@@ -126,7 +126,7 @@ else
                    GradualVolume="r.GradualVolume" GradualVolumeChanged="v => Change(x => x with { GradualVolume = v })"
                    Vibrate="r.Vibrate" VibrateChanged="v => Change(x => x with { Vibrate = v })" />
 
-    <OcSnoozePicker Value="r.Snooze" ValueChanged="v => Change(x => x with { Snooze = v })" Footer="@L["WakeRule_SnoozeHint"]" />
+    <OcSnoozePicker Value="r.Snooze" ValueChanged="v => Change(x => x with { Snooze = v })" Info="@L["WakeRule_SnoozeHint"]" />
 
     <OcListGroup>
         <div class="oc-list-field">

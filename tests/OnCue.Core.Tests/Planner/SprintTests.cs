@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Time.Testing;
 using OnCue.Core.Accounts;
 using OnCue.Core.Planner;
@@ -73,6 +74,96 @@ public sealed class SprintTests
         await _planner.StartSprintAsync(next.Id);
         await _planner.CloseSprintAsync(next.Id, null);
         Assert.All(_planner.InProject(project.Id).Where(t => !t.IsDone), t => Assert.Null(t.SprintId));
+    }
+
+    [Fact]
+    public async Task Closing_to_the_backlog_puts_unfinished_tasks_in_the_backlog_lane_and_to_a_sprint_keeps_their_column()
+    {
+        var (project, sprint, tasks) = await PlannedAsync(3, 5);
+        await _planner.StartSprintAsync(sprint.Id);
+        await _planner.MoveTaskAsync(tasks[0].Id, BoardColumn.InProgress, null);
+        var next = await _planner.SaveSprintAsync(new Sprint { ProjectId = project.Id, Name = "Sprint 2", Start = Mon.AddDays(7), End = Mon.AddDays(11) });
+
+        await _planner.CloseSprintAsync(sprint.Id, next.Id);
+        Assert.Equal(BoardColumn.InProgress, ProjectBoard.LaneOf(_planner.GetTask(tasks[0].Id)!, project));
+
+        await _planner.StartSprintAsync(next.Id);
+        await _planner.CloseSprintAsync(next.Id, null);
+        var task = _planner.GetTask(tasks[0].Id)!;
+        Assert.Equal(ProjectBoard.Backlog, ProjectBoard.LaneOf(task, project));
+        Assert.Equal((null, 3), (task.SprintId, task.Points));
+    }
+
+    [Fact]
+    public async Task A_closed_sprint_remembers_how_its_tasks_stood()
+    {
+        var (project, sprint, tasks) = await PlannedAsync(3, 5, 2);
+        await _planner.StartSprintAsync(sprint.Id);
+        await _planner.SetDoneAsync(tasks[0].Id, true);
+        await _planner.SetDoneAsync(tasks[1].Id, true);
+        var next = await _planner.SaveSprintAsync(new Sprint { ProjectId = project.Id, Name = "Sprint 2", Start = Mon.AddDays(7), End = Mon.AddDays(11) });
+        var closed = (await _planner.CloseSprintAsync(sprint.Id, next.Id))!;
+
+        Assert.Equal(["T0", "T1"], closed.Entries.Where(e => e.CompletedAt is not null).Select(e => e.Title).Order());
+        var left = Assert.Single(closed.Entries, e => e.CompletedAt is null);
+        Assert.Equal((tasks[2].Id, "T2", (int?)2, (Guid?)next.Id), (left.TaskId, left.Title, left.Points, left.MovedTo));
+
+        // Renaming, deleting or reopening tasks later doesn't change it, also after a reload.
+        await _planner.DeleteTaskAsync(tasks[0].Id);
+        await _planner.SaveTaskAsync(_planner.GetTask(tasks[2].Id)! with { Title = "Renamed", Points = 13 });
+        await _planner.SetDoneAsync(tasks[1].Id, false);
+        await _planner.ReloadAsync();
+        var history = _planner.SprintTasks(_planner.GetSprint(sprint.Id)!);
+        Assert.Equal(["T0", "T1", "T2"], history.Select(t => t.Title).Order());
+        Assert.Equal((8.0, true), SprintMath.Velocity(history));
+        var burndown = SprintMath.Of(_planner.GetSprint(sprint.Id)!, history, Today, Amsterdam);
+        Assert.Equal((10.0, 2.0), (burndown.Total, burndown.Remaining));
+    }
+
+    [Fact]
+    public async Task Tasks_finished_in_a_closed_sprint_leave_the_board_and_a_reopened_one_comes_back()
+    {
+        var (project, sprint, tasks) = await PlannedAsync(3, 5);
+        var loose = await _planner.SaveTaskAsync(new PlanTask { Title = "Loose", ProjectId = project.Id });
+        await _planner.SetDoneAsync(loose.Id, true);
+        await _planner.StartSprintAsync(sprint.Id);
+        await _planner.SetDoneAsync(tasks[0].Id, true);
+
+        IEnumerable<string> Board() => ProjectBoard.WithoutHistory(_planner.InProject(project.Id), _planner.SprintsOf(project.Id)).Select(t => t.Title).Order();
+        Assert.Equal(["Loose", "T0", "T1"], Board()); // while it runs, its finished tasks are on the board
+
+        await _planner.CloseSprintAsync(sprint.Id, null);
+        Assert.Equal(["Loose", "T1"], Board());
+
+        // Reopened (ticked off by mistake): back on the board, and it stays there when finished again.
+        await _planner.SetDoneAsync(tasks[0].Id, false);
+        Assert.Null(_planner.GetTask(tasks[0].Id)!.SprintId);
+        await _planner.SetDoneAsync(tasks[0].Id, true);
+        Assert.Equal(["Loose", "T0", "T1"], Board());
+    }
+
+    [Fact]
+    public async Task Dragging_a_task_out_of_a_closed_sprint_takes_it_out_of_that_sprint()
+    {
+        var (_, sprint, tasks) = await PlannedAsync(3);
+        await _planner.StartSprintAsync(sprint.Id);
+        await _planner.SetDoneAsync(tasks[0].Id, true);
+        await _planner.CloseSprintAsync(sprint.Id, null);
+
+        var moved = await _planner.MoveTaskAsync(tasks[0].Id, BoardColumn.InProgress, null);
+        Assert.Equal((false, null), (moved!.IsDone, moved.SprintId));
+    }
+
+    [Fact]
+    public async Task A_sprint_closed_before_history_was_kept_shows_the_finished_tasks_it_still_has()
+    {
+        var old = JsonSerializer.Deserialize("""{"id":"6f1c0f5e-8d0a-4c4e-9a43-2b1f5a0d9e11","projectId":"7f1c0f5e-8d0a-4c4e-9a43-2b1f5a0d9e11","name":"Old","start":"2026-11-16","end":"2026-11-27","startedAt":"2026-11-16T08:00:00+00:00","closedAt":"2026-11-27T16:00:00+00:00"}""", CoreJson.Default.Sprint)!;
+        Assert.Empty(old.Entries);
+        Assert.True(old.IsClosed);
+
+        await _planner.SaveSprintAsync(old);
+        await _planner.SaveTaskAsync(new PlanTask { Title = "Done then", ProjectId = old.ProjectId, SprintId = old.Id, CompletedAt = Ams(2026, 11, 20, 12) });
+        Assert.Equal(["Done then"], _planner.SprintTasks(old).Select(t => t.Title));
     }
 
     [Fact]

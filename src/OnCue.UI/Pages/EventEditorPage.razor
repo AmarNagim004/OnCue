@@ -122,7 +122,7 @@ else
                     else if (_endKind == RepeatEnd.AfterCount)
                     {
                         <OcTextField Label="@L["Editor_Times"]" InputMode="numeric" Value="@_count.ToString(CultureInfo.CurrentCulture)"
-                                     ValueChanged="SetCount" Hint="@L["Editor_TimesHint"]" />
+                                     ValueChanged="SetCount" Info="@L["Editor_TimesHint"]" />
                     }
                     @if (!IsNew)
                     {
@@ -134,7 +134,13 @@ else
 
         <OcCard>
             <div class="editor-group">
-                <p class="oc-field-label">@L["Reminders_Title"]</p>
+                <div class="oc-info-row">
+                    <p class="oc-field-label">@L["Reminders_Title"]</p>
+                    @if (_allDay)
+                    {
+                        <OcInfo About="@L["Reminders_Title"]" Text="@L["Reminders_AllDayHint"]" />
+                    }
+                </div>
                 <div class="editor-chips oc-no-drag">
                     @foreach (var minutes in EventActions.ReminderChoices)
                     {
@@ -142,9 +148,9 @@ else
                         <OcChip Label="@UiFormat.ReminderLabel(m, L)" Selected="ShownReminders.Contains(m)" SelectedChanged="on => ToggleReminder(m, on)" />
                     }
                 </div>
-                @if (_remindersFollowDefault)
+                @if (_remindersFollowDefault && !_allDay)
                 {
-                    <p class="editor-hint">@(_allDay ? L["Reminders_AllDayHint"] : L["Reminders_FromCalendar"])</p>
+                    <p class="editor-hint">@L["Reminders_FromCalendar"]</p>
                 }
                 <p class="oc-field-label">@L["Event_Color"]</p>
                 <OcColorPicker @bind-Value="_color" Label="@L["Event_Color"]" />
@@ -155,10 +161,12 @@ else
         {
             <OcCard>
                 <div class="editor-group">
-                    <p class="oc-field-label">@L["Notes_Title"]</p>
+                    <div class="oc-info-row">
+                        <p class="oc-field-label">@L["Notes_Title"]</p>
+                        <OcInfo About="@L["Notes_Title"]" Text="@L["Editor_NotesHint"]" />
+                    </div>
                     <textarea class="oc-note-input" rows="4" placeholder="@L["Notes_Placeholder"]" aria-label="@L["Notes_Title"]"
                               value="@_note" @oninput="e => _note = e.Value?.ToString()" @ref="_noteInput"></textarea>
-                    <p class="editor-hint">@L["Editor_NotesHint"]</p>
                 </div>
             </OcCard>
         }

@@ -54,13 +54,16 @@
         {
             var linked = Planner.TasksLinkedTo(n.Id);
             <section class="note-tasks" aria-labelledby="note-tasks-h">
-                <h2 id="note-tasks-h" class="task-section-title">
-                    <OcIcon Name="list-checks" Size="15" /> @L["Note_Tasks"]
-                    @if (linked.Count > 0)
-                    {
-                        <span class="task-count tabular">@linked.Count</span>
-                    }
-                </h2>
+                <div class="oc-info-row">
+                    <h2 id="note-tasks-h" class="task-section-title">
+                        <OcIcon Name="list-checks" Size="15" /> @L["Note_Tasks"]
+                        @if (linked.Count > 0)
+                        {
+                            <span class="task-count tabular">@linked.Count</span>
+                        }
+                    </h2>
+                    <OcInfo About="@L["Note_Tasks"]" Text="@L["Note_TasksHint"]" />
+                </div>
                 @if (linked.Count > 0)
                 {
                     <div class="oc-tasklist">
@@ -69,10 +72,6 @@
                             <OcTaskRow @key="t.Id" Item="t" ShowProject="false" LingerOnToggle="false" />
                         }
                     </div>
-                }
-                else if (!_pickTasks)
-                {
-                    <p class="task-hint">@L["Note_TasksHint"]</p>
                 }
                 @if (_pickTasks)
                 {

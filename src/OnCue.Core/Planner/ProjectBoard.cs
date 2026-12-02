@@ -58,6 +58,16 @@ public static class ProjectBoard
         return ranked.Concat(rest).ToList();
     }
 
+    /// <summary>
+    /// What belongs on the board: everything except the tasks finished in a sprint that's closed, which are in that
+    /// sprint's history.
+    /// </summary>
+    public static IReadOnlyList<PlanTask> WithoutHistory(IEnumerable<PlanTask> projectTasks, IEnumerable<Sprint> projectSprints)
+    {
+        var closed = projectSprints.Where(s => s.IsClosed).Select(s => s.Id).ToHashSet();
+        return projectTasks.Where(t => !(t.IsDone && t.SprintId is { } s && closed.Contains(s))).ToList();
+    }
+
     /// <summary>The tasks of one lane, in the order the board shows them (Finished: the most recently finished first).</summary>
     public static IReadOnlyList<PlanTask> InLane(IEnumerable<PlanTask> projectTasks, PlanProject project, Guid lane)
     {

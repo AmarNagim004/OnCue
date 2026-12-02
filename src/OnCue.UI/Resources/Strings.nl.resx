@@ -979,7 +979,7 @@
   <data name="Plan_OpenProject" xml:space="preserve"><value>Project openen</value></data>
   <data name="Board_CaptureSprint" xml:space="preserve"><value>Taak aan {0} toevoegen…</value></data>
   <data name="Board_Scope" xml:space="preserve"><value>Op het bord tonen</value></data>
-  <data name="Board_ScopeAll" xml:space="preserve"><value>Alles</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Hele bord</value></data>
   <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
   <data name="Project_TabSprintActive" xml:space="preserve"><value>Actieve sprint</value></data>
   <data name="Sprint_None" xml:space="preserve"><value>Geen</value></data>
@@ -1001,10 +1001,7 @@
   <data name="Sprint_Started" xml:space="preserve"><value>{0} gestart</value></data>
   <data name="Sprint_Close" xml:space="preserve"><value>Sprint afsluiten</value></data>
   <data name="Sprint_Closed" xml:space="preserve"><value>{0} afgesloten</value></data>
-  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} taken zijn niet af. Waar gaan ze heen?</value></data>
-  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 taak is niet af. Waar gaat die heen?</value></data>
-  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Alles is af. Deze sprint afsluiten?</value></data>
-  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Terug naar de backlog</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Alle taken zijn af.</value></data>
   <data name="Sprint_DaysLeft" xml:space="preserve"><value>Nog {0} dagen</value></data>
   <data name="Sprint_LastDay" xml:space="preserve"><value>Laatste dag</value></data>
   <data name="Sprint_Ended" xml:space="preserve"><value>Tijd is om</value></data>
@@ -1028,4 +1025,20 @@
   <data name="Burndown_ShowTable" xml:space="preserve"><value>Als tabel tonen</value></data>
   <data name="Burndown_Day" xml:space="preserve"><value>Dag</value></data>
   <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} van {1} te gaan</value></data>
+  <data name="Event_TasksDone" xml:space="preserve"><value>Taken: {0} van {1} afgerond</value></data>
+  <data name="Event_TasksAllDone" xml:space="preserve"><value>Alle taken afgerond</value></data>
+  <data name="Info_More" xml:space="preserve"><value>Meer uitleg</value></data>
+  <data name="Info_MoreAbout" xml:space="preserve"><value>Meer over {0}</value></data>
+  <data name="Board_InHistory" xml:space="preserve"><value>{0} in afgeronde sprints</value></data>
+  <data name="Sprint_CloseTitle" xml:space="preserve"><value>{0} afsluiten</value></data>
+  <data name="Sprint_CloseInfo" xml:space="preserve"><value>Er wordt niets verwijderd. Afgeronde taken blijven bij deze sprint: je vindt ze onder Afgeronde sprints. Taken die niet af zijn gaan naar de plek die je kiest en houden hun prioriteit, punten en notities. In de backlog beginnen ze weer in de eerste kolom.</value></data>
+  <data name="Sprint_Unfinished" xml:space="preserve"><value>{0} taken niet af</value></data>
+  <data name="Sprint_UnfinishedOne" xml:space="preserve"><value>1 taak niet af</value></data>
+  <data name="Sprint_CloseMore" xml:space="preserve"><value>+ nog {0}</value></data>
+  <data name="Sprint_MoveTo" xml:space="preserve"><value>Verplaatsen naar</value></data>
+  <data name="Sprint_CloseToBacklog" xml:space="preserve"><value>Naar backlog en afsluiten</value></data>
+  <data name="Sprint_CloseTo" xml:space="preserve"><value>Naar {0} en afsluiten</value></data>
+  <data name="Sprint_KeepOpen" xml:space="preserve"><value>Sprint open houden</value></data>
+  <data name="Sprint_NotFinished" xml:space="preserve"><value>Niet af</value></data>
+  <data name="Sprint_HistoryEmpty" xml:space="preserve"><value>Deze sprint had geen taken.</value></data>
 </root>
