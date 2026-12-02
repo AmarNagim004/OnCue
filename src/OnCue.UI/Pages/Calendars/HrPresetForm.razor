@@ -46,7 +46,11 @@
 
     <p class="hr-privacy"><OcIcon Name="info" Size="14" /> @L["Hr_Privacy"]</p>
 
-    <OcButton Block Size="ButtonSize.Lg" Icon="plus" Loading="_busy" Disabled="!_valid" OnClick="AddAsync">@L["Hr_Add"]</OcButton>
+    @if (_busy)
+    {
+        <div class="oc-import-busy"><OcAnimatedIcon Name="logo-loader" Size="64" Loop="true" Label="@L["Common_Loading"]" /></div>
+    }
+    <OcButton Block Size="ButtonSize.Lg" Icon="plus" Disabled="_busy || !_valid" OnClick="AddAsync">@L["Hr_Add"]</OcButton>
 </div>
 
 @code {

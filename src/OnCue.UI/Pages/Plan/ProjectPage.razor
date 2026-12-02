@@ -6,6 +6,7 @@
 @inject TimeProvider Clock
 @inject NavigationManager Nav
 @inject EventSheetService EventSheet
+@inject IHaptics Haptics
 @using OnCue.Core.Planner
 @*
     One project: a coloured hero with its progress ring, numbers, deadline countdown and the next class/shift
@@ -24,11 +25,15 @@
 
     <div class="project-hero-box">
     <section class="project-hero" style="--pc: var(--event-@p.Color)">
-        <span class="project-hero-mark" aria-hidden="true">@PlanFormat.Mark(p)</span>
+        <span class="project-hero-mark" aria-hidden="true"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span>
         <div class="project-hero-ring">
             <OcProgressRing Value="_progress.Fraction" Size="96" Stroke="10" Label="@L["Plan_ProgressAria", _progress.Done, _progress.Total]">
                 <span class="project-hero-pct tabular">@(_progress.Total == 0 ? "0" : Math.Round(_progress.Fraction * 100).ToString(CultureInfo.CurrentCulture))<small>%</small></span>
             </OcProgressRing>
+            @if (_celebrate > 0 && _progress.Open == 0)
+            {
+                <OcAnimatedIcon Name="celebrate" Size="28" PlayKey="_celebrate" Class="project-hero-celebrate" />
+            }
         </div>
         <div class="project-hero-stats">
             <div class="project-stat"><span class="project-stat-num tabular">@_progress.Open</span><span class="project-stat-label">@L["Project_StatOpen"]</span></div>
@@ -130,6 +135,8 @@ else if (Planner.IsLoaded)
     private CalendarEvent? _next;
     private int _tab;
     private bool _editing;
+    private int _celebrate; // times the project reached 100 % while shown
+    private Guid _computedFor;
 
     [Parameter] public Guid Id { get; set; }
 
@@ -182,7 +189,19 @@ else if (Planner.IsLoaded)
             _tab = 0;
         }
         _notes = Planner.NotesIn(Id);
+        var before = _progress;
         _progress = ProjectProgress.From(tasks, Today, Clock.LocalTimeZone);
+        if (_computedFor != Id)
+        {
+            _computedFor = Id;
+            _celebrate = 0;
+        }
+        else if (before.Open > 0 && _progress.Open == 0 && _progress.Done > before.Done)
+        {
+            _celebrate++;
+            Haptics.Play(HapticKind.Success);
+        }
+
         _next = Store.IsLoaded ? PlanCalendar.NextEvent(_project, Store, Clock.GetUtcNow(), Clock.LocalTimeZone) : null;
     }
 

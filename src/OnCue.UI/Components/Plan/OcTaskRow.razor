@@ -31,6 +31,12 @@
                                     @PlanFormat.Due(date, Today, L)
                                 </span>
                             }
+                            @if (!Done && Item.Reminder is { } reminder)
+                            {
+                                <span class="oc-task-tag" title="@L["TaskRem_Title"]">
+                                    <OcIcon Name="@(reminder.Repeats ? "repeat" : "bell")" Size="13" /> @TaskReminderFormat.Tag(reminder, Item.Date, Today, L)
+                                </span>
+                            }
                             @if (Carried is { } from)
                             {
                                 <span class="oc-task-tag is-carried" title="@L["Task_CarriedFrom", PlanFormat.Due(from, Today, L)]">
@@ -90,7 +96,7 @@
     /// <summary>Went back to its project unfinished (shown until it gets a day again or is done).</summary>
     private DateOnly? Carried => !Done && Item.Date is null ? Item.CarriedOverFrom : null;
     private int Links => Planner.LinkedNotes(Item).Count;
-    private bool HasMeta => Links > 0 || Carried is not null || (ShowDue && Item.Date is not null) || (ShowLink && Item.EventId is not null) || Item.Notes is not null || (ShowProject && Project is not null);
+    private bool HasMeta => Links > 0 || (!Done && Item.Reminder is not null) || Carried is not null || (ShowDue && Item.Date is not null) || (ShowLink && Item.EventId is not null) || Item.Notes is not null || (ShowProject && Project is not null);
 
     protected override void OnParametersSet()
     {

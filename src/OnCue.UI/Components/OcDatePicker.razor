@@ -1,0 +1,34 @@
+@* A month to pick a day from, inside the page. Not the browser's own date field: on a computer that only opens from its small icon, and not at all in some browser views. *@
+<div class="oc-datepicker @Class" role="group" aria-label="@Label">
+    <div class="oc-datepicker-nav">
+        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevMonth"]" Small OnClick="() => Shift(-1)" />
+        <span class="oc-datepicker-month">@UiFormat.Capitalize(_month.ToString("MMMM yyyy", CultureInfo.CurrentCulture))</span>
+        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextMonth"]" Small OnClick="() => Shift(1)" />
+    </div>
+    <OcMonthGrid Month="_month" SelectedDate="Value ?? default" Today="Today" OnPick="ValueChanged" />
+</div>
+
+@code {
+    private DateOnly _month;
+    private DateOnly? _shown;
+
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
+    [Parameter] public DateOnly? Value { get; set; }
+    [Parameter] public EventCallback<DateOnly> ValueChanged { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnParametersSet()
+    {
+        if (_month == default || Value != _shown)
+        {
+            _shown = Value;
+            _month = Value ?? Today;
+        }
+    }
+
+    private void Shift(int months) => _month = new DateOnly(_month.Year, _month.Month, 1).AddMonths(months);
+}

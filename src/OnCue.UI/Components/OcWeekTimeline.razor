@@ -77,7 +77,7 @@
 
                 @if (day.Date == Today)
                 {
-                    <div class="oc-week-now" style="top: @TimelineStyle.Px(Offset(Clock.GetUtcNow(), day.Date))" aria-hidden="true"></div>
+                    <div class="oc-week-now @(Events.Any(e => TimelineStyle.StartsSoon(e, Clock.GetUtcNow())) ? "is-soon" : null)" style="top: @TimelineStyle.Px(Offset(Clock.GetUtcNow(), day.Date))" aria-hidden="true"></div>
                 }
             </div>
         }

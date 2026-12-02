@@ -11,6 +11,7 @@
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject EventSheetService Sheet
 @inject PlanSheetService PlanSheets
+@inject OnCue.Core.Planner.PlannerStore Planner
 @inject OnCue.Core.Alarms.AlarmService AlarmRings
 @inject ShellService Shell
 @inject IPlatformInfo Platform
@@ -171,10 +172,16 @@
         Nav.NavigateTo(item is IncomingImport.Link ? "calendars/add/link?incoming=true" : "calendars/add/file?incoming=true");
     });
 
-    /// <summary>A reminder was tapped: show its event (on Today when we're on a page without the sheet's context).</summary>
+    /// <summary>A reminder was tapped: show its event or task (on Today when we're on a page without the sheet's context).</summary>
     private void OnReminderOpen(string? _) => InvokeAsync(() =>
     {
-        if (Reminders.TakePendingOpen() is not { } eventId || Store.GetEvent(eventId) is null)
+        if (Reminders.TakePendingOpen() is not { } eventId)
+        {
+            return;
+        }
+
+        var isTask = OnCue.Core.Planner.TaskReminder.TryParseTarget(eventId, out var taskId);
+        if (isTask ? Planner.GetTask(taskId) is null : Store.GetEvent(eventId) is null)
         {
             return;
         }
@@ -184,7 +191,15 @@
             Nav.NavigateTo("", replace: true);
         }
 
-        Sheet.Open(eventId);
+        if (isTask)
+        {
+            Sheet.Close();
+            PlanSheets.OpenTask(taskId);
+        }
+        else
+        {
+            Sheet.Open(eventId);
+        }
     });
 
     /// <summary>An alarm rings (or the user came back to one): show the ringing screen.</summary>

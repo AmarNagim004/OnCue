@@ -2,12 +2,13 @@
 @inject OnCue.Core.Planner.PlannerStore Planner
 @inject CalendarStore Store
 @inject TimeProvider Clock
+@inject IHaptics Haptics
 @using OnCue.Core.Planner
 @*
     A day's tasks where the calendar is: on Today (routines, projects with events today, tasks due or overdue,
     a quick add for today) and on Calendar (the selected day's tasks; the quick add opens on demand).
 *@
-@if (Planner.IsLoaded && (Full || _tasks.Count > 0 || _routines.Count > 0 || _adding))
+@if (Planner.IsLoaded && (Full || _tasks.Count > 0 || _routines.Count > 0 || _adding || _celebrate > 0))
 {
     <section class="oc-planday @Class" aria-label="@L["Plan_TodoTitle"]">
         <OcSectionHeader Title="@(Full ? L["Plan_TodoTitle"].Value : L["Plan_TodoForDay"].Value)">
@@ -34,7 +35,7 @@
                 {
                     var next = PlanCalendar.EventsOn(p, Date, Store, Clock.LocalTimeZone).FirstOrDefault();
                     <a class="oc-planday-project" href="plan/projects/@p.Id" style="--pc: var(--event-@p.Color)">
-                        <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(p)</span>
+                        <span class="oc-project-mark" aria-hidden="true"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span>
                         <span class="oc-planday-project-text">
                             <span class="oc-planday-project-name">@p.Name</span>
                             <span class="oc-planday-project-sub">
@@ -62,7 +63,16 @@
 
         @if (_doneCount > 0)
         {
-            <p class="oc-planday-done"><OcIcon Name="check" Size="14" /> @L["Plan_DoneToday", _doneCount]</p>
+            <p class="oc-planday-done">
+                @if (_celebrate > 0 && _tasks.Count == 0)
+                {
+                    <OcAnimatedIcon Name="celebrate" Size="20" PlayKey="_celebrate" />
+                }
+                else
+                {
+                    <OcIcon Name="check" Size="14" />
+                }
+                @L["Plan_DoneToday", _doneCount]</p>
         }
 
         @if (Full || _adding)
@@ -84,6 +94,8 @@ else if (Planner.IsLoaded)
     private IReadOnlyList<PlanProject> _projects = [];
     private int _doneCount;
     private bool _adding;
+    private int _celebrate; // times the day's last open task was ticked while shown
+    private bool _computed;
     private DateOnly _for;
 
     [Parameter] public DateOnly Date { get; set; }
@@ -108,6 +120,8 @@ else if (Planner.IsLoaded)
         {
             _for = Date;
             _adding = false;
+            _celebrate = 0;
+            _computed = false; // another day's numbers are nothing to compare with
         }
 
         Compute();
@@ -121,10 +135,18 @@ else if (Planner.IsLoaded)
         }
 
         var zone = Clock.LocalTimeZone;
+        var (open, done) = (_tasks.Count, _doneCount);
         _tasks = IsToday ? Planner.OpenForToday(Date) : Planner.OpenOn(Date);
         _doneCount = IsToday ? Planner.DoneOn(Date, zone).Count : Planner.Tasks.Count(t => t.IsDone && t.Date == Date);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(Date, Planner, Store, zone) : [];
         _projects = Store.IsLoaded && Full ? PlanCalendar.ProjectsOn(Date, Planner, Store, zone) : [];
+        if (_computed && open > 0 && _tasks.Count == 0 && _doneCount > done)
+        {
+            _celebrate++;
+            Haptics.Play(HapticKind.Success);
+        }
+
+        _computed = true;
     }
 
     private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });

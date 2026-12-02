@@ -161,16 +161,11 @@ a:hover { text-decoration: underline; }
 }
 .oc-boot img {
   width: 88px;
-  height: 88px;
-  animation: oc-boot-pulse 1.6s var(--ease-in-out) infinite;
+  height: 88px; /* the SVG animates itself */
 }
 .oc-boot-dark { display: none; }
 :root[data-theme="dark"] .oc-boot-light { display: none; }
 :root[data-theme="dark"] .oc-boot-dark { display: block; }
-@keyframes oc-boot-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.94); opacity: 0.85; }
-}
 
 /* Hide the boot splash as soon as the app shell has rendered. */
 body:has(.oc-app) .oc-boot { display: none; }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-looping" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-ms{transform-origin:12px 12px} .oca-ms-wl{transform-origin:7px 12px} .oca-ms-wr{transform-origin:17px 12px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ms{animation:oca-ms-shake 1.2s linear var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ms-wl,:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ms-wr{animation:oca-ms-wave 1.2s var(--oca-out,cubic-bezier(.22,1,.36,1)) var(--oca-iter,1) both}
+@keyframes oca-ms-shake{0%,52%,100%{transform:none}6%{transform:rotate(-14deg) translateX(-1px)}14%{transform:rotate(14deg) translateX(1px)}22%{transform:rotate(-12deg) translateX(-1px)}30%{transform:rotate(12deg) translateX(1px)}38%{transform:rotate(-6deg)}46%{transform:rotate(3deg)}}
+@keyframes oca-ms-wave{0%,100%{opacity:1;transform:none}6%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.15)}52%{transform:none}}
+</style><g class="oca-ms"><rect x="7.5" y="3" width="9" height="18" rx="2.5"/><path d="M11 18h2"/></g><path class="oca-ms-wl" d="M4 8.5a8 8 0 0 0 0 7" style="stroke:var(--oc-icon-accent,currentColor)"/><path class="oca-ms-wr" d="M20 8.5a8 8 0 0 1 0 7" style="stroke:var(--oc-icon-accent,currentColor)"/></svg>

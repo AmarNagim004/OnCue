@@ -25,6 +25,9 @@ public sealed record PlanTask
 
     public bool Starred { get; init; }
 
+    /// <summary>When to notify about it (and whether it repeats); null: no reminder.</summary>
+    public TaskReminder? Reminder { get; init; }
+
     public DateTimeOffset? CompletedAt { get; init; }
 
     /// <summary>

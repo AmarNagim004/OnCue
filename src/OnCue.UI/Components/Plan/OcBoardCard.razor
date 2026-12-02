@@ -40,6 +40,10 @@
                         <OcIcon Name="@(Overdue ? "warning" : "calendar-day")" Size="12" /> @PlanFormat.Due(date, Today, L)
                     </span>
                 }
+                @if (!Item.IsDone && Item.Reminder is { } reminder)
+                {
+                    <span class="oc-task-tag" title="@L["TaskRem_Title"]"><OcIcon Name="@(reminder.Repeats ? "repeat" : "bell")" Size="12" /> @TaskReminderFormat.Tag(reminder, Item.Date, Today, L)</span>
+                }
                 @if (PlanFormat.Steps(Item) is { } steps)
                 {
                     <span class="oc-task-tag @(steps.Done == steps.Total ? "is-complete" : null)"><OcIcon Name="list-checks" Size="12" /> @steps.Done/@steps.Total</span>
@@ -72,5 +76,5 @@
     private bool Overdue => !Item.IsDone && Item.Date is { } d && d < Today;
     private int Links => Planner.LinkedNotes(Item).Count;
     private bool HasMeta => Item.Priority != TaskPriority.None || Item.Points is not null || SprintName is not null
-                            || (!Item.IsDone && Item.Date is not null) || PlanFormat.Steps(Item) is not null || Links > 0;
+                            || (!Item.IsDone && (Item.Date is not null || Item.Reminder is not null)) || PlanFormat.Steps(Item) is not null || Links > 0;
 }

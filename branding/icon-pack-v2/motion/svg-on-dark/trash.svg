@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#F7F5F0;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-tr-lid{transform-origin:4px 6.5px} .oca-tr-can{transform-origin:12px 21.4px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tr-lid{animation:oca-tr-lid .8s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tr-can{animation:oca-tr-can .8s var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+@keyframes oca-tr-lid{0%,100%{transform:none}35%,55%{transform:translateY(-2.2px) rotate(-16deg)}80%{transform:translateY(.4px)}}
+@keyframes oca-tr-can{0%,60%,100%{transform:none}75%{transform:scale(1.05,.92)}88%{transform:scale(.98,1.03)}}
+</style><g class="oca-tr-lid"><path d="M4 6.5h16M9.5 6.5v-2A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5v2"/></g><g class="oca-tr-can"><path d="M6 6.5l1 13a2 2 0 0 0 2 1.9h6a2 2 0 0 0 2-1.9l1-13M10 11v6M14 11v6"/></g></svg>

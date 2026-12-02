@@ -28,7 +28,7 @@
     @if (_project is { } p)
     {
         <a class="oc-event-tasks-project" href="plan/projects/@p.Id" style="--pc: var(--event-@p.Color)">
-            <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(p)</span> @L["Event_InProject", p.Name]
+            <span class="oc-project-mark" aria-hidden="true"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @L["Event_InProject", p.Name]
             <OcIcon Name="chevron-right" Size="14" />
         </a>
     }

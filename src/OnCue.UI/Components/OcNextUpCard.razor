@@ -3,7 +3,7 @@
 @inject TimeProvider Clock
 @* Today's hero: the current or next event on a Midnight tile — orange eyebrow with live countdown,
    big title, and solid Cue Orange room pills (brand "in use" board). *@
-<button type="button" class="oc-nextup @(IsOngoing ? "is-ongoing" : null)" style="--event-color: var(--event-@Color)" @onclick="() => Sheet.Open(Event.Id)">
+<button type="button" class="oc-nextup @(IsOngoing ? "is-ongoing" : IsSoon ? "is-soon" : null)" style="--event-color: var(--event-@Color)" @onclick="() => Sheet.Open(Event.Id)">
     <span class="oc-nextup-glow" aria-hidden="true"></span>
     <span class="oc-nextup-eyebrow">
         @if (IsOngoing)
@@ -12,7 +12,7 @@
         }
         else
         {
-            @L["NextUp_Next"] <span aria-hidden="true">·</span> <OcCountdown Target="Event.Start" />
+            <span class="oc-nextup-cue" aria-hidden="true"><OcAnimatedIcon Name="countdown" Size="14" Loop="IsSoon" /></span> @L["NextUp_Next"] <span aria-hidden="true">·</span> <OcCountdown Target="Event.Start" />
         }
     </span>
     <span class="oc-nextup-title">@(string.IsNullOrWhiteSpace(Event.Title) ? L["Event_NoTitle"] : Event.Title)</span>
@@ -67,6 +67,7 @@
     private DateTimeOffset Now => Clock.GetUtcNow();
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
     private bool IsToday => Event.LocalStartDate(Clock.LocalTimeZone) == Today;
+    private bool IsSoon => TimelineStyle.StartsSoon(Event, Now);
     private bool IsOngoing => Event.Start <= Now && Event.End > Now;
 
     private double Progress =>

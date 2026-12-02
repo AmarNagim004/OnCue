@@ -1,7 +1,11 @@
 @* Primary action button. Variants: Primary · Tonal · Secondary · Ghost · Danger. *@
 <button type="@Type" class="oc-btn oc-btn--@Variant.ToString().ToLowerInvariant() oc-btn--@Size.ToString().ToLowerInvariant() @(Block ? "oc-btn--block" : null) @(Loading ? "is-loading" : null) @Class"
         disabled="@(Disabled || Loading)" aria-busy="@(Loading ? "true" : null)" @onclick="HandleClick" @attributes="AdditionalAttributes">
-    @if (Loading)
+    @if (Animated && Icon is not null)
+    {
+        <OcAnimatedIcon Name="@Icon" Size="@(Size == ButtonSize.Sm ? 16 : 20)" Loop="Loading" PlayKey="_presses == 0 ? null : _presses" />
+    }
+    else if (Loading)
     {
         <span class="oc-btn-spinner" aria-hidden="true"></span>
     }
@@ -25,6 +29,8 @@
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
     [Parameter] public ButtonSize Size { get; set; } = ButtonSize.Md;
     [Parameter] public string? Icon { get; set; }
+    /// <summary>Draws Icon with its animation (sync, trash, …): one cycle when pressed, looping while Loading instead of the spinner.</summary>
+    [Parameter] public bool Animated { get; set; }
     [Parameter] public string? IconEnd { get; set; }
     [Parameter] public bool Block { get; set; }
     [Parameter] public bool Loading { get; set; }
@@ -35,8 +41,11 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
+    private int _presses;
+
     private async Task HandleClick(MouseEventArgs e)
     {
+        _presses++;
         if (Variant is ButtonVariant.Primary or ButtonVariant.Danger)
         {
             Haptics.Play(HapticKind.Impact);

@@ -5,7 +5,7 @@
     {
         <NavLink href="@item.Href" Match="item.Match" class="oc-tab" @onclick="() => Haptics.Play(HapticKind.Selection)">
             <span class="oc-tab-pill" aria-hidden="true"></span>
-            <OcIcon Name="@item.Icon" Size="24" StrokeWidth="1.9" />
+            <OcAnimatedIcon Name="@item.AnimatedIcon" Size="24" />
             <span class="oc-tab-label">@L[item.LabelKey]</span>
         </NavLink>
     }

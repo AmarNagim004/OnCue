@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-looping" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#F7F5F0;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-cd-hand{transform-origin:12px 13.5px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-cd-hand{animation:oca-cd-sweep 3s linear var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-cd-btn{animation:oca-cd-press 3s var(--oca-out,cubic-bezier(.22,1,.36,1)) var(--oca-iter,1) both}
+@keyframes oca-cd-sweep{to{transform:rotate(360deg)}}
+@keyframes oca-cd-press{0%,10%,100%{transform:none}4%{transform:translateY(1.3px)}}
+</style><circle cx="12" cy="13.5" r="7.5"/><path class="oca-cd-btn" d="M10 2.5h4"/><path d="M18.3 7.2l1.7-1.7"/><path class="oca-cd-hand" d="M12 9.5v4" style="stroke:var(--oc-icon-accent,currentColor)"/><circle cx="12" cy="13.5" r="1" fill="currentColor" stroke="none"/></svg>

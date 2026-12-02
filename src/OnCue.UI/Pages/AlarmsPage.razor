@@ -53,7 +53,7 @@ else if (Platform.Platform == AppPlatform.iOS && Alarms.Alarms.Count > 0)
 @if (_loaded && WakeUp.Settings.Rules.Count == 0)
 {
     <OcCard Flat Class="alarms-wake-promo" OnClick="@(() => Nav.NavigateTo("settings/wakeup/new"))">
-        <span class="alarms-wake-promo-icon"><OcIcon Name="sunrise" Size="22" /></span>
+        <span class="alarms-wake-promo-icon"><OcAnimatedIcon Name="sunrise" Size="22" PlayKey="1" /></span>
         <span class="alarms-wake-promo-text">
             <strong>@L["WakeUp_IntroTitle"]</strong>
             <span>@L["WakeUp_IntroBody"]</span>
@@ -146,7 +146,17 @@ else
                         </span>
                         @if (a.Enabled && next is { } n)
                         {
-                            <span class="alarm-card-in">@L["Alarm_RingsIn", UiFormat.Countdown(n - Clock.GetUtcNow(), L)]</span>
+                            <span class="alarm-card-in">
+                                @if (IsSnoozed(a))
+                                {
+                                    <OcAnimatedIcon Name="snooze" Size="16" Loop="true" />
+                                }
+                                else
+                                {
+                                    <OcAnimatedIcon Name="alarm-ring" Size="16" PlayKey="_rings.TryGetValue(a.Id, out var plays) ? plays : null" />
+                                }
+                                @L["Alarm_RingsIn", UiFormat.Countdown(n - Clock.GetUtcNow(), L)]
+                            </span>
                         }
                     </span>
                 </a>
@@ -166,6 +176,7 @@ else
     private bool _loaded;
     private List<AlarmPermission> _problems = [];
     private ITimer? _tick;
+    private readonly Dictionary<Guid, int> _rings = []; // times an alarm was switched on here: its icon rings once each time
 
     private List<(DateOnly Day, List<Alarm> Alarms)> _wakeDays = [];
 
@@ -185,6 +196,8 @@ else
         await RefreshProblemsAsync();
     }
 
+    private bool IsSnoozed(Alarm a) => Alarms.Runtime.SnoozedUntil.TryGetValue(a.Id, out var until) && until > Clock.GetUtcNow();
+
     private string Time(TimeOnly t) => t.ToString("t", CultureInfo.CurrentCulture);
 
     private async Task RefreshProblemsAsync()
@@ -200,6 +213,11 @@ else
 
     private async Task ToggleAsync(Alarm alarm, bool on)
     {
+        if (on)
+        {
+            _rings[alarm.Id] = _rings.GetValueOrDefault(alarm.Id) + 1;
+        }
+
         await Alarms.SetEnabledAsync(alarm.Id, on);
         if (!on && alarm.Quick)
         {

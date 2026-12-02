@@ -19,7 +19,11 @@
                      Value="@_url" ValueChanged="v => { _url = v; _error = null; }" Error="@_error" Hint="@L["Add_LinkHint"]" />
         <div class="link-paste"><OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Icon="clipboard-paste" OnClick="PasteAsync">@L["Hr_Paste"]</OcButton></div>
         <p class="link-privacy"><OcIcon Name="info" Size="14" /> @L["Add_LinkPrivacy"]</p>
-        <OcButton Block Size="ButtonSize.Lg" Icon="plus" Loading="_busy" Disabled="string.IsNullOrWhiteSpace(_url)" OnClick="AddAsync">@L["Calendars_Add"]</OcButton>
+        @if (_busy)
+        {
+            <div class="oc-import-busy"><OcAnimatedIcon Name="logo-loader" Size="64" Loop="true" Label="@L["Common_Loading"]" /></div>
+        }
+        <OcButton Block Size="ButtonSize.Lg" Icon="plus" Disabled="_busy || string.IsNullOrWhiteSpace(_url)" OnClick="AddAsync">@L["Calendars_Add"]</OcButton>
     </div>
 </OcCard>
 

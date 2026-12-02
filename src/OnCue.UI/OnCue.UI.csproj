@@ -25,6 +25,10 @@
     <EmbeddedResource Include="wwwroot\brand\icons\oncue-icons.svg" LogicalName="oncue-icons.svg" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OnCue.Web.Tests" />
+  </ItemGroup>
+
   <!-- The component gallery is a dev tool: compiled into Debug builds only. -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Content Remove="Pages\Dev\**" />

@@ -7,6 +7,7 @@
 @inject NavigationManager Nav
 @inject PlanSheetService Sheets
 @inject PlanFilterState Filters
+@inject IHaptics Haptics
 @using OnCue.Core.Planner
 @*
     The Plan tab: quick add on top; a switch between Today and one project's backlog (its list, or its board for a
@@ -48,15 +49,15 @@ else
             </OcCard>
             <div class="plan-starters">
                 <button type="button" class="plan-starter" style="--i: 1; --pc: var(--event-iris)" @onclick="() => _newProject = true">
-                    <span class="plan-starter-icon">📚</span>
+                    <span class="plan-starter-icon"><OcIcon Name="mark-books" Size="28" Class="oc-mark-icon" /></span>
                     <span class="plan-starter-text"><strong>@L["Plan_StartProject"]</strong><span>@L["Plan_StartProjectBody"]</span></span>
                 </button>
                 <button type="button" class="plan-starter" style="--i: 2; --pc: var(--event-amber)" @onclick="NewNoteAsync">
-                    <span class="plan-starter-icon">📝</span>
+                    <span class="plan-starter-icon"><OcIcon Name="mark-note" Size="28" Class="oc-mark-icon" /></span>
                     <span class="plan-starter-text"><strong>@L["Plan_StartNote"]</strong><span>@L["Plan_StartNoteBody"]</span></span>
                 </button>
                 <button type="button" class="plan-starter" style="--i: 3; --pc: var(--event-teal)" @onclick='() => Nav.NavigateTo("plan/routines/new")'>
-                    <span class="plan-starter-icon">🎒</span>
+                    <span class="plan-starter-icon"><OcIcon Name="mark-backpack" Size="28" Class="oc-mark-icon" /></span>
                     <span class="plan-starter-text"><strong>@L["Plan_StartRoutine"]</strong><span>@L["Plan_StartRoutineBody"]</span></span>
                 </button>
             </div>
@@ -80,7 +81,7 @@ else
                         var id = p.Id;
                         <button type="button" role="tab" aria-selected="@(_view?.Id == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
                                 class="plan-view @(_view?.Id == id ? "is-selected" : null)" @onclick="() => SetView(id)">
-                            <span class="plan-view-mark">@PlanFormat.Mark(p)</span> @p.Name
+                            <span class="plan-view-mark"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @p.Name
                             @if (p.IsProfessional)
                             {
                                 <OcIcon Name="columns" Size="13" Class="plan-view-pro" />
@@ -95,10 +96,16 @@ else
                 var progress = Planner.ProgressOf(view.Id, Today, Clock.LocalTimeZone);
                 <section class="plan-view-head" style="--pc: var(--event-@view.Color)" aria-labelledby="plan-view-h">
                     <OcProgressRing Value="progress.Fraction" Size="52" Stroke="6" Label="@L["Plan_ProgressAria", progress.Done, progress.Total]">
-                        <span class="plan-view-head-mark">@PlanFormat.Mark(view)</span>
+                        <span class="plan-view-head-mark"><OcMark Emoji="@view.Emoji" Name="@view.Name" /></span>
                     </OcProgressRing>
                     <div class="plan-view-head-text">
-                        <h2 id="plan-view-h" class="plan-view-head-title">@view.Name</h2>
+                        <h2 id="plan-view-h" class="plan-view-head-title">
+                            @view.Name
+                            @if (_celebrate > 0 && progress.Open == 0)
+                            {
+                                <OcAnimatedIcon Name="celebrate" Size="22" PlayKey="_celebrate" />
+                            }
+                        </h2>
                         <p class="plan-view-head-line tabular">
                             @L["Plan_ViewStats", progress.Open, progress.Done]
                             @if (progress.Overdue > 0)
@@ -329,7 +336,7 @@ else
                     @foreach (var r in Planner.Routines)
                     {
                         <a class="plan-routine-row" href="plan/routines/@r.Id" style="--pc: var(--event-@r.Color)">
-                            <span class="oc-routine-mark" aria-hidden="true">@PlanFormat.Mark(r)</span>
+                            <span class="oc-routine-mark" aria-hidden="true"><OcMark Emoji="@r.Emoji" Name="@r.Name" /></span>
                             <span class="plan-routine-row-text">
                                 <span class="plan-routine-row-name">@r.Name</span>
                                 <span class="plan-routine-row-when">@RoutineWhen(r) · @L["Routine_Items", r.Items.Count]</span>
@@ -433,6 +440,18 @@ else
         // (the chosen project stays, so it can be switched back).
         _view = Filters.View is { } v && Planner.GetProject(v) is { Archived: false } vp ? vp : null;
         Filters.View = _view?.Id;
+        var progress = _view is null ? null : Planner.ProgressOf(_view.Id, today, zone);
+        if (_viewed?.Id != _view?.Id)
+        {
+            _celebrate = 0;
+        }
+        else if (progress is { Open: 0 } && _viewed is { Progress: { Open: > 0 } before } && progress.Done > before.Done)
+        {
+            _celebrate++;
+            Haptics.Play(HapticKind.Success);
+        }
+
+        _viewed = progress is null ? null : (_view!.Id, progress);
         _viewChoices = _view is null || _projects.Any(p => p.Id == _view.Id) ? _projects : [.. _projects, _view];
         _notes = Planner.NotesIn(null);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(today, Planner, Store, zone) : [];
@@ -472,6 +491,9 @@ else
         Filters.View = projectId;
         Compute();
     }
+
+    private (Guid Id, ProjectProgress Progress)? _viewed; // the view's numbers last time, to see it reach 100 %
+    private int _celebrate;
 
     private void SetFilter(ProjectFilter filter)
     {

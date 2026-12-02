@@ -26,7 +26,7 @@
                 }
                 else
                 {
-                    <span class="oc-capture-proj-mark">@PlanFormat.Mark(current)</span>
+                    <span class="oc-capture-proj-mark"><OcMark Emoji="@current.Emoji" Name="@current.Name" /></span>
                 }
             </button>
         }
@@ -46,7 +46,7 @@
                 var id = p.Id;
                 <button type="button" role="radio" aria-checked="@(_picked == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
                         class="task-project @(_picked == id ? "is-selected" : null)" @onclick="() => Pick(id)">
-                    <span class="task-project-mark">@PlanFormat.Mark(p)</span> @p.Name
+                    <span class="task-project-mark"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @p.Name
                 </button>
             }
         </div>
@@ -65,12 +65,12 @@
             }
             @if (understood && parsed.ProjectId is { } pid && Planner.GetProject(pid) is { } p)
             {
-                <span class="oc-capture-chip" style="--chip: var(--event-@p.Color)"><span class="oc-capture-chip-mark">@PlanFormat.Mark(p)</span> @p.Name</span>
+                <span class="oc-capture-chip" style="--chip: var(--event-@p.Color)"><span class="oc-capture-chip-mark"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @p.Name</span>
             }
             @if (picked is not null)
             {
                 <span class="oc-capture-chip" style="--chip: var(--event-@picked.Color)">
-                    <span class="oc-capture-chip-mark">@PlanFormat.Mark(picked)</span> @picked.Name
+                    <span class="oc-capture-chip-mark"><OcMark Emoji="@picked.Emoji" Name="@picked.Name" /></span> @picked.Name
                     <button type="button" class="oc-capture-chip-x" aria-label="@L["Plan_CaptureNoProject"]" @onclick="() => Pick(null)">
                         <OcIcon Name="close" Size="12" />
                     </button>

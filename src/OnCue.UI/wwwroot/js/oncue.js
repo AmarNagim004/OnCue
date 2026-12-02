@@ -584,7 +584,8 @@ export function initSwipe(root, dotnet) {
     const wasPast = -x > full * 0.5;
     setX(next, false);
     // Crossing the "let go to delete" line: a tick (native haptics through .NET).
-    if (wasPast !== -next > full * 0.5) dotnet.invokeMethodAsync("OnSwipeThreshold");
+    const past = -next > full * 0.5;
+    if (wasPast !== past) dotnet.invokeMethodAsync("OnSwipeThreshold", past);
   }
 
   function onUp(e) {

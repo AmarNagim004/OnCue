@@ -56,9 +56,10 @@ public sealed record PlannedNotification
 
     public required ReminderKind Kind { get; init; }
 
-    /// <summary>Reminder identity (<c>{eventId}|{offset}</c>): what Snooze and Got it act on. Empty for the nudge.</summary>
+    /// <summary>Reminder identity (<c>{eventId}|{offset}</c>, for a task <c>{target}|{moment}</c>): what Snooze and Got it act on. Empty for the nudge.</summary>
     public required string Key { get; init; }
 
+    /// <summary>What it opens: an event, or a task (<see cref="Planner.TaskReminder.TargetFor"/>).</summary>
     public string? EventId { get; init; }
 
     public required DateTimeOffset FireAt { get; init; }

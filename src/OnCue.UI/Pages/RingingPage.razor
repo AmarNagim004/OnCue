@@ -43,7 +43,7 @@
                 <span class="ring-ripple"></span>
                 <span class="ring-ripple" style="--d: 1"></span>
                 <span class="ring-ripple" style="--d: 2"></span>
-                <span class="ring-bell-icon"><OcIcon Name="alarm" Size="34" StrokeWidth="2.2" /></span>
+                <span class="ring-bell-icon"><OcAnimatedIcon Name="alarm-ring" Size="34" Loop="true" /></span>
             </div>
             <h1 class="ring-clock" tabindex="-1" aria-live="off">
                 @ClockDigits<small class="ring-clock-ampm">@ClockDesignator</small>
@@ -100,7 +100,7 @@
     else
     {
         <div class="ring-center ring-done">
-            <span class="ring-done-check"><OcIcon Name="check" Size="64" StrokeWidth="3" /></span>
+            <span class="ring-done-check"><OcAnimatedIcon Name="check-draw" Size="72" PlayKey="1" /></span>
             <h1 class="ring-done-title" tabindex="-1">@DoneTitle</h1>
             <p class="ring-label">@L["Ring_DoneLead"]</p>
             <span class="ring-confetti" aria-hidden="true">

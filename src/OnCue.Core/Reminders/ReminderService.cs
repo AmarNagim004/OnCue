@@ -1,6 +1,7 @@
 using System.Text.Json;
 using OnCue.Core.Abstractions;
 using OnCue.Core.Calendars;
+using OnCue.Core.Planner;
 using OnCue.Core.Storage;
 
 namespace OnCue.Core.Reminders;
@@ -26,6 +27,7 @@ public sealed class ReminderService : IDisposable
     private readonly INotificationScheduler _scheduler;
     private readonly IKeyValueStore _storage;
     private readonly TimeProvider _clock;
+    private readonly PlannerStore? _planner;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _sync = new();
     private ReminderState? _state;
@@ -33,12 +35,13 @@ public sealed class ReminderService : IDisposable
     private bool _started;
     private string? _pendingOpen;
 
-    public ReminderService(CalendarStore store, INotificationScheduler scheduler, IKeyValueStore storage, TimeProvider clock)
+    public ReminderService(CalendarStore store, INotificationScheduler scheduler, IKeyValueStore storage, TimeProvider clock, PlannerStore? planner = null)
     {
         _store = store;
         _scheduler = scheduler;
         _storage = storage;
         _clock = clock;
+        _planner = planner;
     }
 
     /// <summary>Localised notification text (set by the UI layer).</summary>
@@ -54,7 +57,7 @@ public sealed class ReminderService : IDisposable
     /// <summary>Raised after a reschedule (the settings screen shows the summary).</summary>
     public event Action? Changed;
 
-    /// <summary>A notification asked to open an event (the shell opens its sheet).</summary>
+    /// <summary>A notification asked to open an event or a task (the shell opens its sheet).</summary>
     public event Action<string>? OpenRequested;
 
     /// <summary>
@@ -79,6 +82,11 @@ public sealed class ReminderService : IDisposable
         }
 
         _store.Changed += RequestReschedule;
+        if (_planner is not null)
+        {
+            _planner.Changed += RequestReschedule;
+        }
+
         RequestReschedule();
     }
 
@@ -96,14 +104,14 @@ public sealed class ReminderService : IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await _store.EnsureLoadedAsync().ConfigureAwait(false);
+            await EnsureLoadedAsync().ConfigureAwait(false);
             var now = _clock.GetUtcNow();
             var zone = _clock.LocalTimeZone;
             var state = (await LoadStateAsync().ConfigureAwait(false)).Pruned(now);
             var prefs = _store.Settings.Reminders;
 
             var plan = ReminderPlanner.Plan(Candidates(now, zone), state, prefs,
-                new ReminderBudget(_scheduler.Capacity, ReservedForAlarms), now, zone, Strings);
+                new ReminderBudget(_scheduler.Capacity, ReservedForAlarms), now, zone, Strings, TaskCandidates());
 
             LastAccess = await _scheduler.GetAccessAsync().ConfigureAwait(false);
             var planned = LastAccess == NotificationAccess.Granted ? plan.Items : [];
@@ -158,7 +166,7 @@ public sealed class ReminderService : IDisposable
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                await _store.EnsureLoadedAsync().ConfigureAwait(false);
+                await EnsureLoadedAsync().ConfigureAwait(false);
                 var now = _clock.GetUtcNow();
                 var state = (await LoadStateAsync().ConfigureAwait(false)).Pruned(now);
                 var ev = response.EventId is null ? null : _store.GetEvent(response.EventId);
@@ -201,7 +209,7 @@ public sealed class ReminderService : IDisposable
         await SafeRescheduleAsync().ConfigureAwait(false);
     }
 
-    /// <summary>An event a notification asked to open before the UI was ready (cold start). Returns it once.</summary>
+    /// <summary>An event or task a notification asked to open before the UI was ready (cold start). Returns it once.</summary>
     public string? TakePendingOpen()
     {
         lock (_sync)
@@ -265,6 +273,27 @@ public sealed class ReminderService : IDisposable
         }
     }
 
+    private IEnumerable<TaskReminderCandidate> TaskCandidates()
+    {
+        foreach (var task in _planner?.Tasks ?? [])
+        {
+            var project = task.ProjectId is { } id ? _planner!.GetProject(id) : null;
+            if (task is { IsDone: false, Reminder: not null } && project is not { Archived: true })
+            {
+                yield return new TaskReminderCandidate(task, project?.Name);
+            }
+        }
+    }
+
+    private async Task EnsureLoadedAsync()
+    {
+        await _store.EnsureLoadedAsync().ConfigureAwait(false);
+        if (_planner is not null)
+        {
+            await _planner.EnsureLoadedAsync().ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Ids a reminder's chain may have used (the reminder, its repeats and a snooze), to clear them from the shade.</summary>
     internal static IReadOnlyCollection<int> ChainIds(string key)
     {
@@ -325,6 +354,11 @@ public sealed class ReminderService : IDisposable
     public void Dispose()
     {
         _store.Changed -= RequestReschedule;
+        if (_planner is not null)
+        {
+            _planner.Changed -= RequestReschedule;
+        }
+
         _debounce?.Dispose();
     }
 }

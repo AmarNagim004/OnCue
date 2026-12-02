@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#F7F5F0;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-cb-cone{transform-origin:5px 19px} .oca-cb-x{opacity:0}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-cb-cone{animation:oca-cb-cone .5s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-cb-p{animation:oca-cb-fly .6s calc(.12s + var(--d)) var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-cb-x{animation:oca-cb-burst .9s calc(.12s + var(--d)) var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+@keyframes oca-cb-cone{0%{transform:rotate(-16deg) scale(.85)}45%{transform:rotate(8deg) scale(1.06)}100%{transform:none}}
+@keyframes oca-cb-fly{0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}30%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes oca-cb-burst{0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}20%{opacity:1}70%{opacity:1;transform:rotate(var(--r))}100%{opacity:0;transform:translate(0,2.5px) rotate(calc(var(--r) * 2)) scale(.6)}}
+</style><g class="oca-cb-cone"><path d="M4.2 20.6a.6.6 0 0 1-.8-.8l4.4-11 7.4 7.4Z"/><path d="M9.5 13.5l1.5 1.5"/></g><g class="oca-cb-p" style="--dx:-1.5px;--dy:6.1px;--d:0ms"><path d="M14 3.5c.6 1.4-.8 2.4-.2 3.8"/></g><g class="oca-cb-p" style="--dx:-6.1px;--dy:1.5px;--d:25ms"><path d="M20.5 10c-1.4-.6-2.4.8-3.8.2"/></g><g class="oca-cb-p" style="--dx:-5.0px;--dy:5.0px;--d:50ms"><path d="M16 8l3-3"/></g><g class="oca-cb-p" style="--dx:2.0px;--dy:7.3px;--d:75ms"><circle cx="10.5" cy="4.2" r="1.15" fill="currentColor" stroke="none"/></g><g class="oca-cb-p" style="--dx:-7.3px;--dy:-3.0px;--d:100ms"><circle cx="19.8" cy="14.5" r="1.15" fill="currentColor" stroke="none"/></g><g class="oca-cb-p" style="--dx:-7.0px;--dy:7.7px;--d:125ms"><circle cx="19.5" cy="3.8" r=".9" fill="currentColor" stroke="none"/></g><rect class="oca-cb-x" x="6.1" y="1.1" width="2.2" height="2.2" rx=".6" stroke="none" style="fill:var(--oc-icon-accent,currentColor);--dx:5.3px;--dy:9.3px;--r:25deg;--d:60ms"/><rect class="oca-cb-x" x="20.1" y="6.1" width="2.2" height="2.2" rx=".6" stroke="none" style="fill:var(--oc-icon-accent,currentColor);--dx:-8.7px;--dy:4.3px;--r:-20deg;--d:90ms"/><rect class="oca-cb-x" x="20.9" y="17.4" width="2.2" height="2.2" rx=".6" stroke="none" style="fill:var(--oc-icon-accent,currentColor);--dx:-9.5px;--dy:-7.0px;--r:40deg;--d:120ms"/><rect class="oca-cb-x" x="14.1" y="0.3" width="2.2" height="2.2" rx=".6" stroke="none" style="fill:var(--oc-icon-accent,currentColor);--dx:-2.7px;--dy:10.1px;--r:-35deg;--d:150ms"/><rect class="oca-cb-x" x="11.4" y="1.4" width="2.2" height="2.2" rx=".6" stroke="none" style="fill:var(--oc-icon-accent,currentColor);--dx:0.0px;--dy:9.0px;--r:15deg;--d:180ms"/></svg>

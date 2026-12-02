@@ -82,17 +82,22 @@ Both are SIL Open Font License, free for apps and logos. The font files and lice
 
 ## 5. Icon pack
 
-There are 55 icons on a 24 px grid with 2 px rounded strokes, matching the round ends of the logo's hand.
+There are 148 icons (55 from the first kit, 39 redrawn, 15 new and 39 marks) on a 24 px grid with 2 px rounded strokes, matching the round ends of the logo's hand. Sources and single files: `branding/icon-pack-v2/`.
 - `icons/svg/`: one file per icon.
 - `icons/oncue-icons.svg`: sprite for the app.
 - Icons use `currentColor`, so they take the text colour. Add `class="is-accent"` for Cue Orange.
 - The calendar icons reuse the logo's day-cell squares.
+- **Marks** (`mark-*`) stand for projects and routines. They are duotone: a 20 % tint of `currentColor`, the normal outline, and one detail in `--oc-icon-accent`. In a mark tile the body takes the project colour and the detail is Cue Orange; on an orange tile set `--oc-icon-accent: currentColor`.
 
 ```razor
 <OcIcon Name="alarm" />
 <OcIcon Name="floor" Size="20" Title="Floor" />
 <OcIcon Name="mission-shake" Class="is-accent" />
 ```
+
+### 5b. Motion
+
+Eighteen animated icons, CSS only (`brand/motion/oncue-motion.css`, `OcAnimatedIcon`). The rest state is the static icon, nothing moves unless it is triggered, and reduced motion turns it all off. Rules, names and where to use them: `branding/icon-pack-v2/README.md`.
 
 ## 6. Putting it in the solution
 

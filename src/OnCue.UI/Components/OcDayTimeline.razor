@@ -39,7 +39,7 @@
 
     @if (IsToday)
     {
-        <div class="oc-timeline-now" style="top: @TimelineStyle.Px(NowOffset)" aria-hidden="true"></div>
+        <div class="oc-timeline-now @(Events.Any(e => TimelineStyle.StartsSoon(e, Clock.GetUtcNow())) ? "is-soon" : null)" style="top: @TimelineStyle.Px(NowOffset)" aria-hidden="true"></div>
     }
 </div>
 

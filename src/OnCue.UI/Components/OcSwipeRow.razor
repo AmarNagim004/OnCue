@@ -10,7 +10,14 @@
 <div class="oc-swipe @(Danger ? "oc-swipe--danger" : null) @Class" @ref="_root">
     <div class="oc-swipe-under" aria-hidden="true">
         <button type="button" class="oc-swipe-action" tabindex="-1" @onclick="CommitAsync">
-            <OcIcon Name="@Icon" Size="20" />
+            @if (Icon == "trash")
+            {
+                <OcAnimatedIcon Name="trash" Size="20" PlayKey="_pasts == 0 ? null : _pasts" />
+            }
+            else
+            {
+                <OcIcon Name="@Icon" Size="20" />
+            }
             <span>@Label</span>
         </button>
     </div>
@@ -21,6 +28,7 @@
     private ElementReference _root;
     private DotNetObjectReference<OcSwipeRow>? _self;
     private bool _busy;
+    private int _pasts; // times the swipe went past the "let go to delete" line: the bin opens each time
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
     /// <summary>Runs when the row is swiped away or its action is tapped. Return false to keep the row.</summary>
@@ -41,7 +49,15 @@
     }
 
     [JSInvokable]
-    public void OnSwipeThreshold() => Haptics.Play(HapticKind.Selection);
+    public void OnSwipeThreshold(bool past)
+    {
+        Haptics.Play(HapticKind.Selection);
+        if (past)
+        {
+            _pasts++;
+            StateHasChanged();
+        }
+    }
 
     [JSInvokable]
     public async Task OnSwipeCommit()

@@ -135,7 +135,7 @@ else
         <OcCard>
             <div class="editor-group">
                 <div class="oc-info-row">
-                    <p class="oc-field-label">@L["Reminders_Title"]</p>
+                    <p class="oc-field-label"><OcAnimatedIcon Name="bell-ring" Size="14" PlayKey="_remindersOn == 0 ? null : _remindersOn" /> @L["Reminders_Title"]</p>
                     @if (_allDay)
                     {
                         <OcInfo About="@L["Reminders_Title"]" Text="@L["Reminders_AllDayHint"]" />
@@ -215,6 +215,7 @@ else
     private DateOnly _until;
     private int _count = 10;
     private List<int> _reminders = [];
+    private int _remindersOn; // the bell rings once each time a reminder is switched on
     /// <summary>No reminders chosen on the event: the My events calendar default applies (saved as null).</summary>
     private bool _remindersFollowDefault = true;
     private string? _note;
@@ -451,6 +452,7 @@ else
         if (on)
         {
             _reminders.Add(minutes);
+            _remindersOn++;
         }
         else
         {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-tc-page{transform-origin:12px 21px} .oca-tc-c{opacity:0;transform-box:fill-box;transform-origin:center}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tc-page{animation:oca-tab-squash .5s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tc-rings{animation:oca-tab-hop .45s .05s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tc-c{animation:oca-tc-cell .62s calc(.08s + var(--d)) var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+@keyframes oca-tc-cell{0%{opacity:0;transform:scale(0)}35%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:none}100%{opacity:0;transform:scale(.6)}}
+</style><g class="oca-tc-page"><rect x="3" y="4.5" width="18" height="16.5" rx="4"/><path d="M3 9.5h18"/><path class="oca-tc-rings" d="M8 2.5v4M16 2.5v4"/><rect class="oca-tc-c" x="6.75" y="12.25" width="2.5" height="2.5" rx=".7" fill="currentColor" stroke="none" style="--d:0ms"/><rect class="oca-tc-c" x="10.75" y="12.25" width="2.5" height="2.5" rx=".7" fill="currentColor" stroke="none" style="--d:45ms"/><rect class="oca-tc-c" x="14.75" y="12.25" width="2.5" height="2.5" rx=".7" fill="currentColor" stroke="none" style="--d:90ms"/><rect class="oca-tc-c" x="6.75" y="15.75" width="2.5" height="2.5" rx=".7" fill="currentColor" stroke="none" style="--d:135ms"/><rect class="oca-tc-c" x="10.75" y="15.75" width="2.5" height="2.5" rx=".7" fill="currentColor" stroke="none" style="--d:180ms"/></g></svg>

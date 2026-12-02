@@ -18,8 +18,7 @@
         <OcIconButton Icon="search" Label="@L["Search_Title"]" OnClick="@(() => Nav.NavigateTo("search"))" />
         @if (HasSubscriptions)
         {
-            <OcIconButton Icon="sync" Label="@L["Sync_Refresh"]" OnClick="RefreshAsync" Disabled="Sync.IsAnySyncing"
-                          Class="@(Sync.IsAnySyncing ? "is-spinning" : null)" />
+            <OcIconButton Icon="sync" Label="@L["Sync_Refresh"]" OnClick="RefreshAsync" Disabled="Sync.IsAnySyncing" Looping="Sync.IsAnySyncing" />
         }
     </Actions>
 </OcPageHeader>
@@ -56,7 +55,7 @@ else
     {
         <OcCard Flat>
             <div class="today-free">
-                <span class="today-free-icon"><OcIcon Name="sparkles" Size="20" /></span>
+                <span class="today-free-icon"><OcAnimatedIcon Name="sparkles" Size="20" Loop="true" /></span>
                 <span>@L["Today_NothingNext"]</span>
             </div>
         </OcCard>
@@ -120,7 +119,7 @@ else
                 <a class="today-tomorrow-row" href="calendar">
                     <span class="today-tomorrow-time tabular">@UiFormat.Time(first.Start, Clock.LocalTimeZone)</span>
                     <span class="today-tomorrow-text">
-                        <span class="today-tomorrow-label">@L["Today_TomorrowStarts"]</span>
+                        <span class="today-tomorrow-label"><OcAnimatedIcon Name="sunrise" Size="14" PlayKey="1" /> @L["Today_TomorrowStarts"]</span>
                         <span class="today-tomorrow-title">@first.Title</span>
                         @if (Store.LocationFor(first).Kind != LocationKind.None)
                         {

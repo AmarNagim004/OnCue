@@ -7,11 +7,13 @@
 @inject TimeProvider Clock
 @inject UiInterop Ui
 @inject NavigationManager Nav
+@inject OnCue.Core.Reminders.ReminderService Reminders
+@inject IPlatformInfo Platform
 @using OnCue.Core.Planner
 @*
     A task's details as a sheet (a panel on the right on desktop): tick it, rename it, star it, pick its day
-    (quick picks include the project's next class and the next shift of each work schedule), its project, the
-    event it belongs to, and notes whose checkboxes are its steps. Everything saves as you go.
+    (quick picks include the project's next class and the next shift of each work schedule), when to be reminded,
+    its project, the event it belongs to, and notes whose checkboxes are its steps. Everything saves as you go.
 *@
 <OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@L["Task_Title"]" Snaps="[0.7, 1.0]" InitialSnap="0" Side OnClosedCallback="OnClosed">
     <HeaderEnd>
@@ -46,12 +48,11 @@
                             var p = pick;
                             <OcChip Label="@p.Label" Icon="@p.Icon" Selected="@(t.EventId == p.Event.Id)" SelectedChanged="@(_ => LinkEventAsync(p.Event))" />
                         }
-                        <label class="oc-chip oc-tone--neutral is-selectable task-date-chip @(IsCustomDate(t) ? "is-selected" : null)">
+                        <button type="button" class="oc-chip oc-tone--neutral is-selectable @(IsCustomDate(t) ? "is-selected" : null)"
+                                aria-expanded="@(_pickDate ? "true" : "false")" @onclick="() => _pickDate = !_pickDate">
                             <OcIcon Name="calendar" Size="16" />
                             <span>@(IsCustomDate(t) ? PlanFormat.Due(t.Date!.Value, Today, L) : L["Task_PickDate"])</span>
-                            <input type="date" class="task-date-input" aria-label="@L["Task_PickDate"]"
-                                   value="@(t.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" @onchange="OnDatePicked" />
-                        </label>
+                        </button>
                         @if (t.Date is not null)
                         {
                             <button type="button" class="task-clear" @onclick="() => SetDateAsync(null)">
@@ -59,6 +60,10 @@
                             </button>
                         }
                     </div>
+                    @if (_pickDate)
+                    {
+                        <OcDatePicker Value="t.Date" ValueChanged="PickDateAsync" Label="@L["Task_PickDate"]" />
+                    }
                     @if (t.Date is { } due && t.Date < Today && !t.IsDone)
                     {
                         <p class="task-overdue"><OcIcon Name="warning" Size="14" /> @L["Task_OverdueSince", PlanFormat.Due(due, Today, L)]</p>
@@ -83,6 +88,59 @@
                     }
                 </section>
 
+                @* ---- Reminder ---- *@
+                <section class="task-section" aria-labelledby="task-rem-h">
+                    <div class="oc-info-row">
+                        <h4 id="task-rem-h" class="task-section-title"><OcAnimatedIcon Name="bell-ring" Size="15" PlayKey="_reminderSet == 0 ? null : _reminderSet" /> @L["TaskRem_Title"]</h4>
+                        <OcInfo About="@L["TaskRem_Title"]" Text="@ReminderInfo" />
+                    </div>
+                    @if (_editReminder is { } draft)
+                    {
+                        <OcReminderEditor @key="draft" Value="draft" OnSave="SetReminderAsync" OnCancel="() => _editReminder = null" />
+                    }
+                    else if (t.Reminder is { } reminder)
+                    {
+                        <div class="task-rem">
+                            <button type="button" class="task-rem-open" aria-label="@L["TaskRem_Edit"]" @onclick="() => _editReminder = reminder">
+                                <OcIcon Name="@(reminder.Repeats ? "repeat" : "bell")" Size="18" />
+                                <span class="task-event-text">
+                                    <span class="task-event-title tabular">@TaskReminderFormat.When(reminder.Date, reminder.Time, Today, L)</span>
+                                    @if (TaskReminderFormat.Details(reminder, L) is { } details)
+                                    {
+                                        <span class="task-event-when">@details</span>
+                                    }
+                                </span>
+                            </button>
+                            <OcIconButton Icon="edit" Label="@L["TaskRem_Edit"]" Small OnClick="() => _editReminder = reminder" />
+                            <OcIconButton Icon="close" Label="@L["TaskRem_Remove"]" Small OnClick="() => SetReminderAsync(null)" />
+                        </div>
+                        @if (!t.IsDone && reminder.NextAfter(Clock.GetLocalNow().DateTime) is null)
+                        {
+                            <p class="task-carried"><OcIcon Name="clock" Size="14" /> @L["TaskRem_Passed"]</p>
+                        }
+                        else if (!t.IsDone && ReminderWarning is { } warning)
+                        {
+                            <p class="task-overdue"><OcIcon Name="bell-off" Size="14" /> @warning</p>
+                        }
+                        @if (!t.IsDone && _access == NotificationAccess.NotAsked)
+                        {
+                            <p class="task-hint">@L["TaskRem_AskBody"]</p>
+                            <OcButton Variant="ButtonVariant.Tonal" Size="ButtonSize.Sm" Icon="bell" OnClick="AllowRemindersAsync">@L["Reminders_Allow"]</OcButton>
+                        }
+                    }
+                    else
+                    {
+                        <div class="task-chips">
+                            @foreach (var choice in ReminderChoices(t, linked))
+                            {
+                                var c = choice;
+                                <OcChip Label="@c.Label" Selected="false" SelectedChanged="@(_ => SetReminderAsync(c.Reminder))" />
+                            }
+                            <OcChip Label="@L["Repeat_Custom"]" Icon="settings" Selected="false" SelectedChanged="@(_ => _editReminder = NewReminder(t))" />
+                        </div>
+                    }
+                </section>
+
                 @* ---- Project ---- *@
                 <section class="task-section" aria-labelledby="task-project-h">
                     <div class="oc-info-row">
@@ -101,7 +159,7 @@
                             var id = p.Id;
                             <button type="button" role="radio" aria-checked="@(t.ProjectId == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
                                     class="task-project @(t.ProjectId == id ? "is-selected" : null)" @onclick="() => SetProjectAsync(id)">
-                                <span class="task-project-mark">@PlanFormat.Mark(p)</span> @p.Name
+                                <span class="task-project-mark"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @p.Name
                             </button>
                         }
                     </div>
@@ -250,7 +308,7 @@
 
                 <footer class="task-foot">
                     <span>@(t.CompletedAt is { } at ? L["Task_CompletedAt", UiFormat.Ago(at, Clock.GetUtcNow(), L)] : L["Task_CreatedAt", UiFormat.Ago(t.CreatedAt, Clock.GetUtcNow(), L)])</span>
-                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" Icon="trash" OnClick="DeleteAsync">@L["Common_Delete"]</OcButton>
+                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" Icon="trash" Animated OnClick="DeleteAsync">@L["Common_Delete"]</OcButton>
                 </footer>
             </div>
         }
@@ -267,6 +325,10 @@
     private OcNoteEditor? _notes;
     private bool _focusTitle;
     private bool _pickNotes;
+    private bool _pickDate;
+    private TaskReminder? _editReminder; // open in the editor (not saved yet)
+    private int _reminderSet; // the bell rings once each time a reminder is set
+    private NotificationAccess? _access;
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
@@ -298,12 +360,16 @@
             if (_task?.Id != id)
             {
                 _pickNotes = false;
+                _pickDate = false;
+                _editReminder = null;
+                _reminderSet = 0;
             }
 
             _task = task;
             _title = task.Title;
             _open = true;
             _focusTitle = Sheets.TaskIsNew;
+            _access = await Reminders.GetAccessAsync();
         }
         else if (Sheets.TaskId is null && _open)
         {
@@ -421,13 +487,80 @@
 
     private Task SaveNotesAsync(string? notes) => UpdateAsync(t => t with { Notes = notes });
 
-    private async Task OnDatePicked(ChangeEventArgs e)
+    private Task PickDateAsync(DateOnly date)
     {
-        if (DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        _pickDate = false;
+        return SetDateAsync(date);
+    }
+
+    // ---- Reminder
+
+    private string ReminderInfo =>
+        Platform.HasReliableNotifications ? L["TaskRem_Info"] : $"{L["TaskRem_Info"]} {L["Reminders_WebNote", AppInfo.Name]}";
+
+    /// <summary>Why nothing would arrive: notifications are off for the app, or reminders are paused in Settings.</summary>
+    private string? ReminderWarning => _access switch
+    {
+        NotificationAccess.Denied => L[Platform.IsNative ? "Reminders_BlockedHint" : "Reminders_BlockedHintWeb"].Value,
+        NotificationAccess.Unsupported => L["Reminders_Unsupported"].Value,
+        _ when !Store.Settings.Reminders.Enabled => L["Reminders_Paused"].Value,
+        _ => null,
+    };
+
+    private IEnumerable<(string Label, TaskReminder Reminder)> ReminderChoices(PlanTask t, CalendarEvent? linked)
+    {
+        var now = Clock.GetLocalNow().DateTime;
+        var inAnHour = now.AddHours(1);
+        yield return (L["Duration_In", L["Duration_Hours", 1]], new TaskReminder { Date = DateOnly.FromDateTime(inAnHour), Time = new TimeOnly(inAnHour.Hour, inAnHour.Minute) });
+        if (linked is { IsAllDay: false } && TimeZoneInfo.ConvertTime(linked.Start, Clock.LocalTimeZone).DateTime.AddHours(-1) is var before && before > now)
         {
-            await SetDateAsync(date);
+            yield return (L["Reminder_Before", L["Duration_Hours", 1]], new TaskReminder { Date = DateOnly.FromDateTime(before), Time = TimeOnly.FromDateTime(before) });
+        }
+
+        var evening = new TimeOnly(18, 0);
+        if (now.Hour < 17)
+        {
+            yield return Choice(Today, evening);
+        }
+
+        yield return Choice(Today.AddDays(1), TaskReminder.AllDayTime);
+        if (t.Date is { } day && day > Today.AddDays(1))
+        {
+            yield return Choice(day, TaskReminder.AllDayTime);
         }
     }
+
+    private (string Label, TaskReminder Reminder) Choice(DateOnly date, TimeOnly time) =>
+        (TaskReminderFormat.When(date, time, Today, L), new TaskReminder { Date = date, Time = time });
+
+    /// <summary>Where Custom starts: the task's day (today if it's passed or has none), at nine or the next full hour.</summary>
+    private TaskReminder NewReminder(PlanTask t)
+    {
+        var now = Clock.GetLocalNow().DateTime;
+        var day = t.Date is { } d && d > Today ? d : Today;
+        var next = now.Date.AddHours(now.Hour + 1);
+        return day > Today
+            ? new TaskReminder { Date = day, Time = TaskReminder.AllDayTime }
+            : new TaskReminder { Date = DateOnly.FromDateTime(next), Time = TimeOnly.FromDateTime(next) };
+    }
+
+    private async Task SetReminderAsync(TaskReminder? reminder)
+    {
+        _editReminder = null;
+        // A task without a day is planned for its reminder's; a repeating one is always on the day it's next due.
+        await UpdateAsync(t => t with
+        {
+            Reminder = reminder,
+            Date = reminder is null ? t.Date : reminder.Repeats && t.EventId is null ? reminder.Date : t.Date ?? reminder.Date,
+        });
+        if (reminder is not null)
+        {
+            _reminderSet++;
+            _access = await Reminders.GetAccessAsync();
+        }
+    }
+
+    private async Task AllowRemindersAsync() => _access = await Reminders.RequestAccessAsync();
 
     private bool IsCustomDate(PlanTask t) => t.Date is { } d && t.EventId is null && d != Today && d != Today.AddDays(1);
 

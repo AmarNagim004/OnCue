@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-looping" width="256" height="256" viewBox="0 0 256 256" style="--oc-logo-calendar:#F7F5F0;--oc-logo-cue:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-ll-hand{transform-origin:127.6px 139.4px} .oca-ll-bl{transform-origin:56px 42px} .oca-ll-br{transform-origin:200px 42px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ll-c{animation:oca-ll-cell 1.5s calc(var(--i) * 120ms) var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ll-hand{animation:oca-ll-tick 1.5s .62s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ll-bl{animation:oca-li-ring-l 1.5s .85s linear var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ll-br{animation:oca-li-ring-r 1.5s .85s linear var(--oca-iter,1) both}
+@keyframes oca-ll-cell{0%,62%,100%{opacity:1}12%,34%{opacity:.22}}
+@keyframes oca-ll-tick{0%,30%,100%{transform:none}12%{transform:rotate(-14deg)}}
+@keyframes oca-li-ring-l{0%{transform:none}5%,25%,45%{transform:rotate(-14deg)}15%,35%,55%{transform:rotate(9deg)}65%,100%{transform:none}}
+@keyframes oca-li-ring-r{0%{transform:none}5%,25%,45%{transform:rotate(14deg)}15%,35%,55%{transform:rotate(-9deg)}65%,100%{transform:none}}
+</style><path class="oca-ll-page" style="fill:var(--oc-logo-calendar,var(--oc-text,#16142E))" d="M144.62 217.38 H91.62 A54 54 0 0 1 37.62 163.38 V91.38 A54 54 0 0 1 91.62 37.38 H163.62 A54 54 0 0 1 217.62 91.38 V163.38 A11 11 0 0 1 195.62 163.38 V101.38 A14 14 0 0 0 181.62 87.38 H73.62 A14 14 0 0 0 59.62 101.38 V163.38 A32 32 0 0 0 91.62 195.38 H144.62 A11 11 0 0 1 144.62 217.38 Z"/><path class="oca-ll-c" d="M86.62 161.38 H96.62 A5 5 0 0 1 101.62 166.38 V176.38 A5 5 0 0 1 96.62 181.38 H86.62 A5 5 0 0 1 81.62 176.38 V166.38 A5 5 0 0 1 86.62 161.38 Z" style="--i:0;fill:var(--oc-logo-calendar,var(--oc-text,#16142E))"/><path class="oca-ll-c" d="M86.62 129.38 H96.62 A5 5 0 0 1 101.62 134.38 V144.38 A5 5 0 0 1 96.62 149.38 H86.62 A5 5 0 0 1 81.62 144.38 V134.38 A5 5 0 0 1 86.62 129.38 Z" style="--i:1;fill:var(--oc-logo-calendar,var(--oc-text,#16142E))"/><path class="oca-ll-c" d="M86.62 97.38 H96.62 A5 5 0 0 1 101.62 102.38 V112.38 A5 5 0 0 1 96.62 117.38 H86.62 A5 5 0 0 1 81.62 112.38 V102.38 A5 5 0 0 1 86.62 97.38 Z" style="--i:2;fill:var(--oc-logo-calendar,var(--oc-text,#16142E))"/><path class="oca-ll-c" d="M122.62 97.38 H132.62 A5 5 0 0 1 137.62 102.38 V112.38 A5 5 0 0 1 132.62 117.38 H122.62 A5 5 0 0 1 117.62 112.38 V102.38 A5 5 0 0 1 122.62 97.38 Z" style="--i:3;fill:var(--oc-logo-calendar,var(--oc-text,#16142E))"/><path class="oca-ll-c" d="M158.62 97.38 H168.62 A5 5 0 0 1 173.62 102.38 V112.38 A5 5 0 0 1 168.62 117.38 H158.62 A5 5 0 0 1 153.62 112.38 V102.38 A5 5 0 0 1 158.62 97.38 Z" style="--i:4;fill:var(--oc-logo-calendar,var(--oc-text,#16142E))"/><path class="oca-ll-hand" style="fill:var(--oc-logo-cue,var(--oc-accent,#FF4F1A))" d="M119.85 147.15 L211.85 239.15 A11 11 0 0 0 227.4 223.6 L135.4 131.6 A11 11 0 0 0 119.85 147.15 Z"/><path class="oca-ll-bl" style="fill:var(--oc-logo-cue,var(--oc-accent,#FF4F1A))" d="M77.47 22.55 A29 29 0 0 0 30.55 56.64 Z"/><path class="oca-ll-br" style="fill:var(--oc-logo-cue,var(--oc-accent,#FF4F1A))" d="M224.7 56.64 A29 29 0 0 0 177.78 22.55 Z"/></svg>

@@ -9,7 +9,7 @@
         @foreach (var item in NavItems.All)
         {
             <NavLink href="@item.Href" Match="item.Match" class="oc-sidenav-link">
-                <OcIcon Name="@item.Icon" Size="20" />
+                <OcAnimatedIcon Name="@item.AnimatedIcon" Size="20" />
                 <span>@L[item.LabelKey]</span>
             </NavLink>
         }

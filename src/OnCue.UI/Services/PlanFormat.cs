@@ -38,7 +38,7 @@ public static class PlanFormat
         };
     }
 
-    /// <summary>The project's emoji, or the first letter of its name.</summary>
+    /// <summary>A project's or routine's emoji or letter; the UI draws known emoji as OnCue marks via OcMark.</summary>
     public static string Mark(string? emoji, string name) =>
         !string.IsNullOrWhiteSpace(emoji) ? emoji
         : name.Length > 0 ? StringInfoFirst(name).ToUpper(CultureInfo.CurrentCulture)
@@ -77,8 +77,6 @@ public static class PlanFormat
     public static string SprintSize(int tasks, int points, IStringLocalizer<Strings> L) =>
         points > 0 ? L["Sprint_TasksAndPoints", TaskCount(tasks, L), PointCount(points, L)] : TaskCount(tasks, L);
 
-    public static string Mark(Routine r) => Mark(r.Emoji, r.Name);
-
     /// <summary>First text element, so an emoji or accented letter isn't cut in half.</summary>
     private static string StringInfoFirst(string s)
     {
@@ -100,10 +98,12 @@ public static class PlanFormat
 
     /// <summary>Emoji offered when making a project or routine (school, work, life).</summary>
     public static readonly IReadOnlyList<string> ProjectEmoji =
-        ["📚", "💼", "🧪", "💻", "📊", "✍️", "🎓", "🧠", "🎨", "🏗️", "📈", "🗂️", "🚀", "🔬", "📝", "🌱"];
+        ["📚", "💼", "🧪", "💻", "📊", "✍️", "🎓", "🧠", "🎨", "🏗️", "📈", "🗂️", "🚀", "🔬", "📝", "🌱",
+         "🎵", "🌍", "📷", "🎮", "💰", "❤️"];
 
     public static readonly IReadOnlyList<string> RoutineEmoji =
-        ["☀️", "🎒", "💼", "🏃", "🍳", "🌙", "🧹", "💊", "📦", "🚲", "☕", "✅"];
+        ["☀️", "🎒", "💼", "🏃", "🍳", "🌙", "🧹", "💊", "📦", "🚲", "☕", "✅",
+         "🏋️", "💧", "🐾", "🛍️", "🏠", "✈️"];
 
     /// <summary>Progress of a task's steps (its note's checkboxes), or null when it has none.</summary>
     public static (int Done, int Total)? Steps(PlanTask t)

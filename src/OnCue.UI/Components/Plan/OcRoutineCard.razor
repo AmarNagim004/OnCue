@@ -4,7 +4,7 @@
 <button type="button" class="oc-routine-card @(IsComplete ? "is-complete" : null) @Class" style="--pc: var(--event-@Routine.Color)"
         @onclick="() => Sheets.OpenRoutine(Routine.Id, Day)">
     <span class="oc-routine-card-head">
-        <span class="oc-routine-mark" aria-hidden="true">@PlanFormat.Mark(Routine)</span>
+        <span class="oc-routine-mark" aria-hidden="true"><OcMark Emoji="@Routine.Emoji" Name="@Routine.Name" /></span>
         <span class="oc-routine-card-name">@Routine.Name</span>
         <span class="oc-routine-card-count tabular">@if (IsComplete) { <OcIcon Name="check" Size="15" /> } else { @($"{Done}/{Routine.Items.Count}") }</span>
     </span>

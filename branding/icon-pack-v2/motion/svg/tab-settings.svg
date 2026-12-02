@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-ts-k1{transform-origin:15px 7px} .oca-ts-k2{transform-origin:9px 17px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ts-k1{animation:oca-ts-knob .5s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ts-k2{animation:oca-ts-knob .5s .12s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+@keyframes oca-ts-knob{0%{transform:none}40%{transform:translateY(-2.6px) scale(1.25)}100%{transform:none}}
+</style><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="oca-ts-k1" cx="15" cy="7" r="2"/><circle class="oca-ts-k2" cx="9" cy="17" r="2"/></svg>

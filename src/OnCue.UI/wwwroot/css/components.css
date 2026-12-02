@@ -894,8 +894,32 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
   transform: rotate(calc(var(--pull-progress, 0) * 270deg));
 }
 .oc-ptr.is-armed .oc-ptr-disc { color: var(--color-on-primary); background: var(--color-primary); }
-.oc-ptr.is-refreshing .oc-ptr-disc { animation: oc-spin 0.8s linear infinite; }
-.oc-icon-btn.is-spinning .oc-icon { animation: oc-spin 0.9s linear infinite; }
+
+/* A soft Cue Orange ring around "now" while something starts within 15 minutes. */
+@keyframes oc-now-pulse {
+  from { transform: scale(0.6); opacity: 0.7; }
+  70%, to { transform: scale(2.4); opacity: 0; }
+}
+.oc-nextup-cue { position: relative; display: inline-grid; place-items: center; }
+.oc-nextup.is-soon .oc-nextup-cue::after,
+.oc-timeline-now.is-soon::after,
+.oc-week-now.is-soon::after {
+  content: "";
+  position: absolute;
+  border: 1.5px solid var(--color-now-line);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: oc-now-pulse 2.4s var(--ease-out) infinite;
+}
+.oc-nextup.is-soon .oc-nextup-cue::after { inset: 0; }
+.oc-timeline-now.is-soon::after { left: -4px; top: -4px; width: 10px; height: 10px; }
+.oc-week-now.is-soon::after { left: -1px; top: -4px; width: 10px; height: 10px; }
+
+.oc-countdown-value { display: inline-block; animation: oc-countdown-in var(--dur-slow) var(--ease-spring) both; }
+@keyframes oc-countdown-in { from { opacity: 0; transform: translateY(6px); } }
+
+.oc-import-busy { display: grid; place-items: center; padding: var(--space-3) 0; }
 
 /* ======================= Week strip ======================= */
 .oc-weekstrip {
@@ -1030,6 +1054,14 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
 .oc-month-day.is-today .oc-month-num { color: var(--color-accent-text); font-weight: var(--weight-bold); }
 .oc-month-day.is-selected .oc-month-num { background: var(--color-inverse); color: var(--color-text-inverse); }
 @media (hover: hover) { .oc-month-day:hover { background: var(--color-fill); } }
+
+/* A month to pick a day from, in a sheet or form */
+.oc-datepicker { padding: var(--space-2); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
+.oc-datepicker-nav { display: flex; align-items: center; justify-content: space-between; }
+.oc-datepicker-month { font-family: var(--font-display); font-weight: var(--weight-semibold); }
+.oc-datepicker .oc-month { padding: 0; }
+.oc-datepicker .oc-month-day { min-height: 40px; }
+.oc-datepicker .oc-month-dots { display: none; }
 
 /* ======================= Colour picker ======================= */
 .oc-colors { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -1274,19 +1306,12 @@ html.has-keyboard .oc-shell-fab { visibility: hidden; }
 
 .oc-motion-icon {
   color: var(--oc-cue);
-  animation: oc-motion-wiggle 900ms ease-in-out infinite;
-}
-
-@keyframes oc-motion-wiggle {
-  0%, 100% { transform: rotate(-12deg); }
-  50% { transform: rotate(12deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .oc-math-card.is-wrong,
   .oc-motion-ring.bump-a,
-  .oc-motion-ring.bump-b,
-  .oc-motion-icon {
+  .oc-motion-ring.bump-b {
     animation: none;
   }
 }

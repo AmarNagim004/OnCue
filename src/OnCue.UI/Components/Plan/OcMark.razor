@@ -1,0 +1,18 @@
+@* A project's or routine's mark: the OnCue mark icon for a known emoji, otherwise the emoji or first letter as text.
+   Goes inside the existing .oc-project-mark / .oc-routine-mark / .task-project-mark spans, which keep size and tint.
+     <span class="oc-project-mark" style="--pc: var(--event-iris)"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> *@
+@if (MarkIcons.For(Emoji) is { } icon)
+{
+    <OcIcon Name="@icon" Size="@Size" Class="oc-mark-icon" />
+}
+else
+{
+    @PlanFormat.Mark(Emoji, Name)
+}
+
+@code {
+    [Parameter] public string? Emoji { get; set; }
+    [Parameter] public string Name { get; set; } = "";
+    /// <summary>Fallback pixel size; plan.css sizes .oc-mark-icon from the mark's font-size (1.15em), like the emoji it replaces.</summary>
+    [Parameter] public int Size { get; set; } = 20;
+}

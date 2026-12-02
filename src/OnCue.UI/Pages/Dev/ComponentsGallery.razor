@@ -302,9 +302,9 @@
 
 @* ---------------------------------------------------------------- Icons *@
 <section id="icons" class="g-section">
-    <h2 class="g-h">Icons <span class="text-tertiary">(@(IconData.Sprite.Count + IconData.Fallback.Count))</span></h2>
+    <h2 class="g-h">Icons <span class="text-tertiary">(@IconData.Sprite.Count)</span></h2>
     <div class="g-icons">
-        @foreach (var name in IconData.Sprite.Concat(IconData.Fallback.Keys).Order())
+        @foreach (var name in IconData.Sprite.Order())
         {
             <div class="g-icon">
                 <OcIcon Name="@name" Size="24" />

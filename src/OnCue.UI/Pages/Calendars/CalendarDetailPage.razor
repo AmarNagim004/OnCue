@@ -42,7 +42,7 @@ else
         </div>
         @if (s.Kind == SourceKind.Subscription)
         {
-            <OcButton Variant="ButtonVariant.Tonal" Block Icon="sync" Loading="Sync.IsSyncing(s.Id)" OnClick="SyncNow" Class="cal-detail-sync">@L["Sync_Now"]</OcButton>
+            <OcButton Variant="ButtonVariant.Tonal" Block Icon="sync" Animated Loading="Sync.IsSyncing(s.Id)" OnClick="SyncNow" Class="cal-detail-sync">@L["Sync_Now"]</OcButton>
         }
     </OcCard>
 

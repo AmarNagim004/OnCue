@@ -2,18 +2,18 @@ using Microsoft.AspNetCore.Components.Routing;
 
 namespace OnCue.UI.Layout;
 
-internal sealed record NavItem(string Href, string Icon, string LabelKey, NavLinkMatch Match = NavLinkMatch.Prefix);
+internal sealed record NavItem(string Href, string Icon, string AnimatedIcon, string LabelKey, NavLinkMatch Match = NavLinkMatch.Prefix);
 
 /// <summary>Top-level destinations, shared by the phone tab bar and the desktop sidebar.</summary>
 internal static class NavItems
 {
     public static readonly IReadOnlyList<NavItem> All =
     [
-        new("", "today", "Nav_Today", NavLinkMatch.All),
-        new("calendar", "calendar", "Nav_Calendar"),
-        new("plan", "list-checks", "Nav_Plan"),
-        new("alarms", "alarm", "Nav_Alarms"),
-        new("settings", "settings", "Nav_Settings"),
+        new("", "today", "tab-today", "Nav_Today", NavLinkMatch.All),
+        new("calendar", "calendar", "tab-calendar", "Nav_Calendar"),
+        new("plan", "plan", "tab-plan", "Nav_Plan"),
+        new("alarms", "alarm", "tab-alarms", "Nav_Alarms"),
+        new("settings", "settings", "tab-settings", "Nav_Settings"),
     ];
 
     /// <summary>

@@ -23,7 +23,7 @@
             var complete = r.Items.Count > 0 && done == r.Items.Count;
             <div class="routine-run @(complete ? "is-complete" : null)" style="--pc: var(--event-@r.Color)">
                 <div class="routine-run-head">
-                    <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true">@PlanFormat.Mark(r)</span>
+                    <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true"><OcMark Emoji="@r.Emoji" Name="@r.Name" /></span>
                     <div class="routine-run-text">
                         <span class="routine-run-day">@UiFormat.DayTitle(Sheets.RoutineDay, Today, L)</span>
                         <span class="routine-run-count tabular" aria-live="polite">

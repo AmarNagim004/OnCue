@@ -6,7 +6,7 @@ namespace OnCue.Core.Planner;
 /// <summary>
 /// Unfinished tasks go back to their project once their day is over, instead of piling up as overdue on Today.
 /// Only tasks in a project (unless it's set to <see cref="PlanProject.StayOverdue"/>); tasks without a project stay overdue (they
-/// have nowhere to go back to).
+/// have nowhere to go back to), and so do repeating ones (they come back on their own).
 /// <para>
 /// "The day is over" is the end of the work/school day: the latest end of the task's own event and of the project's
 /// events that day (all events of its calendar, or the matching ones when it's linked by text only). Without any
@@ -24,7 +24,7 @@ public static class PlanRollover
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         foreach (var task in tasks)
         {
-            if (task.IsDone || task.Date is not { } day || day > today
+            if (task.IsDone || task.Reminder is { Repeats: true } || task.Date is not { } day || day > today
                 || task.ProjectId is not { } pid || project(pid) is not { CarriesOver: true } p)
             {
                 continue;

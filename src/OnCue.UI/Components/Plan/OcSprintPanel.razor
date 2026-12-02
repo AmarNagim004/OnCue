@@ -2,6 +2,7 @@
 @inject OnCue.Core.Planner.PlannerStore Planner
 @inject TimeProvider Clock
 @inject ToastService Toasts
+@inject IHaptics Haptics
 @inject PlanSheetService Sheets
 @using OnCue.Core.Planner
 @*
@@ -136,7 +137,13 @@
                         <li class="sprint-history-item">
                             <button type="button" class="sprint-history-row" aria-expanded="@(expanded ? "true" : "false")" @onclick="() => _opened = expanded ? null : id">
                                 <span class="sprint-history-text">
-                                    <span class="sprint-history-name">@s.Name</span>
+                                    <span class="sprint-history-name">
+                                        @s.Name
+                                        @if (_celebrated == id)
+                                        {
+                                            <OcAnimatedIcon Name="celebrate" Size="20" PlayKey="id" />
+                                        }
+                                    </span>
                                     <span class="sprint-card-dates">@Dates(s)</span>
                                 </span>
                                 <span class="sprint-history-velocity tabular">@(v.InPoints ? PlanFormat.PointCount(v.Value, L) : PlanFormat.TaskCount((int)v.Value, L))</span>
@@ -169,6 +176,7 @@
     private bool _editing;
     private Sprint? _edit;
     private Guid? _opened;
+    private Guid? _celebrated; // the sprint just closed here
 
     private const int CloseListed = 5;
 
@@ -346,6 +354,8 @@
         if (closed is not null)
         {
             _opened = closed.Id; // shows where everything went
+            _celebrated = closed.Id;
+            Haptics.Play(HapticKind.Success);
             Toasts.Show(L["Sprint_Closed", closed.Name], ToastKind.Success);
         }
     }

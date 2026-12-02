@@ -34,7 +34,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<CalendarStore>(),
             sp.GetRequiredService<OnCue.Core.Abstractions.INotificationScheduler>(),
             sp.GetRequiredService<IKeyValueStore>(),
-            sp.GetRequiredService<TimeProvider>())
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<OnCue.Core.Planner.PlannerStore>())
         {
             Strings = LocalizedTexts.Reminders(sp.GetRequiredService<IStringLocalizer<Strings>>()),
         });

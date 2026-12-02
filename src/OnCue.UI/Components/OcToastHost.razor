@@ -5,9 +5,13 @@
     @foreach (var toast in Toasts.Items)
     {
         <div @key="toast.Id" class="oc-toast oc-toast--@toast.Kind.ToString().ToLowerInvariant()">
-            @if (toast.Kind != ToastKind.Neutral)
+            @if (toast.Kind == ToastKind.Success)
             {
-                <OcIcon Name="@(toast.Kind == ToastKind.Success ? "check" : "warning")" Size="18" />
+                <OcAnimatedIcon Name="check-draw" Size="18" PlayKey="@toast.Id" />
+            }
+            else if (toast.Kind != ToastKind.Neutral)
+            {
+                <OcIcon Name="warning" Size="18" />
             }
             <span class="oc-toast-msg">@toast.Message</span>
             @if (toast.ActionLabel is not null && toast.Action is not null)

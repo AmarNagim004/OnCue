@@ -357,11 +357,18 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public async Task<PlanTask> SaveTaskAsync(PlanTask task)
     {
         var now = clock.GetUtcNow();
-        var saved = Stamp(task, now);
+        var saved = Stamp(FollowDay(task), now);
         await PutAsync(TasksCollection, saved.Id.ToString(), JsonSerializer.Serialize(saved, CoreJson.Default.PlanTask), () => _tasks[saved.Id] = saved)
             .ConfigureAwait(false);
         return saved;
     }
+
+    /// <summary>A reminder on the task's own day moves along when the task gets another day.</summary>
+    private PlanTask FollowDay(PlanTask task) =>
+        task is { Reminder: { } reminder, Date: { } to } && GetTask(task.Id) is { Date: { } from } before
+        && before.Reminder == reminder && reminder.Date == from && to != from
+            ? task with { Reminder = reminder with { Date = to } }
+            : task;
 
     private static PlanTask Stamp(PlanTask task, DateTimeOffset now) => task with
     {
@@ -419,7 +426,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
 
         var now = clock.GetUtcNow();
-        var saved = tasks.Select(t => Stamp(t, now)).ToList();
+        var saved = tasks.Select(t => Stamp(FollowDay(t), now)).ToList();
         await storage.WriteAsync(TasksCollection,
             saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
             .ConfigureAwait(false);
@@ -450,7 +457,18 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         var changed = ProjectBoard.Move(task, project, lane, laneTasks, beforeId, clock.GetUtcNow())
             .Select(t => t.Id == taskId && task.IsDone && !t.IsDone ? LeaveClosedSprint(t) : t)
             .ToList();
+        var moved = changed.FirstOrDefault(t => t.Id == taskId);
+        if (moved is { IsDone: true } && !task.IsDone)
+        {
+            changed.AddRange(NextOf(moved));
+        }
+
         var saved = await SaveTasksAsync(changed).ConfigureAwait(false);
+        if (moved is { IsDone: false } && task.IsDone)
+        {
+            await DropNextAsync(task).ConfigureAwait(false);
+        }
+
         return saved.FirstOrDefault(t => t.Id == taskId);
     }
 
@@ -465,8 +483,28 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             return null;
         }
 
-        return await SaveTaskAsync(done ? task with { CompletedAt = clock.GetUtcNow() } : LeaveClosedSprint(task with { CompletedAt = null }))
-            .ConfigureAwait(false);
+        if (!done)
+        {
+            var reopened = await SaveTaskAsync(LeaveClosedSprint(task with { CompletedAt = null })).ConfigureAwait(false);
+            await DropNextAsync(task).ConfigureAwait(false);
+            return reopened;
+        }
+
+        var finished = task with { CompletedAt = clock.GetUtcNow() };
+        return (await SaveTasksAsync([finished, .. NextOf(finished)]).ConfigureAwait(false))[0];
+    }
+
+    /// <summary>The next task of a repeating one that's being ticked off (<see cref="TaskRepeat"/>), unless it's there already.</summary>
+    private IEnumerable<PlanTask> NextOf(PlanTask finished) =>
+        TaskRepeat.Next(finished, clock.GetLocalNow().DateTime) is { } next && GetTask(next.Id) is null ? [next] : [];
+
+    /// <summary>Ticked off by accident: the next one goes again, unless something was done with it.</summary>
+    private async Task DropNextAsync(PlanTask reopened)
+    {
+        if (reopened.Reminder is { Repeats: true } && GetTask(TaskRepeat.NextId(reopened.Id)) is { IsDone: false } next && next.UpdatedAt == next.CreatedAt)
+        {
+            await DeleteTaskAsync(next.Id).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject TimeProvider Clock
 @* Live "in 7 h 33 min" text. Refreshes faster as the target gets closer. *@
-<span class="oc-countdown tabular @Class" aria-live="@(Live ? "polite" : null)">@Text</span>
+<span class="oc-countdown tabular @Class" aria-live="@(Live ? "polite" : null)"><span class="oc-countdown-value" @key="Minute">@Text</span></span>
 
 @code {
     private ITimer? _timer;
@@ -12,6 +12,9 @@
     [Parameter] public bool WithPrefix { get; set; } = true;
     [Parameter] public bool Live { get; set; }
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>Changes with the minutes (not the seconds): the new number slides in.</summary>
+    private long Minute => (long)Math.Floor((Target - Clock.GetUtcNow()).TotalMinutes);
 
     private string Text
     {

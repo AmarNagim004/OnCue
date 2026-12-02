@@ -1041,4 +1041,40 @@
   <data name="Sprint_KeepOpen" xml:space="preserve"><value>Keep sprint open</value></data>
   <data name="Sprint_NotFinished" xml:space="preserve"><value>Not finished</value></data>
   <data name="Sprint_HistoryEmpty" xml:space="preserve"><value>This sprint had no tasks.</value></data>
+  <data name="TaskRem_Title" xml:space="preserve"><value>Reminder</value></data>
+  <data name="TaskRem_Info" xml:space="preserve"><value>You get a notification at this moment, unless the task is ticked off first. Ticking off a repeating task adds the next one.</value></data>
+  <data name="TaskRem_DayTime" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="TaskRem_Edit" xml:space="preserve"><value>Edit reminder</value></data>
+  <data name="TaskRem_Remove" xml:space="preserve"><value>Remove reminder</value></data>
+  <data name="TaskRem_Passed" xml:space="preserve"><value>This moment has passed.</value></data>
+  <data name="TaskRem_AskBody" xml:space="preserve"><value>Allow notifications so this reminder can reach you.</value></data>
+  <data name="TaskRem_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="TaskRem_NoTime" xml:space="preserve"><value>Without a time, the reminder comes at {0}.</value></data>
+  <data name="TaskRem_Early" xml:space="preserve"><value>Early reminder</value></data>
+  <data name="TaskRem_OneDay" xml:space="preserve"><value>1 day</value></data>
+  <data name="TaskRem_OneWeek" xml:space="preserve"><value>1 week</value></data>
+  <data name="TaskRem_OneMonth" xml:space="preserve"><value>1 month</value></data>
+  <data name="TaskRem_Minutes" xml:space="preserve"><value>minutes</value></data>
+  <data name="TaskRem_Hours" xml:space="preserve"><value>hours</value></data>
+  <data name="TaskRem_Years" xml:space="preserve"><value>years</value></data>
+  <data name="TaskRem_Hourly" xml:space="preserve"><value>Hourly</value></data>
+  <data name="TaskRem_Biweekly" xml:space="preserve"><value>Every 2 weeks</value></data>
+  <data name="TaskRem_Monthly" xml:space="preserve"><value>Monthly</value></data>
+  <data name="TaskRem_Quarterly" xml:space="preserve"><value>Every 3 months</value></data>
+  <data name="TaskRem_HalfYearly" xml:space="preserve"><value>Every 6 months</value></data>
+  <data name="TaskRem_Yearly" xml:space="preserve"><value>Yearly</value></data>
+  <data name="TaskRem_EveryN" xml:space="preserve"><value>Every {0} {1}</value></data>
+  <data name="TaskRem_Each" xml:space="preserve"><value>On dates</value></data>
+  <data name="TaskRem_OnThe" xml:space="preserve"><value>On the…</value></data>
+  <data name="TaskRem_OnTheDay" xml:space="preserve"><value>on the {0} {1}</value></data>
+  <data name="TaskRem_Nth1" xml:space="preserve"><value>first</value></data>
+  <data name="TaskRem_Nth2" xml:space="preserve"><value>second</value></data>
+  <data name="TaskRem_Nth3" xml:space="preserve"><value>third</value></data>
+  <data name="TaskRem_Nth4" xml:space="preserve"><value>fourth</value></data>
+  <data name="TaskRem_Nth5" xml:space="preserve"><value>fifth</value></data>
+  <data name="TaskRem_Last" xml:space="preserve"><value>last</value></data>
+  <data name="TaskRem_DayOfMonth" xml:space="preserve"><value>day</value></data>
+  <data name="TaskRem_Weekday" xml:space="preserve"><value>weekday</value></data>
+  <data name="TaskRem_WeekendDay" xml:space="preserve"><value>weekend day</value></data>
+  <data name="TaskRem_UntilDate" xml:space="preserve"><value>until {0}</value></data>
 </root>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-ck{transform-origin:12px 12px} .oca-ck-ring{transform-origin:12px 12px;transform:rotate(-90deg)}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ck-ring{stroke-dasharray:1;animation:oca-ck-draw .42s var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ck-tick{stroke-dasharray:1;animation:oca-ck-draw .32s .3s var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-ck{animation:oca-ck-pop .3s .55s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+@keyframes oca-ck-draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes oca-ck-pop{0%,100%{transform:none}50%{transform:scale(1.12)}}
+</style><g class="oca-ck"><circle class="oca-ck-ring" cx="12" cy="12" r="9" pathLength="1"/><path class="oca-ck-tick" d="M7.8 12.4l2.9 2.9 5.6-5.8" pathLength="1" style="stroke:var(--oc-icon-accent,currentColor)"/></g></svg>

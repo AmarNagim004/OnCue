@@ -1,0 +1,371 @@
+@using OnCue.Core.Planner
+@inject TimeProvider Clock
+@*
+    A task reminder down to the detail, like a phone's Reminders app: date, time, an earlier heads-up, how it repeats
+    (by name, or custom: every N, weekdays, days of the month, "the second Tuesday", months) and when that stops.
+    Nothing is saved until Save.
+*@
+<div class="rem-editor">
+    <button type="button" class="rem-line" aria-expanded="@(_open == "date" ? "true" : "false")" @onclick="@(() => Toggle("date"))">
+        <OcIcon Name="calendar" Size="18" />
+        <span class="rem-line-label">@L["Editor_Date"]</span>
+        <span class="rem-line-value">@PlanFormat.Due(_date, Today, L)</span>
+    </button>
+    @if (_open == "date")
+    {
+        <OcDatePicker Value="_date" ValueChanged="d => { _date = d; _open = null; }" Label="@L["Editor_Date"]" />
+    }
+
+    <div class="rem-line">
+        <OcIcon Name="clock" Size="18" />
+        <span class="rem-line-label">@L["TaskRem_Time"]</span>
+        @if (_time is { } time)
+        {
+            <button type="button" class="rem-line-value tabular" aria-expanded="@(_open == "time" ? "true" : "false")" @onclick="@(() => Toggle("time"))">@Clock12(time)</button>
+        }
+        <OcToggle Checked="_time is not null" CheckedChanged="SetHasTime" Disabled="IsHourly" AriaLabel="@L["TaskRem_Time"]" />
+    </div>
+    @if (_time is { } shown && _open == "time")
+    {
+        <OcTimeWheel Value="shown" ValueChanged="t => _time = t" MinuteStep="1" Label="@L["TaskRem_Time"]" />
+    }
+    @if (_time is null)
+    {
+        <p class="task-hint">@L["TaskRem_NoTime", Clock12(TaskReminder.AllDayTime)]</p>
+    }
+
+    <label class="rem-line">
+        <OcIcon Name="bell" Size="18" />
+        <span class="rem-line-label">@L["TaskRem_Early"]</span>
+        <select class="oc-select rem-select" value="@_early" @onchange="SetEarly">
+            <option value="0">@L["Reminders_None"]</option>
+            @foreach (var (amount, unit) in EarlyChoices)
+            {
+                <option value="@EarlyKey(amount, unit)">@TaskReminderFormat.Early(amount, unit, L)</option>
+            }
+            <option value="@CustomKey">@L["Repeat_Custom"]</option>
+        </select>
+    </label>
+    @if (_early == CustomKey)
+    {
+        <div class="rem-custom rem-every">
+            <input class="oc-select rem-number tabular" type="number" inputmode="numeric" min="1" max="999" value="@_earlyAmount"
+                   aria-label="@L["TaskRem_Early"]" @onchange="e => _earlyAmount = Number(e, _earlyAmount)" />
+            <select class="oc-select" value="@_earlyUnit" aria-label="@L["Editor_Unit"]" @onchange="e => _earlyUnit = Parse(e, _earlyUnit)">
+                @foreach (var unit in Enum.GetValues<ReminderUnit>())
+                {
+                    <option value="@unit">@TaskReminderFormat.UnitName(unit, L)</option>
+                }
+            </select>
+        </div>
+    }
+
+    <label class="rem-line">
+        <OcIcon Name="repeat" Size="18" />
+        <span class="rem-line-label">@L["Editor_Repeat"]</span>
+        <select class="oc-select rem-select" value="@_preset" @onchange="SetPreset">
+            @foreach (var p in Enum.GetValues<RepeatPreset>())
+            {
+                <option value="@p">@TaskReminderFormat.PresetName(p, L)</option>
+            }
+        </select>
+    </label>
+    @if (_preset == RepeatPreset.Custom)
+    {
+        <div class="rem-custom">
+            <div class="rem-every">
+                <span>@L["Editor_Every"]</span>
+                <input class="oc-select rem-number tabular" type="number" inputmode="numeric" min="1" max="999" value="@_interval"
+                       aria-label="@L["Editor_Interval"]" @onchange="e => _interval = Number(e, _interval)" />
+                <select class="oc-select" value="@_frequency" aria-label="@L["Editor_Unit"]" @onchange="SetFrequency">
+                    @foreach (var f in Enum.GetValues<ReminderFrequency>().Where(f => f != ReminderFrequency.Never))
+                    {
+                        <option value="@f">@TaskReminderFormat.UnitName(f, L)</option>
+                    }
+                </select>
+            </div>
+            @if (_frequency == ReminderFrequency.Weekly)
+            {
+                <div class="rem-days" role="group" aria-label="@L["Editor_OnDays"]">
+                    @foreach (var day in WeekOrder)
+                    {
+                        var d = day;
+                        <button type="button" class="rem-pick @(_days.Contains(d) ? "is-on" : null)" aria-pressed="@(_days.Contains(d) ? "true" : "false")"
+                                aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d)" @onclick="() => Flip(_days, d)">
+                            @CultureInfo.CurrentCulture.DateTimeFormat.GetShortestDayName(d)
+                        </button>
+                    }
+                </div>
+            }
+            @if (_frequency == ReminderFrequency.Yearly)
+            {
+                <div class="rem-months" role="group" aria-label="@L["Editor_Months"]">
+                    @for (var i = 1; i <= 12; i++)
+                    {
+                        var m = i;
+                        <button type="button" class="rem-pick @(_months.Contains(m) ? "is-on" : null)" aria-pressed="@(_months.Contains(m) ? "true" : "false")"
+                                aria-label="@CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)" @onclick="() => Flip(_months, m)">
+                            @CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(m)
+                        </button>
+                    }
+                </div>
+            }
+            @if (_frequency is ReminderFrequency.Monthly or ReminderFrequency.Yearly)
+            {
+                <OcSegmented TValue="bool" Options="DayModes" @bind-Value="_byOrdinal" Block Label="@L["Editor_OnDays"]" />
+                @if (_byOrdinal)
+                {
+                    <div class="rem-every">
+                        <select class="oc-select" value="@_ordinal" aria-label="@L["TaskRem_OnThe"]" @onchange="e => _ordinal = Parse(e, _ordinal)">
+                            @foreach (var n in new[] { 1, 2, 3, 4, 5, -1 })
+                            {
+                                <option value="@n">@TaskReminderFormat.OrdinalName(n, L)</option>
+                            }
+                        </select>
+                        <select class="oc-select" value="@_ordinalDay" aria-label="@L["Editor_OnDays"]" @onchange="e => _ordinalDay = Parse(e, _ordinalDay)">
+                            @foreach (var d in Enum.GetValues<OrdinalDay>())
+                            {
+                                <option value="@d">@TaskReminderFormat.OrdinalDayName(d, L)</option>
+                            }
+                        </select>
+                    </div>
+                }
+                else if (_frequency == ReminderFrequency.Monthly)
+                {
+                    <div class="rem-monthdays" role="group" aria-label="@L["Editor_OnDays"]">
+                        @for (var i = 1; i <= 31; i++)
+                        {
+                            var n = i;
+                            <button type="button" class="rem-pick tabular @(_monthDays.Contains(n) ? "is-on" : null)" aria-pressed="@(_monthDays.Contains(n) ? "true" : "false")"
+                                    @onclick="() => Flip(_monthDays, n)">@n</button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+
+    @if (_preset != RepeatPreset.Never)
+    {
+        <div class="rem-line">
+            <OcIcon Name="calendar-skip" Size="18" />
+            <span class="rem-line-label">@L["Editor_EndsRepeat"]</span>
+            @if (_until is { } until)
+            {
+                <button type="button" class="rem-line-value" aria-expanded="@(_open == "until" ? "true" : "false")" @onclick="@(() => Toggle("until"))">@until.ToString("d MMM yyyy", CultureInfo.CurrentCulture)</button>
+            }
+            <OcToggle Checked="_until is not null" CheckedChanged="SetHasUntil" AriaLabel="@L["Editor_EndsRepeat"]" />
+        </div>
+        @if (_open == "until")
+        {
+            <OcDatePicker Value="_until" ValueChanged="d => { _until = d < _date ? _date : d; _open = null; }" Label="@L["Editor_LastDate"]" />
+        }
+        <p class="task-hint">@TaskReminderFormat.Repeat(Build().Repeat!, _date, L)</p>
+    }
+
+    <div class="rem-actions">
+        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="OnCancel">@L["Common_Cancel"]</OcButton>
+        <OcButton Size="ButtonSize.Sm" Icon="check" OnClick="() => OnSave.InvokeAsync(Build())">@L["Common_Save"]</OcButton>
+    </div>
+</div>
+
+@code {
+    private const string CustomKey = "custom";
+
+    private static readonly (int Amount, ReminderUnit Unit)[] EarlyChoices =
+    [
+        (5, ReminderUnit.Minutes), (15, ReminderUnit.Minutes), (30, ReminderUnit.Minutes), (1, ReminderUnit.Hours), (2, ReminderUnit.Hours),
+        (1, ReminderUnit.Days), (2, ReminderUnit.Days), (1, ReminderUnit.Weeks), (1, ReminderUnit.Months),
+    ];
+
+    private string? _open;
+    private DateOnly _date;
+    private TimeOnly? _time;
+    private TimeOnly _lastTime = new(9, 0);
+    private string _early = "0";
+    private int _earlyAmount = 10;
+    private ReminderUnit _earlyUnit;
+    private RepeatPreset _preset;
+    private ReminderFrequency _frequency = ReminderFrequency.Daily;
+    private int _interval = 1;
+    private HashSet<DayOfWeek> _days = [];
+    private HashSet<int> _monthDays = [];
+    private HashSet<int> _months = [];
+    private bool _byOrdinal;
+    private int _ordinal = 1;
+    private OrdinalDay _ordinalDay;
+    private DateOnly? _until;
+
+    /// <summary>What it starts from (read once).</summary>
+    [Parameter, EditorRequired] public TaskReminder Value { get; set; } = default!;
+    [Parameter] public EventCallback<TaskReminder> OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private bool IsHourly => _preset == RepeatPreset.Hourly || (_preset == RepeatPreset.Custom && _frequency == ReminderFrequency.Hourly);
+
+    private IReadOnlyList<SegmentOption<bool>> DayModes => [new(false, L["TaskRem_Each"]), new(true, L["TaskRem_OnThe"])];
+
+    private static IEnumerable<DayOfWeek> WeekOrder =>
+        Enum.GetValues<DayOfWeek>().OrderBy(d => ((int)d - (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek + 7) % 7);
+
+    protected override void OnInitialized()
+    {
+        _date = Value.Date;
+        _time = Value.Time;
+        _lastTime = Value.Time ?? _lastTime;
+        if (Value.EarlyAmount > 0)
+        {
+            (_earlyAmount, _earlyUnit) = (Value.EarlyAmount, Value.EarlyUnit);
+            _early = EarlyChoices.Contains((_earlyAmount, _earlyUnit)) ? EarlyKey(_earlyAmount, _earlyUnit) : CustomKey;
+        }
+
+        _preset = TaskReminderFormat.PresetOf(Value.Repeat, _date);
+        _until = Value.Repeat?.Until;
+        LoadCustom(Value.Repeat);
+    }
+
+    private void LoadCustom(ReminderRepeat? r)
+    {
+        if (r is null)
+        {
+            return;
+        }
+
+        _frequency = r.Frequency;
+        _interval = r.Every;
+        _days = [.. r.Days];
+        _monthDays = [.. r.MonthDays];
+        _months = [.. r.Months];
+        _byOrdinal = r.Ordinal != 0;
+        _ordinal = r.Ordinal == 0 ? 1 : r.Ordinal;
+        _ordinalDay = r.OrdinalDay;
+        FillDefaults();
+    }
+
+    /// <summary>Custom starts with the reminder's own day picked.</summary>
+    private void FillDefaults()
+    {
+        if (_days.Count == 0)
+        {
+            _days.Add(_date.DayOfWeek);
+        }
+
+        if (_monthDays.Count == 0)
+        {
+            _monthDays.Add(_date.Day);
+        }
+
+        if (_months.Count == 0)
+        {
+            _months.Add(_date.Month);
+        }
+    }
+
+    private TaskReminder Build()
+    {
+        var early = _early == CustomKey ? (_earlyAmount, _earlyUnit) : EarlyChoices.FirstOrDefault(c => EarlyKey(c.Amount, c.Unit) == _early);
+        var rule = _preset == RepeatPreset.Custom ? CustomRule() : KeepDay(TaskReminderFormat.Rule(_preset));
+        return new TaskReminder
+        {
+            Date = _date,
+            Time = _time,
+            EarlyAmount = early.Item1,
+            EarlyUnit = early.Item2,
+            Repeat = rule is null ? null : rule with { Until = _until is { } until && until < _date ? _date : _until },
+        };
+    }
+
+    /// <summary>"Monthly" on an unchanged day keeps the day it was made for (the 31st, shown on 28 February).</summary>
+    private ReminderRepeat? KeepDay(ReminderRepeat? rule) =>
+        rule is not null && Value.Repeat is { MonthDays.Count: 1 } before && before.Frequency == rule.Frequency && before.Every == rule.Every
+        && Value.Date == _date && TaskReminderFormat.PresetOf(before, _date) == _preset
+            ? rule with { MonthDays = before.MonthDays }
+            : rule;
+
+    private ReminderRepeat CustomRule() => new()
+    {
+        Frequency = _frequency,
+        Interval = _interval,
+        Days = _frequency == ReminderFrequency.Weekly ? _days.OrderBy(d => ((int)d + 6) % 7).ToList() : [],
+        MonthDays = _frequency == ReminderFrequency.Monthly && !_byOrdinal ? _monthDays.Order().ToList() : [],
+        Months = _frequency == ReminderFrequency.Yearly ? _months.Order().ToList() : [],
+        Ordinal = _byOrdinal && _frequency is ReminderFrequency.Monthly or ReminderFrequency.Yearly ? _ordinal : 0,
+        OrdinalDay = _ordinalDay,
+    };
+
+    private void Toggle(string part) => _open = _open == part ? null : part;
+
+    private void SetHasTime(bool on)
+    {
+        _lastTime = _time ?? _lastTime;
+        _time = on ? _lastTime : null;
+        _open = on ? "time" : null;
+    }
+
+    private void SetHasUntil(bool on)
+    {
+        _until = on ? _date.AddMonths(1) : null;
+        _open = on ? "until" : null;
+    }
+
+    private void SetEarly(ChangeEventArgs e)
+    {
+        var before = EarlyChoices.FirstOrDefault(c => EarlyKey(c.Amount, c.Unit) == _early);
+        _early = e.Value?.ToString() ?? "0";
+        if (_early == CustomKey && before.Amount > 0)
+        {
+            (_earlyAmount, _earlyUnit) = before;
+        }
+    }
+
+    private void SetPreset(ChangeEventArgs e)
+    {
+        var before = _preset;
+        _preset = Parse(e, _preset);
+        if (_preset == RepeatPreset.Custom && TaskReminderFormat.Rule(before) is { } rule)
+        {
+            LoadCustom(rule);
+        }
+
+        FillDefaults();
+        EnsureTime();
+        if (_preset == RepeatPreset.Never)
+        {
+            _until = null;
+        }
+    }
+
+    private void SetFrequency(ChangeEventArgs e)
+    {
+        _frequency = Parse(e, _frequency);
+        FillDefaults();
+        EnsureTime();
+    }
+
+    /// <summary>Every few hours needs a time to count from.</summary>
+    private void EnsureTime() => _time ??= IsHourly ? _lastTime : null;
+
+    /// <summary>At least one stays on.</summary>
+    private static void Flip<T>(HashSet<T> set, T item)
+    {
+        if (!set.Add(item) && set.Count > 1)
+        {
+            set.Remove(item);
+        }
+    }
+
+    private static string EarlyKey(int amount, ReminderUnit unit) => $"{amount}{unit}";
+
+    private static string Clock12(TimeOnly time) => time.ToString("t", CultureInfo.CurrentCulture);
+
+    private static int Number(ChangeEventArgs e, int current) =>
+        int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, 999) : current;
+
+    private static int Parse(ChangeEventArgs e, int current) =>
+        int.TryParse(e.Value?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : current;
+
+    private static T Parse<T>(ChangeEventArgs e, T current)
+        where T : struct, Enum => Enum.TryParse<T>(e.Value?.ToString(), out var v) ? v : current;
+}

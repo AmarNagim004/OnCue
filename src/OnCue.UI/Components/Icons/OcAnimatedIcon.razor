@@ -1,0 +1,33 @@
+@* Animated OnCue icon (branding/icon-pack-v2/motion). Styles live in wwwroot/brand/motion/oncue-motion.css.
+   At rest it looks exactly like the static icon; prefers-reduced-motion turns all movement off.
+     <OcAnimatedIcon Name="alarm-ring" Loop="@isRinging" />           loops while Loop is true
+     <OcAnimatedIcon Name="check-draw" PlayKey="@_saved" />           plays once each time PlayKey changes (loop icons: one cycle)
+     <OcAnimatedIcon Name="tab-plan" />                                tab icons play by themselves when their NavLink turns .active
+     <OcAnimatedIcon Name="logo-intro" Size="96" Loop="true" />       logo: intro, then the bells keep ringing *@
+@if (AnimatedIconData.All.TryGetValue(Name, out var icon))
+{
+    <svg @key="PlayKey" class="oc-anim oc-icon @State(icon) @Class" width="@Size" height="@Size" viewBox="@icon.ViewBox"
+         fill="@(icon.IsLogo ? null : "none")" stroke="@(icon.IsLogo ? null : "currentColor")" stroke-width="@(icon.IsLogo ? null : "2")"
+         stroke-linecap="@(icon.IsLogo ? null : "round")" stroke-linejoin="@(icon.IsLogo ? null : "round")"
+         data-play="@(icon.IsTab ? "active" : null)" focusable="false"
+         role="@(Label is null ? null : "img")" aria-label="@Label" aria-hidden="@(Label is null ? "true" : null)">
+        @((MarkupString)icon.Markup)
+    </svg>
+}
+
+@code {
+    /// <summary>Name in AnimatedIconData, e.g. "alarm-ring", "tab-today", "logo-intro".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 20;
+    /// <summary>Loop the animation (loop icons) or keep the logo ringing after its intro.</summary>
+    [Parameter] public bool Loop { get; set; }
+    /// <summary>One-shot icons play when this value changes (and on first render when it is not null).</summary>
+    [Parameter] public object? PlayKey { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string? State(AnimatedIcon icon) =>
+        Loop ? "is-looping"
+        : !icon.IsTab && PlayKey is not null ? "is-playing"   // a loop icon played once = one cycle
+        : null;
+}

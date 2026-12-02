@@ -16,7 +16,7 @@
     <ChildContent>
         <div class="project-editor" style="--pc: var(--event-@_color)">
             <div class="project-editor-hero">
-                <span class="oc-project-mark oc-project-mark--xl" aria-hidden="true">@PlanFormat.Mark(_emoji, _name)</span>
+                <span class="oc-project-mark oc-project-mark--xl" aria-hidden="true"><OcMark Emoji="@_emoji" Name="@_name" /></span>
             </div>
             <OcTextField Label="@L["Project_Name"]" @bind-Value="_name" Placeholder="@L["Project_NamePlaceholder"]" EnterKeyHint="done" />
 
@@ -70,7 +70,7 @@
                     {
                         var emoji = e;
                         <button type="button" role="radio" aria-checked="@(_emoji == emoji ? "true" : "false")" class="project-emoji-item @(_emoji == emoji ? "is-selected" : null)"
-                                @onclick="() => _emoji = emoji">@emoji</button>
+                                @onclick="() => _emoji = emoji" aria-label="@emoji"><OcMark Emoji="@emoji" Name="" /></button>
                     }
                     <input class="project-emoji-own" type="text" maxlength="8" placeholder="@L["Project_MarkOwn"]" aria-label="@L["Project_MarkOwn"]"
                            @onchange="e => _emoji = PlanFormat.OneEmoji(e.Value?.ToString()) ?? _emoji" />
@@ -161,7 +161,7 @@
                     <OcButton Variant="ButtonVariant.Secondary" Block Icon="@(existing.Archived ? "sync" : "check")" OnClick="ToggleArchivedAsync">
                         @(existing.Archived ? L["Project_Reopen"] : L["Project_Finish"])
                     </OcButton>
-                    <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">@L["Project_Delete"]</OcButton>
+                    <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" Animated OnClick="DeleteAsync">@L["Project_Delete"]</OcButton>
                 </div>
             }
         </div>

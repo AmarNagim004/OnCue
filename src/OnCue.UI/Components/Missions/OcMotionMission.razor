@@ -14,7 +14,16 @@
             <span class="oc-motion-of">@L["Mission_Of", Settings.Count]</span>
         </OcProgressRing>
     </div>
-    <p class="oc-motion-icon" aria-hidden="true"><OcIcon Name="@UiFormat.MissionIcon(Settings.Kind)" Size="36" /></p>
+    <p class="oc-motion-icon" aria-hidden="true">
+        @if (Settings.Kind == MissionKind.Shake)
+        {
+            <OcAnimatedIcon Name="mission-shake" Size="36" Loop="!_done" />
+        }
+        else
+        {
+            <OcIcon Name="@UiFormat.MissionIcon(Settings.Kind)" Size="36" />
+        }
+    </p>
 </div>
 
 @code {

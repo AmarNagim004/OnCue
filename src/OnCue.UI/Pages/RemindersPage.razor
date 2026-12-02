@@ -68,8 +68,8 @@
 </OcCard>
 
 <OcListGroup>
-    <OcListRow Icon="bell" IconTone="Tone.Accent" Title="@L["Reminders_Master"]" Info="@L["Reminders_MasterHint"]" Chevron="false">
-        <Trailing><OcToggle Checked="Prefs.Enabled" CheckedChanged="v => SaveAsync(p => p with { Enabled = v })" AriaLabel="@L["Reminders_Master"]" /></Trailing>
+    <OcListRow Icon="@(Prefs.Enabled ? "bell-ring" : "bell")" IconPlayKey="@(Prefs.Enabled && _switchedOn > 0 ? _switchedOn : null)" IconTone="Tone.Accent" Title="@L["Reminders_Master"]" Info="@L["Reminders_MasterHint"]" Chevron="false">
+        <Trailing><OcToggle Checked="Prefs.Enabled" CheckedChanged="SetEnabledAsync" AriaLabel="@L["Reminders_Master"]" /></Trailing>
     </OcListRow>
 </OcListGroup>
 
@@ -124,6 +124,7 @@
 @code {
     private NotificationAccess _access = NotificationAccess.NotAsked;
     private bool _asking;
+    private int _switchedOn; // the bell rings once each time reminders are switched on
     private string? _wheel;
     private SegmentOption<int>[] _repeatEvery = [];
     private SegmentOption<int>[] _repeatCount = [];
@@ -165,6 +166,12 @@
 
     private Task SaveAsync(Func<ReminderPreferences, ReminderPreferences> change) =>
         Store.SaveSettingsAsync(Store.Settings with { Reminders = change(Prefs), UpdatedAt = Clock.GetUtcNow() });
+
+    private Task SetEnabledAsync(bool on)
+    {
+        _switchedOn += on ? 1 : 0;
+        return SaveAsync(p => p with { Enabled = on });
+    }
 
     private Task SetQuietTime(TimeOnly t) =>
         _wheel == "start" ? SaveAsync(p => p with { QuietStart = t }) : SaveAsync(p => p with { QuietEnd = t });

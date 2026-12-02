@@ -27,6 +27,7 @@ public sealed record ReminderStrings
     public string Or { get; init; } = "or";
     public string Online { get; init; } = "Online";
     public string AllDay { get; init; } = "All day";
+    public string Task { get; init; } = "Task";
     public string NudgeTitle { get; init; } = "Keep your reminders coming";
     public string NudgeBody { get; init; } = "Open OnCue so it can schedule your next reminders.";
     public string TestTitle { get; init; } = "Web App. Development in 15 min";
@@ -42,25 +43,33 @@ public static class ReminderText
     /// <summary>Up to this lead time the title counts down ("in 1 h 30 min"); beyond it, it names the time.</summary>
     private static readonly TimeSpan CountdownLimit = TimeSpan.FromHours(2);
 
-    public static string Title(CalendarEvent e, DateTimeOffset fireAt, TimeZoneInfo zone, ReminderStrings s)
+    public static string Title(CalendarEvent e, DateTimeOffset fireAt, TimeZoneInfo zone, ReminderStrings s) =>
+        Title(e.Title.Trim(), e.Start, e.IsAllDay ? e.LocalStartDate(zone) : null, fireAt, zone, s);
+
+    /// <summary>A task's reminder: just its title at the moment itself, "… in 1 h" or "… tomorrow" for an early one.</summary>
+    public static string TaskTitle(string title, DateTimeOffset at, bool hasTime, DateTimeOffset fireAt, TimeZoneInfo zone, ReminderStrings s) =>
+        fireAt >= at ? title : Title(title, at, hasTime ? null : DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime), fireAt, zone, s);
+
+    /// <summary>"{title} in 15 min". <paramref name="allDay"/>: the day of something without a time.</summary>
+    private static string Title(string title, DateTimeOffset start, DateOnly? allDay, DateTimeOffset fireAt, TimeZoneInfo zone, ReminderStrings s)
     {
-        var title = e.Title.Trim();
         var fireLocal = TimeZoneInfo.ConvertTime(fireAt, zone);
         var fireDate = DateOnly.FromDateTime(fireLocal.DateTime);
-        var startDate = e.LocalStartDate(zone);
+        var startDate = allDay ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(start, zone).DateTime);
 
-        if (e.IsAllDay)
+        if (allDay is not null)
         {
             var days = startDate.DayNumber - fireDate.DayNumber;
             return days switch
             {
                 <= 0 => Format(s, s.TitleToday, title),
                 1 => Format(s, s.TitleTomorrow, title),
-                _ => Format(s, s.TitleOnDay, title, startDate.ToString("dddd", s.Culture)),
+                < 7 => Format(s, s.TitleOnDay, title, startDate.ToString("dddd", s.Culture)),
+                _ => Format(s, s.TitleOnDay, title, startDate.ToString("d MMM", s.Culture)),
             };
         }
 
-        var lead = e.Start - fireAt;
+        var lead = start - fireAt;
         if (Math.Abs(lead.TotalSeconds) < 60)
         {
             return Format(s, s.TitleNow, title);
@@ -76,13 +85,14 @@ public static class ReminderText
             return Format(s, s.TitleIn, title, Duration(lead, s));
         }
 
-        var time = Time(e.Start, zone, s);
+        var time = Time(start, zone, s);
         var dayDiff = startDate.DayNumber - fireDate.DayNumber;
         return dayDiff switch
         {
             0 => Format(s, s.TitleAt, title, time),
             1 => Format(s, s.TitleTomorrowAt, title, time),
-            _ => Format(s, s.TitleDayAt, title, startDate.ToString("ddd", s.Culture), time),
+            < 7 => Format(s, s.TitleDayAt, title, startDate.ToString("ddd", s.Culture), time),
+            _ => Format(s, s.TitleDayAt, title, startDate.ToString("d MMM", s.Culture), time),
         };
     }
 

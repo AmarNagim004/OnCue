@@ -13,6 +13,7 @@
     <link rel="preload" href="@Assets["_content/OnCue.UI/brand/fonts/inter-latin-wght-normal.woff2"]" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="@Assets["_content/OnCue.UI/brand/fonts/outfit-latin-wght-normal.woff2"]" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="@Assets["_content/OnCue.UI/brand/brand.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/OnCue.UI/brand/motion/oncue-motion.css"]" />
     <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/tokens.css"]" />
     <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/base.css"]" />
     <link rel="stylesheet" href="@Assets["_content/OnCue.UI/css/components.css"]" />
@@ -31,8 +32,8 @@
 <body>
     @* Static splash while WebAssembly boots; hidden by CSS once the shell renders. *@
     <div class="oc-boot" aria-hidden="true">
-        <img class="oc-boot-light" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-color.svg"]" alt="" />
-        <img class="oc-boot-dark" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-color-reversed.svg"]" alt="" />
+        <img class="oc-boot-light" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-animated-color.svg"]" alt="" />
+        <img class="oc-boot-dark" src="@Assets["_content/OnCue.UI/brand/logo/oncue-symbol-animated-color-reversed.svg"]" alt="" />
     </div>
     <Routes @rendermode="AppRenderMode" />
     <script src="@Assets["_framework/blazor.web.js"]"></script>

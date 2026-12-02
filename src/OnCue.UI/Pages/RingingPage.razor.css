@@ -90,17 +90,6 @@
   animation: oc-pop var(--dur-slower) var(--ease-spring-bouncy) both;
 }
 
-.ring-bell-icon svg {
-  transform-origin: 50% 20%;
-  animation: ring-wiggle 1.6s 0.6s ease-in-out infinite;
-}
-
-@keyframes ring-wiggle {
-  0%, 50%, 100% { transform: rotate(0); }
-  5%, 15%, 25%, 35% { transform: rotate(14deg); }
-  10%, 20%, 30%, 40% { transform: rotate(-14deg); }
-}
-
 .ring-ripple {
   position: absolute;
   inset: 0;
@@ -174,7 +163,21 @@
   font-variant-numeric: tabular-nums;
   line-height: 0.95;
   letter-spacing: -0.04em;
+  position: relative;
+  isolation: isolate;
   animation: oc-rise var(--dur-slower) var(--ease-spring) both;
+}
+
+/* A slow Cue Orange glow behind the clock. */
+.ring-clock::before {
+  content: "";
+  position: absolute;
+  inset: -70% -25%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--oc-cue) 34%, transparent), transparent);
+  pointer-events: none;
+  animation: ring-breathe 3.2s ease-in-out infinite alternate;
 }
 
 .ring-clock-ampm {
@@ -338,12 +341,12 @@
 @media (prefers-reduced-motion: reduce) {
   .ring-stars,
   .ring-bell-icon,
-  .ring-bell-icon svg,
   .ring-ripple,
   .ring-glow,
   .ring.is-done .ring-glow,
   .ring-confetti i,
   .ring-clock,
+  .ring-clock::before,
   .ring-done-check,
   .ring-done-title {
     animation: none;

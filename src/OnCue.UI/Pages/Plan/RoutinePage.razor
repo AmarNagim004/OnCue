@@ -28,7 +28,7 @@ else if (_draft is not null)
 {
     <div class="routine-editor" style="--pc: var(--event-@_draft.Color)">
         <div class="routine-editor-top">
-            <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true">@PlanFormat.Mark(_draft.Emoji, _draft.Name)</span>
+            <span class="oc-routine-mark oc-routine-mark--lg" aria-hidden="true"><OcMark Emoji="@_draft.Emoji" Name="@_draft.Name" /></span>
             <OcTextField Label="@L["Routine_Name"]" Value="@_draft.Name" ValueChanged="v => _draft = _draft with { Name = v ?? string.Empty }"
                          Placeholder="@L["Routine_NamePlaceholder"]" EnterKeyHint="next" Class="routine-name" />
         </div>
@@ -38,7 +38,7 @@ else if (_draft is not null)
             {
                 var emoji = e;
                 <button type="button" role="radio" aria-checked="@(_draft.Emoji == emoji ? "true" : "false")"
-                        class="project-emoji-item @(_draft.Emoji == emoji ? "is-selected" : null)" @onclick="() => _draft = _draft with { Emoji = emoji }">@emoji</button>
+                        class="project-emoji-item @(_draft.Emoji == emoji ? "is-selected" : null)" @onclick="() => _draft = _draft with { Emoji = emoji }" aria-label="@emoji"><OcMark Emoji="@emoji" Name="" /></button>
             }
         </div>
         <OcColorPicker Value="@_draft.Color" ValueChanged="v => _draft = _draft with { Color = v }" Label="@L["Project_Color"]" />

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-playing" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-tp-board{transform-origin:12px 21px} .oca-tp-line{transform-origin:9px 17.5px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tp-board{animation:oca-tab-squash .5s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tp-clip{animation:oca-tab-hop .45s .05s var(--oca-bounce,cubic-bezier(.34,1.45,.64,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tp-tick{stroke-dasharray:1;animation:oca-ck-draw .34s .14s var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-tp-line{animation:oca-tp-line .4s .3s var(--oca-out,cubic-bezier(.22,1,.36,1)) both}
+@keyframes oca-tp-line{from{transform:scaleX(0)}to{transform:none}}
+@keyframes oca-ck-draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+</style><g class="oca-tp-board"><path d="M15.5 4.5h1a3 3 0 0 1 3 3V18a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3h1"/><rect class="oca-tp-clip" x="8.5" y="2.5" width="7" height="4" rx="1.5"/></g><path class="oca-tp-tick" d="M8.5 12.25l2.1 2.1 4.4-4.4" pathLength="1"/><path class="oca-tp-line" d="M9 17.5h6"/></svg>

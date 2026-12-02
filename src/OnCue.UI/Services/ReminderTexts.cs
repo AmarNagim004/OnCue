@@ -27,6 +27,7 @@ public static class ReminderTexts
         Or = L["Room_Or"],
         Online = L["Room_Online"],
         AllDay = L["Event_AllDay"],
+        Task = L["Task_Title"],
         NudgeTitle = L["RemText_NudgeTitle"],
         NudgeBody = L["RemText_NudgeBody", AppInfo.Name],
         TestTitle = L["RemText_TestTitle"],

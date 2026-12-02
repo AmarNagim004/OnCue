@@ -134,6 +134,9 @@
 }
 
 .alarm-card-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--color-accent-text);
   font-weight: var(--weight-medium);
 }

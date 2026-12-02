@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-looping" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#16142E;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-br-body{transform-origin:12px 3.5px} .oca-br-clap{transform-origin:12px 3.5px} .oca-br-wl{transform-origin:6px 8px} .oca-br-wr{transform-origin:18px 8px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-br-body{animation:oca-br-swing 1.6s var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-br-clap{animation:oca-br-clap 1.6s var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-br-wl,:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-br-wr{animation:oca-br-wave 1.6s var(--oca-out,cubic-bezier(.22,1,.36,1)) var(--oca-iter,1) both}
+@keyframes oca-br-swing{0%,60%,100%{transform:none}8%{transform:rotate(16deg)}20%{transform:rotate(-13deg)}32%{transform:rotate(9deg)}44%{transform:rotate(-5deg)}54%{transform:rotate(2deg)}}
+@keyframes oca-br-clap{0%,64%,100%{transform:none}12%{transform:rotate(-12deg)}24%{transform:rotate(13deg)}36%{transform:rotate(-9deg)}48%{transform:rotate(5deg)}58%{transform:rotate(-2deg)}}
+@keyframes oca-br-wave{0%,100%{opacity:1;transform:none}6%{opacity:0;transform:scale(.7)}22%{opacity:1;transform:scale(1.12)}40%{transform:none}}
+</style><path class="oca-br-body" d="M18 16.5V11a6 6 0 0 0-12 0v5.5L4.5 18.5h15Z"/><path class="oca-br-clap" d="M10 21.5h4"/><path class="oca-br-wl" d="M2.8 9a9 9 0 0 1 2.4-5.2" style="stroke:var(--oc-icon-accent,currentColor)"/><path class="oca-br-wr" d="M21.2 9a9 9 0 0 0-2.4-5.2" style="stroke:var(--oc-icon-accent,currentColor)"/></svg>

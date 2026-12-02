@@ -6,6 +6,10 @@ namespace OnCue.UI.Components;
 /// <summary>Where an event goes on the day and week timelines, as CSS variables (see .oc-timeline-event).</summary>
 internal static class TimelineStyle
 {
+    /// <summary>Starts within 15 minutes: "next up" counts down and the now-line pulses.</summary>
+    public static bool StartsSoon(CalendarEvent e, DateTimeOffset now) =>
+        !e.IsAllDay && e.Status != EventStatus.Cancelled && e.Start > now && e.Start - now <= TimeSpan.FromMinutes(15);
+
     /// <summary>One line of text always fits.</summary>
     public const double MinHeight = 24;
 

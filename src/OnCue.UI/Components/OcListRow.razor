@@ -16,6 +16,10 @@
 
 @code {
     [Parameter] public string? Icon { get; set; }
+    /// <summary>The icon's animation loops while true (sync while syncing).</summary>
+    [Parameter] public bool IconLoop { get; set; }
+    /// <summary>Plays the icon's animation once each time this changes (see OcAnimatedIcon).</summary>
+    [Parameter] public object? IconPlayKey { get; set; }
     /// <summary>Event-palette colour key: shows a colour dot instead of an icon (calendars).</summary>
     [Parameter] public string? Dot { get; set; }
     [Parameter] public Tone IconTone { get; set; } = Tone.Primary;
@@ -38,7 +42,10 @@
         }
         else if (Icon is not null)
         {
-            <span class="oc-row-icon oc-tone--@IconTone.ToString().ToLowerInvariant()"><OcIcon Name="@Icon" Size="18" /></span>
+            <span class="oc-row-icon oc-tone--@IconTone.ToString().ToLowerInvariant()">@if (IconLoop || IconPlayKey is not null)
+            {<OcAnimatedIcon Name="@Icon" Size="18" Loop="IconLoop" PlayKey="IconPlayKey" />}
+            else
+            {<OcIcon Name="@Icon" Size="18" />}</span>
         }
         @if (Info is not null)
         {

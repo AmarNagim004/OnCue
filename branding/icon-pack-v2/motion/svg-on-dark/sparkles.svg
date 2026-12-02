@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="oc-anim is-looping" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#F7F5F0;--oc-icon-accent:#FF4F1A"><style>/* OnCue motion pack: animated icons. Generated - edit the source in branding/icon-pack-v2/source. */
+.oc-anim{overflow:visible}
+.oc-anim *{transform-box:view-box}
+.oc-anim.is-looping{--oca-iter:infinite}
+@media (prefers-reduced-motion:reduce){.oc-anim,.oc-anim *{animation:none!important;transition:none!important}}
+
+@keyframes oca-tab-squash{0%{transform:none}30%{transform:scale(1.1,.86)}60%{transform:scale(.94,1.07)}100%{transform:none}}
+@keyframes oca-tab-hop{0%,100%{transform:none}40%{transform:translateY(-2.2px)}}
+@keyframes oca-tab-pop{0%{transform:scale(0)}60%{transform:scale(1.35)}100%{transform:none}}
+
+.oca-sp-big{transform-origin:10px 10px} .oca-sp-small{transform-origin:18px 17.3px} .oca-sp-dot{transform-origin:18.8px 5.2px}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-sp-big{animation:oca-sp-big 2.2s var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-sp-small{animation:oca-sp-tw 2.2s var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+:is(.oc-anim.is-playing,.oc-anim.is-looping,.active .oc-anim[data-play=active]) .oca-sp-dot{animation:oca-sp-tw 2.2s -.9s var(--oca-inout,cubic-bezier(.65,0,.35,1)) var(--oca-iter,1) both}
+@keyframes oca-sp-big{0%,100%{transform:none}50%{transform:scale(.86) rotate(12deg)}}
+@keyframes oca-sp-tw{0%,100%{opacity:1;transform:none}35%{opacity:.15;transform:scale(.3) rotate(-45deg)}65%{opacity:1;transform:scale(1.25)}}
+</style><path class="oca-sp-big" d="M10 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5Z"/><path class="oca-sp-small" d="M18 14.5c.3 1.6 1.2 2.5 2.8 2.8-1.6.3-2.5 1.2-2.8 2.8-.3-1.6-1.2-2.5-2.8-2.8 1.6-.3 2.5-1.2 2.8-2.8Z" style="stroke:var(--oc-icon-accent,currentColor)"/><circle class="oca-sp-dot" cx="18.8" cy="5.2" r="1.15" style="fill:var(--oc-icon-accent,currentColor)" stroke="none"/></svg>

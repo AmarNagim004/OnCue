@@ -3,12 +3,13 @@
 @inject IHaptics Haptics
 @* Custom pull-to-refresh indicator for the page. Touch only; desktop users get a refresh button instead. *@
 <div class="oc-ptr" @ref="_el" aria-hidden="true">
-    <span class="oc-ptr-disc"><OcIcon Name="sync" Size="18" StrokeWidth="2.4" /></span>
+    <span class="oc-ptr-disc"><OcAnimatedIcon Name="sync" Size="18" Loop="_refreshing" /></span>
 </div>
 
 @code {
     private ElementReference _el;
     private DotNetObjectReference<OcPullToRefresh>? _self;
+    private bool _refreshing;
 
     [Parameter, EditorRequired] public Func<Task> OnRefresh { get; set; } = () => Task.CompletedTask;
 
@@ -26,7 +27,20 @@
 
     // JS calls "OnRefresh"; the parameter already uses that name, so map the identifier explicitly.
     [JSInvokable("OnRefresh")]
-    public Task InvokeRefresh() => OnRefresh();
+    public async Task InvokeRefresh()
+    {
+        _refreshing = true;
+        StateHasChanged();
+        try
+        {
+            await OnRefresh();
+        }
+        finally
+        {
+            _refreshing = false;
+            StateHasChanged();
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

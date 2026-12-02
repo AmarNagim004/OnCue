@@ -1,5 +1,54 @@
 # Changelog
 
+## Milestone 23: Task reminders (2026-12-02)
+
+### Reminders on tasks
+- A task can have a **reminder**: a notification on its moment, unless it's ticked off first. Quick choices (in 1 h, this evening, tomorrow 9:00, the task's day, 1 h before its event) or **Custom**.
+- **Custom** has what a phone's Reminders app has: date, time (or none: 9:00), an early reminder (5 minutes to a month before, or any number of minutes, hours, days, weeks or months), repeat (hourly to yearly, weekdays, weekends, or custom: every N, chosen weekdays, dates in the month, "the last weekday", months) and an end date.
+- **Repeating tasks:** ticking one off adds the next, with its steps unticked; unticking takes it back. An unfinished one stays overdue instead of going back to its project.
+- The reminder moves along when the task's day changes. Tapping the notification opens the task; Snooze, Got it, quiet hours and the pause switch work as for events. A finished project's tasks stay quiet.
+- Rows and board cards show the time with a bell, or the repeat icon.
+
+### Fixed
+- **Pick a date** did nothing on a computer: clicking it only focused a hidden date field. It now opens a month in the sheet.
+
+### Tests
+- 36 new Core tests (occurrences, what's scheduled, repeating tasks), 467 in total; 33 Web tests unchanged.
+
+### Verified
+- Core and Web tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser, dark, pane and phone size: picking a date, a quick and a custom reminder, the time wheel, the early reminder's notification on time (with the browser's permission stubbed), opening the task from it, ticking off a daily task, the dropdowns by mouse and keyboard.
+- **Not verified:** anything on real phones (`docs/test-checklists/m23-task-reminders.md`), light theme, Dutch on screen, sync of a reminder between devices.
+
+## Milestone 22: Icons and motion (2026-12-02)
+
+OnCue's own icon pack v2 and its animations, everywhere in the app.
+
+### Icons
+- All 148 icons are OnCue's own; the Lucide fallbacks and their notice are gone. The Plan tab has its own icon.
+- Projects and routines show a drawn **mark** in their colour with one orange detail, instead of an emoji. The emoji stays what's stored, and an own emoji the pack doesn't know still shows as text. Six more choices for projects and six for routines.
+- Marks take their project's colour (they were always iris).
+
+### Motion
+- **Boot splash and Welcome:** the logo builds itself; on the splash the bells keep ringing.
+- **Tab bar and sidebar:** the icon plays once when you select it.
+- **Ringing:** the alarm rings (instead of wiggling), a soft orange glow behind the clock, a drawn check when done. **Shake mission:** a shaking phone.
+- **Sync** icons turn while syncing (Today, pull to refresh, a calendar's Sync now, Account); the logo is the loader while a calendar is being added.
+- **Next up:** the countdown icon runs and pulses in the last 15 minutes, as does the now-line; the minutes slide in.
+- **Toasts** draw their check. Switching on an alarm or a reminder rings its icon. Sunrise on the wake-up cards, sparkles on "day free" and "all done". The bin opens when a swipe passes the delete line and when a delete button is pressed.
+- **Celebrate** when a project reaches 100 %, a sprint is closed, or the day's last task is ticked.
+- Project rings fill from empty when they appear.
+- Reduced motion turns all of it off.
+
+### Tests
+- 12 new tests in `OnCue.Web.Tests` (the icon list against the sprite, emoji to mark), 33 in total; 431 Core tests unchanged.
+
+### Verified
+- Core and Web tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser, dark: Welcome, the Plan starters, the project editor's picker, an orange project, celebrate and "all done" on a project, an alarm switched on, the ringing screen (the bells loop and the icon no longer shakes twice), and at phone size the tab bar (plays once and ends) and the alarm cards.
+- Light, at phone size: Today, a day in Calendar, the empty state and quick add, the next-up and now-line pulse before an event, and the celebration after the day's last task (in Calendar).
+- **Not verified:** anything on real phones (`docs/test-checklists/m22-icons-motion.md`); the other pages in light; reduced motion; the sync loops, import loader, swipe bin and sprint celebration. The kit's `qa_endstate.py` was not run (Playwright isn't installed here).
+
 ## Milestone 21: Desktop and sprint feedback (2026-12-02)
 
 Fixes and changes from using the web version on a desktop: pages use the screen, every event is readable and shows its tasks, and sprints are clear to close and keep their history.

@@ -4,7 +4,7 @@
 <a class="oc-project-tile @(Project.Archived ? "is-archived" : null) @Class" href="plan/projects/@Project.Id"
    style="--pc: var(--event-@Project.Color); @Style">
     <span class="oc-project-tile-top">
-        <span class="oc-project-mark" aria-hidden="true">@PlanFormat.Mark(Project)</span>
+        <span class="oc-project-mark" aria-hidden="true"><OcMark Emoji="@Project.Emoji" Name="@Project.Name" /></span>
         <OcProgressRing Value="Progress.Fraction" Size="38" Stroke="12" Class="oc-project-ring" Label="@L["Plan_ProgressAria", Progress.Done, Progress.Total]">
             <span class="oc-project-ring-pct tabular">@Percent</span>
         </OcProgressRing>

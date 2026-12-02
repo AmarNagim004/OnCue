@@ -472,3 +472,34 @@ The user tried the web version on a desktop after M20 and sent screenshots: thin
 - **Reopening** a task of a closed sprint takes it out of that sprint, or finishing it again would put it straight back into the history.
 - **Sheets close when the path changes**, in `AppShell`'s location-*changing* handler before its first `await`. In `LocationChanged` it would also close a sheet that was opened right after `NavigateTo` (back from a note, a tapped reminder), because that event comes later. A changed query doesn't close anything.
 - **Explanations go behind an i** (`OcInfo`, and `Info` on `OcListGroup`, `OcListRow`, `OcToggle`, `OcTextField`): the user doesn't want small text under everything. Always visible: errors and warnings, missing permissions and sensors, live values, required formats, choice cards, empty states, onboarding, and the iPhone note to leave OnCue open (missing it means a missed alarm). `OcToggle` keeps the button outside its labels, because a button inside a label becomes the label's control.
+
+## 28. Icons and motion (M22)
+
+The user's icon pack v2 (`branding/icon-pack-v2`, its `AGENT-INSTRUCTIONS.md`) applied to the app.
+
+- **Marks keep the emoji as stored data.** `OcMark` looks the emoji up in `MarkIcons` and draws the mark; unknown emoji and letters stay text. *Why:* no migration, and older apps and sync are unaffected.
+- **Motion is pure CSS.** It works in `<img>` (boot splash), WebViews and under reduced motion, and needs no JS interop. An animation restarts through `PlayKey` (`@key`), so pass a value that changes per event.
+- **Fixed in the kit:** the `tab-alarms` CSS also matched the bells of `alarm-ring` and, coming later, overrode their loop, so on the ringing screen the bells would have rung once. Its rules are now limited to `.oca-ta-body ~`. `MarkIcons.cs` got `#nullable enable` (a generated file needs it). Both are fixed in `source/` and the output regenerated; the kit's own zip (not committed) still holds the old versions.
+- **A mark takes its project's colour.** `.oc-project-mark` and `.oc-routine-mark` set `--pc` to iris on themselves, which beat the colour inherited from the tile; iris is now only the fallback.
+- **Orange marks** (coral): CSS sees `--event-coral` in the style that sets `--pc` and makes the detail `currentColor`. The nearest element that sets a colour decides, so one mark inside another project's coloured page is right too.
+- **Where an animation had no place yet:** the sunrise is in the "Tomorrow" label, the countdown in "Next up", the bell in the event editor's Reminders label, alarm-ring (or snooze) before "Rings in" on an alarm card. The snooze loop is there and not on the ringing screen, because nothing is counting down while it rings.
+- **Reused, not repeated:** `OcButton Animated` (one cycle on press, a loop instead of the spinner while loading), `OcIconButton Looping`, `OcListRow IconLoop` / `IconPlayKey`.
+- **Celebrate** plays only when a tick did it while the page was open (open went to 0 and done went up), so not for an already finished project, a deleted task or the first render. On a day in Calendar it keeps the section visible, which would otherwise disappear with the last task.
+- **Import:** the button is disabled with the logo loader above it, instead of a spinner in the button.
+- **Progress fills:** projects have rings, not bars, so the rings fill from empty when they appear; sprints have a burndown and no bar.
+- **Tests** for the icon list and the marks are in `OnCue.Web.Tests` (`InternalsVisibleTo`), the only test project that references the UI.
+
+## 29. Task reminders (M23)
+
+- **Modelled on iOS Reminders**, without location, messaging-a-person, flag and urgent: the first two need permissions and background services OnCue doesn't have, a star exists, and "urgent" is what alarms are for.
+- **Wall-clock and floating:** a 09:00 reminder is 09:00 wherever the phone is, and stays so across a clock change.
+- **The first moment always counts**, even when it doesn't match the rule (a start on Wednesday for "every Monday"), as in iCalendar. A month without the chosen date uses its last day; the chosen date is kept when a monthly one moves on, so the 31st doesn't become the 28th.
+- **Own rule, not `RepeatRule`:** that one maps to an event's RRULE and has no hours, years, dates or "second Tuesday". Occurrences are computed directly; Ical.Net's first pass is slow on phones.
+- **Ticking off makes the next task** instead of moving the same one: the finished one stays in "Done today", project progress and sprint history. Its id is derived from the finished one's, so two devices make the same task. Unticking removes it while it's untouched. The next one starts in the Backlog, without sprint, event or rank.
+- **While it's open, every occurrence notifies**, also when it's overdue.
+- **Repeating tasks don't roll over** to their project (`PlanRollover`): they would lose the day they repeat from.
+- **The task's day and the reminder are two things**, unlike iOS: due Friday, reminded Thursday. A task without a day gets the reminder's; a reminder on the task's day follows it; a repeating reminder sets the day.
+- **At most 24 upcoming notifications per task** (`ReminderPlanner.MaxPerTask`), so an hourly one doesn't use up iOS's 64. It continues when the app next plans (open, sync, background refresh).
+- **Notification target** `task:{id}` travels in the existing event-id field, so the platform code and the service worker didn't change.
+- **`OcDatePicker` instead of `<input type="date">`** in the task sheet: desktop browsers only open that from its icon. The other date fields show their own icon and stay native.
+- **An older app version** that saves a task drops its reminder (it doesn't know the field), as with earlier additions: update all devices.
