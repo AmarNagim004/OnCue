@@ -1,5 +1,9 @@
 # Changelog
 
+## Fix: sync on devices signed in since milestone 15 (2026-12-03)
+- **Sync now** said "Something went wrong on the server" on a device that signed in before the Plan tab existed: its saved account state had no list of synced collections, which loaded as null and broke off every sync after sending, before fetching. The state now loads, and the device fetches the Plan data it missed.
+- The existing test simulated that device with an empty list; it now leaves the property out, as milestone 15 did. 33 Web and 467 Core tests pass. **Not verified:** on the iPhone itself.
+
 ## Milestone 23: Task reminders (2026-12-02)
 
 ### Reminders on tasks

@@ -508,15 +508,17 @@ public sealed class AccountSyncTests : IDisposable
         }
 
         var stateJson = Assert.Single(await phone.RawStore.GetAllAsync(SyncCollections.Account));
-        var state = System.Text.Json.JsonSerializer.Deserialize(stateJson, AccountJson.Default.AccountState)! with { Collections = [] };
-        await phone.RawStore.WriteAsync(SyncCollections.Account,
-            [new(AccountState.DocumentId, System.Text.Json.JsonSerializer.Serialize(state, AccountJson.Default.AccountState))], []);
+        // As M15 saved it: the document has no "collections" at all (not an empty list).
+        var state = System.Text.Json.Nodes.JsonNode.Parse(stateJson)!.AsObject();
+        Assert.True(state.Remove("collections"));
+        await phone.RawStore.WriteAsync(SyncCollections.Account, [new(AccountState.DocumentId, state.ToJsonString())], []);
 
         // The updated app starts: it fetches the new collections from the start once.
         var planner = new PlannerStore(phone.Store, phone.Clock);
         using var updated = new AccountService(phone.Store, phone.Secrets, phone.Api, phone.Platform, phone.Calendar, phone.Alarms, phone.WakeUp, planner, phone.Clock);
         await updated.StartAsync();
         await updated.SyncNowAsync(wait: true);
+        Assert.Null(updated.LastError);
         await planner.EnsureLoadedAsync();
         Assert.Equal("Thesis", Assert.Single(planner.Projects).Name);
         Assert.Equal(SyncCollections.Documents, updated.State.Collections);

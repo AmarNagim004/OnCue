@@ -260,7 +260,14 @@ public sealed record AccountState
     public DateTimeOffset? LastSyncAt { get; init; }
 
     /// <summary>The document collections this device has fully fetched. Empty: those of milestone 15.</summary>
-    public IReadOnlyList<string> Collections { get; init; } = [];
+    /// <remarks>Null-safe: a state saved by milestone 15 has no such property, and source-generated JSON then sets it to null.</remarks>
+    public IReadOnlyList<string> Collections
+    {
+        get => _collections ?? [];
+        init => _collections = value;
+    }
+
+    private readonly IReadOnlyList<string>? _collections;
 
     public DateTimeOffset UpdatedAt { get; init; }
 }
