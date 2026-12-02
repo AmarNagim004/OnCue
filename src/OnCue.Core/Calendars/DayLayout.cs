@@ -2,7 +2,8 @@ namespace OnCue.Core.Calendars;
 
 /// <summary>Where an event goes: one of <paramref name="Columns"/> equal columns or, when cascaded, a layer (<paramref name="Column"/> = depth).</summary>
 /// <param name="Cascaded">It lies on (or under) the events it overlaps, each layer a step further in, instead of beside them.</param>
-public readonly record struct LayoutSlot<T>(T Item, int Column, int Columns, bool Cascaded = false)
+/// <param name="IsUnder">Another event lies on it.</param>
+public readonly record struct LayoutSlot<T>(T Item, int Column, int Columns, bool Cascaded = false, bool IsUnder = false)
 {
     /// <summary>A cascaded layer starts this far in (a quarter of the day), less when there are many.</summary>
     private double Indent => Columns < 2 ? 0 : Math.Min(0.25, 0.5 / (Columns - 1));
@@ -47,7 +48,8 @@ public static class DayLayout
             if (Cascade() is { } depths)
             {
                 var layers = depths.Max() + 1;
-                result.AddRange(cluster.Select((c, i) => new LayoutSlot<T>(c.Item, depths[i], layers, Cascaded: true)));
+                result.AddRange(cluster.Select((c, i) => new LayoutSlot<T>(c.Item, depths[i], layers, Cascaded: true,
+                    IsUnder: cluster.Skip(i + 1).Any(later => later.Start < c.End))));
             }
             else
             {

@@ -7,7 +7,7 @@ Tick each line on a real device, in Dutch and in English where it says so.
 - [ ] **Welcome** (private window): centred, no scrollbar.
 - [ ] **Today:** the project cards start and end in line with the Schedule cards above them; with many projects they wrap.
 - [ ] **Agenda:** uses the width of the window; no sideways scrollbar, also with an event's panel open.
-- [ ] Friday: Rubosoft werk has the full width and Van Dalen Markt lies on top of it, readable. Hover a short event: it opens to its full title and time. Tuesday's Studieloopbaan and Rubosoft werk (30 minutes apart) sit side by side.
+- [ ] Friday: Rubosoft werk has the full width and Van Dalen Markt lies on top of it, readable. Hover a short event, also coming from the long event below it: it stays on top and opens to its full title and time. Tuesday's Studieloopbaan and Rubosoft werk (30 minutes apart) sit side by side.
 - [ ] **Project (Professional):** the columns are separate boxes and fill the page, in dark and light. With six columns of your own a sideways scrollbar appears.
 - [ ] Open a task in a project, then go to Plan, Vandaag, Agenda (sidebar), and use the browser's back: the panel is closed every time. Open a linked note from a task and go back: the task is open again.
 

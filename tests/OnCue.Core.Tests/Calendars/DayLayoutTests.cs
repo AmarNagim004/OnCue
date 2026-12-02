@@ -84,6 +84,7 @@ public class DayLayoutTests
         Assert.Equal([0, 1, 1, 2], new[] { "work", "one", "two", "inner" }.Select(i => l[i].Column));
         Assert.Equal(0.25, l["one"].Left);
         Assert.Equal(0.5, l["inner"].Left);
+        Assert.Equal([true, false, true, false], new[] { "work", "one", "two", "inner" }.Select(i => l[i].IsUnder));
     }
 
     [Fact]

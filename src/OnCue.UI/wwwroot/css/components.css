@@ -1607,8 +1607,10 @@ kbd {
 .oc-week-col .oc-timeline-event { padding: 4px 6px; }
 .oc-week-col .oc-timeline-event.is-open { box-shadow: inset 3px 0 0 var(--event-color), 0 0 0 2px var(--event-color); }
 @media (hover: hover) { .oc-week-col .oc-timeline-event:hover { filter: brightness(0.97); } }
-/* Too small for its text: hover or keyboard focus opens it up (never smaller than its time). */
-.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) { z-index: 4 !important; height: auto; min-height: var(--height); }
+/* Too small for its text: hover or keyboard focus opens it up (never smaller than its time). An event with others lying
+   on it stays under them, or the mouse could never reach those. */
+.oc-week-col .oc-timeline-event:is(:hover, :focus-visible) { height: auto; min-height: var(--height); }
+.oc-week-col .oc-timeline-event:not(.is-under):is(:hover, :focus-visible) { z-index: 4 !important; }
 .oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-text { flex-flow: column nowrap; max-height: none; }
 .oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-title { display: block; line-height: 1.25; white-space: normal; }
 .oc-week-col .oc-timeline-event:is(:hover, :focus-visible) .oc-timeline-meta { line-height: 1.35; white-space: normal; }

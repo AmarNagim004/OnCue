@@ -12,7 +12,7 @@ Fixes and changes from using the web version on a desktop: pages use the screen,
 
 ### Calendar
 - An event during a longer one lies on top of it and keeps three quarters of the width, instead of both getting half. Events that start within an hour of each other still sit side by side.
-- Short events show their title on one line (and the time if it fits); hover or keyboard focus opens them.
+- Short events show their title on one line (and the time if it fits); hover or keyboard focus opens them. Hovering the long event below one leaves it readable.
 - **Tasks on events:** a checklist with "1/3" on events with linked tasks, a green check when they're all done (week, day, all-day row, Today, search).
 - On phones the small title on top no longer overlaps the buttons next to it (any page with several buttons).
 
