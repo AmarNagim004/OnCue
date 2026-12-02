@@ -46,6 +46,26 @@ public static class PlanFormat
 
     public static string Mark(PlanProject p) => Mark(p.Emoji, p.Name);
 
+    /// <summary>A board lane's name: its own, or "Backlog", "In progress", "Finished", "Column".</summary>
+    public static string LaneName(BoardLane lane, IStringLocalizer<Strings> L) => lane.Kind switch
+    {
+        LaneKind.Backlog => L["Board_Backlog"],
+        LaneKind.Finished => L["Board_Finished"],
+        _ when lane.Name is { } name => name,
+        _ when lane.IsInProgress => L["Board_InProgress"],
+        _ => L["Board_Column"],
+    };
+
+    /// <summary>The lane's icon on the board and in the task sheet.</summary>
+    public static string LaneIcon(BoardLane lane) => lane.Kind switch
+    {
+        LaneKind.Backlog => "inbox",
+        LaneKind.Finished => "check",
+        _ => "columns",
+    };
+
+    public static string PriorityLabel(TaskPriority p, IStringLocalizer<Strings> L) => L[$"Priority_{p}"];
+
     public static string Mark(Routine r) => Mark(r.Emoji, r.Name);
 
     /// <summary>First text element, so an emoji or accented letter isn't cut in half.</summary>

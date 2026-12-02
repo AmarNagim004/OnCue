@@ -107,6 +107,53 @@
                     </p>
                 </section>
 
+                @* ---- Board (professional projects) ---- *@
+                @if (project is { IsProfessional: true })
+                {
+                    var lane = ProjectBoard.LaneOf(t, project);
+                    <section class="task-section" aria-labelledby="task-status-h">
+                        <h4 id="task-status-h" class="task-section-title"><OcIcon Name="columns" Size="15" /> @L["Task_Status"]</h4>
+                        <div class="task-chips" role="group" aria-labelledby="task-status-h">
+                            @foreach (var l in ProjectBoard.Lanes(project))
+                            {
+                                var laneId = l.Id;
+                                <OcChip Label="@PlanFormat.LaneName(l, L)" Icon="@PlanFormat.LaneIcon(l)" Selected="@(lane == laneId)"
+                                        SelectedChanged="@(_ => MoveToLaneAsync(laneId))" />
+                            }
+                        </div>
+                    </section>
+                    <section class="task-section" aria-labelledby="task-prio-h">
+                        <h4 id="task-prio-h" class="task-section-title"><OcIcon Name="flag" Size="15" /> @L["Task_Priority"]</h4>
+                        <div class="task-chips task-prio" role="radiogroup" aria-labelledby="task-prio-h">
+                            @foreach (var p in Enum.GetValues<TaskPriority>())
+                            {
+                                var prio = p;
+                                <button type="button" role="radio" aria-checked="@(t.Priority == prio ? "true" : "false")"
+                                        class="prio-chip @(t.Priority == prio ? "is-selected" : null)" style="--prio: var(--prio-@prio.ToString().ToLowerInvariant())"
+                                        @onclick="() => UpdateAsync(x => x with { Priority = prio })">
+                                    @if (prio != TaskPriority.None)
+                                    {
+                                        <OcIcon Name="flag" Size="13" />
+                                    }
+                                    @PlanFormat.PriorityLabel(prio, L)
+                                </button>
+                            }
+                        </div>
+                    </section>
+                    <section class="task-section" aria-labelledby="task-points-h">
+                        <h4 id="task-points-h" class="task-section-title"><OcIcon Name="gauge" Size="15" /> @L["Task_Points"]</h4>
+                        <div class="task-points" role="radiogroup" aria-labelledby="task-points-h">
+                            @foreach (var n in ProjectBoard.PointScale)
+                            {
+                                var pts = n;
+                                <button type="button" role="radio" aria-checked="@(t.Points == pts ? "true" : "false")" class="points-chip tabular @(t.Points == pts ? "is-selected" : null)"
+                                        @onclick="() => UpdateAsync(x => x with { Points = x.Points == pts ? null : pts })">@pts</button>
+                            }
+                        </div>
+                        <p class="task-hint">@L["Task_PointsHint"]</p>
+                    </section>
+                }
+
                 @* ---- Linked notes ---- *@
                 <section class="task-section" aria-labelledby="task-links-h">
                     @{ var linkedNotes = Planner.LinkedNotes(t); }
@@ -398,6 +445,14 @@
     {
         var day = PlanFormat.Due(e.LocalStartDate(Clock.LocalTimeZone), Today, L);
         return e.IsAllDay ? day : $"{day} {UiFormat.Time(e.Start, Clock.LocalTimeZone)}";
+    }
+
+    private async Task MoveToLaneAsync(Guid lane)
+    {
+        if (_task is { ProjectId: { } pid } task && Planner.GetProject(pid) is { } project && ProjectBoard.LaneOf(task, project) != lane)
+        {
+            _task = await Planner.MoveTaskAsync(task.Id, lane, null) ?? _task;
+        }
     }
 
     private async Task SetNoteLinkAsync(Guid noteId, bool on)

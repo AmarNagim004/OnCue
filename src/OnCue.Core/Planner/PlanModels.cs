@@ -46,11 +46,56 @@ public sealed record PlanTask
 
     private readonly IReadOnlyList<Guid>? _noteIds;
 
+    // ---- Professional projects (a board); kept but ignored while the project is Standard. ----
+
+    /// <summary>
+    /// The board column (a <see cref="BoardColumn"/> of the project) the task is in. Null, or a column that no longer
+    /// exists: Backlog. Finished is <see cref="CompletedAt"/>, not a column, so ticking it anywhere finishes it and
+    /// unticking puts it back in this column.
+    /// </summary>
+    public Guid? ColumnId { get; init; }
+
+    public TaskPriority Priority { get; init; }
+
+    /// <summary>Story points (1, 2, 3, 5, 8, 13, 21); null is not estimated.</summary>
+    public int? Points { get; init; }
+
+    /// <summary>Manual order within its column (lower first); null comes after the ranked ones (see <see cref="ProjectBoard.Order"/>).</summary>
+    public double? Rank { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
 
     public bool IsDone => CompletedAt is not null;
+}
+
+public enum TaskPriority
+{
+    None,
+    Low,
+    Medium,
+    High,
+    Urgent,
+}
+
+/// <summary>Standard: a simple list (open / done). Professional: a backlog board with columns, priorities, points and sprints.</summary>
+public enum ProjectMode
+{
+    Standard,
+    Professional,
+}
+
+/// <summary>A column on a professional project's board, between Backlog and Finished ("In progress", "Review").</summary>
+public sealed record BoardColumn
+{
+    /// <summary>The id of the "In progress" column every board starts with.</summary>
+    public static readonly Guid InProgress = new("6b0f8a52-1d1e-4c39-9a57-3f2c1e0d4a01");
+
+    public Guid Id { get; init; } = Guid.NewGuid();
+
+    /// <summary>Null: the default name (shown localised, "In progress" for <see cref="InProgress"/>).</summary>
+    public string? Name { get; init; }
 }
 
 /// <summary>
@@ -101,6 +146,25 @@ public sealed record PlanProject
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CarriesOver => !StayOverdue;
+
+    public ProjectMode Mode { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsProfessional => Mode == ProjectMode.Professional;
+
+    /// <summary>
+    /// The board's columns between Backlog and Finished, in order. Never null: a project that never had them gets
+    /// one "In progress" column (<see cref="BoardColumn.InProgress"/>). Kept when switching back to Standard.
+    /// </summary>
+    public IReadOnlyList<BoardColumn> Columns
+    {
+        get => _columns ?? DefaultColumns;
+        init => _columns = value;
+    }
+
+    private readonly IReadOnlyList<BoardColumn>? _columns;
+
+    private static readonly IReadOnlyList<BoardColumn> DefaultColumns = [new BoardColumn { Id = BoardColumn.InProgress }];
 
     public DateTimeOffset CreatedAt { get; init; }
 

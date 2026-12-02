@@ -1,0 +1,86 @@
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject ToastService Toasts
+@using OnCue.Core.Planner
+@*
+    A standard project's task list: quick add (files tasks in the project), the open tasks, and the done ones
+    folded into a section that can be cleared. Used on the project page and as the project view on Plan.
+*@
+@if (ShowCapture)
+{
+    <OcTaskCapture ProjectId="Project.Id" Placeholder="@L["Project_CapturePlaceholder", Project.Name]" Class="project-capture" />
+}
+
+@if (_open.Count == 0 && _done.Count == 0)
+{
+    <OcCard Flat>
+        <OcEmptyState Icon="list-checks" Title="@L["Project_NoTasks"]" Body="@L["Project_NoTasksBody"]" Compact />
+    </OcCard>
+}
+else if (_open.Count == 0)
+{
+    <p class="plan-quiet"><OcIcon Name="sparkles" Size="16" /> @L["Project_AllDone"]</p>
+}
+
+<div class="oc-tasklist">
+    @foreach (var t in _open)
+    {
+        <OcTaskRow @key="t.Id" Item="t" ShowProject="false" />
+    }
+</div>
+
+@if (_done.Count > 0)
+{
+    <div class="project-done-head">
+        <button type="button" class="plan-done-toggle" aria-expanded="@(_showDone ? "true" : "false")" @onclick="() => _showDone = !_showDone">
+            <OcIcon Name="check" Size="14" /> @L["Project_DoneCount", _done.Count]
+            <OcIcon Name="chevron-down" Size="14" Class="@(_showDone ? "is-flipped" : null)" />
+        </button>
+        @if (_showDone)
+        {
+            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ClearDoneAsync">@L["Project_ClearDone"]</OcButton>
+        }
+    </div>
+    @if (_showDone)
+    {
+        <div class="oc-tasklist is-done">
+            @foreach (var t in _done)
+            {
+                <OcTaskRow @key="t.Id" Item="t" ShowProject="false" ShowDue="false" />
+            }
+        </div>
+    }
+}
+
+@code {
+    private IReadOnlyList<PlanTask> _open = [];
+    private IReadOnlyList<PlanTask> _done = [];
+    private bool _showDone;
+
+    [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
+    [Parameter] public bool ShowCapture { get; set; } = true;
+
+    protected override void OnInitialized() => Planner.Changed += OnChanged;
+
+    protected override void OnParametersSet() => Compute();
+
+    private void Compute()
+    {
+        var tasks = Planner.InProject(Project.Id);
+        _open = PlanOrder.Sort(tasks.Where(t => !t.IsDone));
+        _done = tasks.Where(t => t.IsDone).OrderByDescending(t => t.CompletedAt).ToList();
+    }
+
+    private async Task ClearDoneAsync()
+    {
+        var removed = await Planner.ClearDoneAsync(Project.Id);
+        if (removed.Count > 0)
+        {
+            Toasts.Show(L["Project_Cleared", removed.Count], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync(removed));
+        }
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose() => Planner.Changed -= OnChanged;
+}

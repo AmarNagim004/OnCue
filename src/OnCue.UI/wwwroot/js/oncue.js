@@ -873,3 +873,179 @@ export function blurActive() {
   const el = document.activeElement;
   if (el && el instanceof HTMLElement) el.blur();
 }
+
+// ---------------------------------------------------------------- Board drag and drop (Plan, professional projects)
+// A mouse drags a card as soon as it moves; touch needs a long press first (so the board still scrolls). The card
+// stays in place, dimmed, while a copy follows the pointer and a line shows where it will land. Nothing in the
+// Blazor-rendered DOM is moved: the drop goes to .NET (OnDrop) and the board re-renders from the store.
+const boards = new WeakMap();
+const LONG_PRESS_MS = 300;
+
+export function initBoard(root, dotnet) {
+  const lanesEl = root.querySelector(".board-lanes");
+  let press = null;   // { id, card, x, y, pointerId, type, timer }
+  let drag = null;    // { id, card, ghost, line, dx, dy, left, top, target, frame, x, y, page }
+  let suppressClick = false;
+
+  function scrollParent(el) {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement;
+  }
+
+  function begin() {
+    const card = press.card;
+    const r = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.classList.add("board-ghost");
+    ghost.removeAttribute("data-card");
+    Object.assign(ghost.style, { width: `${r.width}px`, left: `${r.left}px`, top: `${r.top}px` });
+    const line = document.createElement("div");
+    line.className = "board-drop-line";
+    line.style.setProperty("--pc", getComputedStyle(root).getPropertyValue("--pc"));
+    document.body.append(ghost, line);
+    card.classList.add("is-dragging");
+    root.classList.add("is-dragging");
+    drag = { id: press.id, card, ghost, line, dx: press.x - r.left, dy: press.y - r.top, left: r.left, top: r.top, target: null, frame: 0, x: press.x, y: press.y, page: scrollParent(root) };
+    if (press.type !== "mouse") navigator.vibrate?.(10);
+    dotnet.invokeMethodAsync("OnDragStart");
+    update(press.x, press.y);
+    drag.frame = requestAnimationFrame(autoScroll);
+  }
+
+  /** Where a drop at (x, y) would land: a lane (before which card) or a lane chip (the end of that lane). */
+  function targetAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const chip = el?.closest("[data-lane-chip]");
+    if (chip && root.contains(chip)) return { lane: chip.dataset.laneChip, before: null, chip };
+    let body = el?.closest("[data-lane-body]");
+    if (!body) body = el?.closest(".board-lane")?.querySelector("[data-lane-body]");
+    if (!body || !root.contains(body)) return null;
+    const cards = [...body.querySelectorAll("[data-card]")].filter((c) => c.dataset.card !== drag.id);
+    let before = null;
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (y < r.top + r.height / 2) { before = c; break; }
+    }
+    return { lane: body.dataset.laneBody, before: before?.dataset.card ?? null, body, beforeEl: before, cards };
+  }
+
+  function update(x, y) {
+    drag.x = x; drag.y = y;
+    drag.ghost.style.transform = `translate3d(${x - drag.dx - drag.left}px, ${y - drag.dy - drag.top}px, 0) rotate(2deg)`;
+    const t = targetAt(x, y);
+    root.querySelectorAll(".is-drop-target").forEach((n) => { if (n !== t?.body && n !== t?.chip) n.classList.remove("is-drop-target"); });
+    drag.target = t;
+    if (!t) { drag.line.style.display = "none"; return; }
+    (t.body ?? t.chip).classList.add("is-drop-target");
+    if (t.chip) { drag.line.style.display = "none"; return; }
+    const lane = t.body.getBoundingClientRect();
+    let lineY;
+    if (t.beforeEl) lineY = t.beforeEl.getBoundingClientRect().top - 5;
+    else if (t.cards.length) lineY = t.cards[t.cards.length - 1].getBoundingClientRect().bottom + 3;
+    else lineY = lane.top + 6;
+    Object.assign(drag.line.style, { display: "block", left: `${lane.left + 6}px`, width: `${lane.width - 12}px`, top: `${lineY}px` });
+  }
+
+  // Near an edge: scroll the lanes sideways and the page up or down.
+  function autoScroll() {
+    if (!drag) return;
+    const edge = 48, speed = 14;
+    let scrolled = false;
+    const lr = lanesEl.getBoundingClientRect();
+    if (lanesEl.scrollWidth > lanesEl.clientWidth) {
+      if (drag.x < lr.left + edge && lanesEl.scrollLeft > 0) { lanesEl.scrollLeft -= speed; scrolled = true; }
+      else if (drag.x > lr.right - edge) { lanesEl.scrollLeft += speed; scrolled = true; }
+    }
+    const page = drag.page;
+    const whole = page === document.scrollingElement;
+    const top = whole ? 0 : page.getBoundingClientRect().top;
+    const bottom = whole ? window.innerHeight : page.getBoundingClientRect().bottom;
+    if (drag.y < top + edge && page.scrollTop > 0) { page.scrollTop -= speed; scrolled = true; }
+    else if (drag.y > bottom - edge) { page.scrollTop += speed; scrolled = true; }
+    if (scrolled) update(drag.x, drag.y);
+    drag.frame = requestAnimationFrame(autoScroll);
+  }
+
+  function end(drop) {
+    clearTimeout(press?.timer);
+    press = null;
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.frame);
+    d.ghost.remove();
+    d.line.remove();
+    d.card.classList.remove("is-dragging");
+    root.classList.remove("is-dragging");
+    root.querySelectorAll(".is-drop-target").forEach((n) => n.classList.remove("is-drop-target"));
+    suppressClick = true;
+    setTimeout(() => (suppressClick = false), 0);
+    if (drop && d.target) dotnet.invokeMethodAsync("OnDrop", d.id, d.target.lane, d.target.before);
+  }
+
+  function onDown(e) {
+    if ((e.pointerType === "mouse" && e.button !== 0) || drag) return;
+    const card = e.target.closest("[data-card]");
+    if (!card || !root.contains(card) || e.target.closest(".board-card-action")) return;
+    press = { id: card.dataset.card, card, x: e.clientX, y: e.clientY, pointerId: e.pointerId, type: e.pointerType, timer: 0 };
+    if (e.pointerType !== "mouse") {
+      press.timer = setTimeout(() => {
+        if (!press) return;
+        try { card.setPointerCapture(press.pointerId); } catch { /* gone */ }
+        begin();
+      }, LONG_PRESS_MS);
+    }
+  }
+
+  function onMove(e) {
+    if (drag) { e.preventDefault(); update(e.clientX, e.clientY); return; }
+    if (!press || e.pointerId !== press.pointerId) return;
+    const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+    if (press.type === "mouse") {
+      if (moved > 5) {
+        try { press.card.setPointerCapture(e.pointerId); } catch { /* gone */ }
+        begin();
+        update(e.clientX, e.clientY);
+      }
+    } else if (moved > 8) {
+      // Moved before the long press ended: that is a scroll, not a drag.
+      clearTimeout(press.timer);
+      press = null;
+    }
+  }
+
+  const onUp = (e) => { if (drag || (press && e.pointerId === press.pointerId)) end(e.type === "pointerup"); };
+  const onKey = (e) => { if (drag && e.key === "Escape") end(false); };
+  // Once a touch drag runs, the page must not scroll under it; a long press must not open the context menu.
+  const onTouchMove = (e) => { if (drag) e.preventDefault(); };
+  const onContext = (e) => { if (press || drag) e.preventDefault(); };
+  const onClick = (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); } };
+
+  root.addEventListener("pointerdown", onDown);
+  window.addEventListener("pointermove", onMove, { passive: false });
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+  window.addEventListener("keydown", onKey);
+  root.addEventListener("touchmove", onTouchMove, { passive: false });
+  root.addEventListener("contextmenu", onContext);
+  root.addEventListener("click", onClick, true);
+  boards.set(root, () => {
+    end(false);
+    root.removeEventListener("pointerdown", onDown);
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    window.removeEventListener("keydown", onKey);
+    root.removeEventListener("touchmove", onTouchMove);
+    root.removeEventListener("contextmenu", onContext);
+    root.removeEventListener("click", onClick, true);
+  });
+}
+
+export function disposeBoard(root) {
+  boards.get(root)?.();
+  boards.delete(root);
+}

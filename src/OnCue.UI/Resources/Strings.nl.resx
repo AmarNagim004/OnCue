@@ -937,4 +937,41 @@
   <data name="Note_NoProjectTasks" xml:space="preserve"><value>Dit project heeft geen open taken.</value></data>
   <data name="Note_TaskCount" xml:space="preserve"><value>{0} taken</value></data>
   <data name="Note_TaskCountOne" xml:space="preserve"><value>1 taak</value></data>
+  <data name="Project_Mode" xml:space="preserve"><value>Modus</value></data>
+  <data name="Project_ModeStandard" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Project_ModePro" xml:space="preserve"><value>Professioneel</value></data>
+  <data name="Project_ModeStandardHint" xml:space="preserve"><value>Een eenvoudige lijst: taken zijn open of klaar.</value></data>
+  <data name="Project_ModeProHint" xml:space="preserve"><value>Een backlogbord: Backlog, je eigen kolommen en Afgerond, met prioriteiten, storypoints en sprints. Terug naar Standaard bewaart alles.</value></data>
+  <data name="Project_TabBoard" xml:space="preserve"><value>Bord · {0}</value></data>
+  <data name="Board_Columns" xml:space="preserve"><value>Kolommen</value></data>
+  <data name="Board_Backlog" xml:space="preserve"><value>Backlog</value></data>
+  <data name="Board_InProgress" xml:space="preserve"><value>Bezig</value></data>
+  <data name="Board_Finished" xml:space="preserve"><value>Afgerond</value></data>
+  <data name="Board_Column" xml:space="preserve"><value>Kolom</value></data>
+  <data name="Board_NewColumn" xml:space="preserve"><value>Nieuwe kolom</value></data>
+  <data name="Board_ColumnName" xml:space="preserve"><value>Naam van de kolom</value></data>
+  <data name="Board_ColumnUp" xml:space="preserve"><value>Kolom omhoog</value></data>
+  <data name="Board_ColumnDown" xml:space="preserve"><value>Kolom omlaag</value></data>
+  <data name="Board_ColumnDelete" xml:space="preserve"><value>Kolom verwijderen</value></data>
+  <data name="Board_ColumnDeleteMove" xml:space="preserve"><value>De {0} open taken gaan naar {1}.</value></data>
+  <data name="Board_ColumnAdd" xml:space="preserve"><value>Kolom toevoegen</value></data>
+  <data name="Board_Lanes" xml:space="preserve"><value>Kolommen van het bord</value></data>
+  <data name="Board_TaskCount" xml:space="preserve"><value>Taken: {0}</value></data>
+  <data name="Board_PointsTotal" xml:space="preserve"><value>Storypoints: {0}</value></data>
+  <data name="Board_MoreFinished" xml:space="preserve"><value>Nog {0} tonen</value></data>
+  <data name="Board_EmptyBacklog" xml:space="preserve"><value>Niets in de backlog. Voeg hierboven een taak toe.</value></data>
+  <data name="Board_EmptyLane" xml:space="preserve"><value>Sleep hier een taak heen.</value></data>
+  <data name="Board_MoveTo" xml:space="preserve"><value>Verplaatsen naar {0}</value></data>
+  <data name="Board_CapturePlaceholder" xml:space="preserve"><value>Taak aan de backlog toevoegen…</value></data>
+  <data name="Task_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Task_Priority" xml:space="preserve"><value>Prioriteit</value></data>
+  <data name="Task_Points" xml:space="preserve"><value>Storypoints</value></data>
+  <data name="Task_PointsHint" xml:space="preserve"><value>Hoe groot de taak is vergeleken met andere taken. Tik nog eens om te wissen.</value></data>
+  <data name="Priority_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Priority_Low" xml:space="preserve"><value>Laag</value></data>
+  <data name="Priority_Medium" xml:space="preserve"><value>Gemiddeld</value></data>
+  <data name="Priority_High" xml:space="preserve"><value>Hoog</value></data>
+  <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
+  <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>De open taak gaat naar {0}.</value></data>
 </root>

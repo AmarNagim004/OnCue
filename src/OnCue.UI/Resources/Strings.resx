@@ -937,4 +937,41 @@
   <data name="Note_NoProjectTasks" xml:space="preserve"><value>This project has no open tasks.</value></data>
   <data name="Note_TaskCount" xml:space="preserve"><value>{0} tasks</value></data>
   <data name="Note_TaskCountOne" xml:space="preserve"><value>1 task</value></data>
+  <data name="Project_Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Project_ModeStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Project_ModePro" xml:space="preserve"><value>Professional</value></data>
+  <data name="Project_ModeStandardHint" xml:space="preserve"><value>A simple list: tasks are open or done.</value></data>
+  <data name="Project_ModeProHint" xml:space="preserve"><value>A backlog board: Backlog, your own columns and Finished, with priorities, story points and sprints. Switching back to Standard keeps all of it.</value></data>
+  <data name="Project_TabBoard" xml:space="preserve"><value>Board · {0}</value></data>
+  <data name="Board_Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Board_Backlog" xml:space="preserve"><value>Backlog</value></data>
+  <data name="Board_InProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="Board_Finished" xml:space="preserve"><value>Finished</value></data>
+  <data name="Board_Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Board_NewColumn" xml:space="preserve"><value>New column</value></data>
+  <data name="Board_ColumnName" xml:space="preserve"><value>Column name</value></data>
+  <data name="Board_ColumnUp" xml:space="preserve"><value>Move column up</value></data>
+  <data name="Board_ColumnDown" xml:space="preserve"><value>Move column down</value></data>
+  <data name="Board_ColumnDelete" xml:space="preserve"><value>Delete column</value></data>
+  <data name="Board_ColumnDeleteMove" xml:space="preserve"><value>Its {0} open tasks move to {1}.</value></data>
+  <data name="Board_ColumnAdd" xml:space="preserve"><value>Add column</value></data>
+  <data name="Board_Lanes" xml:space="preserve"><value>Board columns</value></data>
+  <data name="Board_TaskCount" xml:space="preserve"><value>Tasks: {0}</value></data>
+  <data name="Board_PointsTotal" xml:space="preserve"><value>Story points: {0}</value></data>
+  <data name="Board_MoreFinished" xml:space="preserve"><value>Show {0} more</value></data>
+  <data name="Board_EmptyBacklog" xml:space="preserve"><value>Nothing in the backlog. Add a task above.</value></data>
+  <data name="Board_EmptyLane" xml:space="preserve"><value>Drag a task here.</value></data>
+  <data name="Board_MoveTo" xml:space="preserve"><value>Move to {0}</value></data>
+  <data name="Board_CapturePlaceholder" xml:space="preserve"><value>Add a task to the backlog…</value></data>
+  <data name="Task_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Task_Priority" xml:space="preserve"><value>Priority</value></data>
+  <data name="Task_Points" xml:space="preserve"><value>Story points</value></data>
+  <data name="Task_PointsHint" xml:space="preserve"><value>How big it is compared with other tasks. Tap again to clear.</value></data>
+  <data name="Priority_None" xml:space="preserve"><value>None</value></data>
+  <data name="Priority_Low" xml:space="preserve"><value>Low</value></data>
+  <data name="Priority_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Priority_High" xml:space="preserve"><value>High</value></data>
+  <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
+  <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>Its open task moves to {0}.</value></data>
 </root>

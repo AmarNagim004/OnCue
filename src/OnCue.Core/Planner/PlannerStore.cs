@@ -370,6 +370,52 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         return saved;
     }
 
+    /// <summary>Saves several tasks in one write (re-ranking a lane, moving tasks between columns or sprints).</summary>
+    public async Task<IReadOnlyList<PlanTask>> SaveTasksAsync(IReadOnlyList<PlanTask> tasks)
+    {
+        if (tasks.Count == 0)
+        {
+            return [];
+        }
+
+        var now = clock.GetUtcNow();
+        var saved = tasks.Select(t => Stamp(t, now)).ToList();
+        await storage.WriteAsync(TasksCollection,
+            saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
+            .ConfigureAwait(false);
+        lock (_gate)
+        {
+            foreach (var t in saved)
+            {
+                _tasks[t.Id] = t;
+            }
+        }
+
+        Changed?.Invoke();
+        return saved;
+    }
+
+    /// <summary>
+    /// Drag and drop on a board: moves a task into a lane (<see cref="ProjectBoard"/>), before <paramref name="beforeId"/>
+    /// or at the end. Into Finished ticks it off; out of Finished opens it again.
+    /// </summary>
+    public async Task<PlanTask?> MoveTaskAsync(Guid taskId, Guid lane, Guid? beforeId)
+    {
+        if (GetTask(taskId) is not { ProjectId: { } projectId } task || GetProject(projectId) is not { } project)
+        {
+            return null;
+        }
+
+        var laneTasks = ProjectBoard.InLane(InProject(projectId), project, lane);
+        var changed = ProjectBoard.Move(task, project, lane, laneTasks, beforeId, clock.GetUtcNow());
+        var saved = await SaveTasksAsync(changed).ConfigureAwait(false);
+        return saved.FirstOrDefault(t => t.Id == taskId);
+    }
+
+    /// <summary>A board column was removed: its tasks go to <paramref name="to"/> (null: Backlog), after the ones there.</summary>
+    public Task<IReadOnlyList<PlanTask>> MoveColumnTasksAsync(Guid projectId, Guid from, Guid? to) =>
+        SaveTasksAsync(InProject(projectId).Where(t => t.ColumnId == from).Select(t => t with { ColumnId = to, Rank = null }).ToList());
+
     public async Task<PlanTask?> SetDoneAsync(Guid id, bool done)
     {
         if (GetTask(id) is not { } task || task.IsDone == done)

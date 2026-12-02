@@ -1,0 +1,120 @@
+@implements IAsyncDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject UiInterop Ui
+@inject IHaptics Haptics
+@using OnCue.Core.Planner
+@*
+    A professional project's board: Backlog → its columns → Finished, each lane with its count and points. Wide
+    screens show the lanes side by side (scrolling sideways, with a visible scrollbar); phones show one lane at a
+    time with the lanes as chips on top (drop a card on a chip to move it there). Cards are dragged by initBoard in
+    oncue.js (mouse: straight away; touch: after a long press) and land through OnDrop.
+*@
+<div class="oc-board" @ref="_root" style="--pc: var(--event-@Project.Color)">
+    <div class="board-lane-tabs" role="tablist" aria-label="@L["Board_Lanes"]">
+        @foreach (var lane in _lanes)
+        {
+            var id = lane.Id;
+            var totals = _totals.GetValueOrDefault(id);
+            <button type="button" role="tab" aria-selected="@(id == _active ? "true" : "false")" class="board-lane-tab @(id == _active ? "is-active" : null)"
+                    data-lane-chip="@id" @onclick="() => _active = id">
+                <OcIcon Name="@PlanFormat.LaneIcon(lane)" Size="14" /> @PlanFormat.LaneName(lane, L) <span class="tabular">@totals.Count</span>
+            </button>
+        }
+    </div>
+
+    <div class="board-lanes">
+        @for (var li = 0; li < _lanes.Count; li++)
+        {
+            var lane = _lanes[li];
+            var name = PlanFormat.LaneName(lane, L);
+            var totals = _totals.GetValueOrDefault(lane.Id);
+            var tasks = _byLane.GetValueOrDefault(lane.Id) ?? [];
+            (Guid, string)? next = li < _lanes.Count - 1 ? (_lanes[li + 1].Id, PlanFormat.LaneName(_lanes[li + 1], L)) : null;
+            <section class="board-lane board-lane--@lane.Kind.ToString().ToLowerInvariant() @(lane.Id == _active ? "is-active" : null)" aria-label="@name">
+                <header class="board-lane-head">
+                    <OcIcon Name="@PlanFormat.LaneIcon(lane)" Size="15" />
+                    <span class="board-lane-name">@name</span>
+                    <span class="board-lane-count tabular" title="@L["Board_TaskCount", totals.Count]">@totals.Count</span>
+                    @if (totals.Points > 0)
+                    {
+                        <span class="board-lane-points tabular" title="@L["Board_PointsTotal", totals.Points]"><OcIcon Name="gauge" Size="12" /> @totals.Points</span>
+                    }
+                </header>
+                <div class="board-lane-body" data-lane-body="@lane.Id">
+                    @foreach (var t in tasks.Take(lane.Kind == LaneKind.Finished && !_showAllFinished ? FinishedShown : int.MaxValue))
+                    {
+                        <OcBoardCard @key="t.Id" Item="t" Project="Project" Next="next" SprintName="@SprintNameOf?.Invoke(t)" />
+                    }
+                    @if (lane.Kind == LaneKind.Finished && tasks.Count > FinishedShown)
+                    {
+                        <button type="button" class="board-more" @onclick="() => _showAllFinished = !_showAllFinished">
+                            @(_showAllFinished ? L["Common_Less"] : L["Board_MoreFinished", tasks.Count - FinishedShown])
+                        </button>
+                    }
+                    @if (tasks.Count == 0)
+                    {
+                        <p class="board-lane-empty">@L[lane.Kind == LaneKind.Backlog ? "Board_EmptyBacklog" : "Board_EmptyLane"]</p>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private const int FinishedShown = 8;
+    private ElementReference _root;
+    private DotNetObjectReference<OcBoard>? _self;
+    private IReadOnlyList<BoardLane> _lanes = [];
+    private Dictionary<Guid, IReadOnlyList<PlanTask>> _byLane = [];
+    private IReadOnlyDictionary<Guid, LaneTotals> _totals = new Dictionary<Guid, LaneTotals>();
+    private Guid _active = ProjectBoard.Backlog;
+    private bool _showAllFinished;
+
+    [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
+    /// <summary>The tasks to show (the project's, or only the active sprint's).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<PlanTask> Tasks { get; set; } = [];
+    /// <summary>A sprint label for a card (shown when the board isn't filtered to one sprint).</summary>
+    [Parameter] public Func<PlanTask, string?>? SprintNameOf { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _lanes = ProjectBoard.Lanes(Project);
+        _byLane = _lanes.ToDictionary(l => l.Id, l => ProjectBoard.InLane(Tasks, Project, l.Id));
+        _totals = ProjectBoard.Totals(Tasks, Project);
+        if (_lanes.All(l => l.Id != _active))
+        {
+            _active = ProjectBoard.Backlog;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await Ui.TryInvokeVoidAsync("initBoard", _root, _self);
+        }
+    }
+
+    [JSInvokable]
+    public void OnDragStart() => Haptics.Play(HapticKind.Selection);
+
+    [JSInvokable]
+    public async Task OnDrop(string taskId, string laneId, string? beforeId)
+    {
+        if (!Guid.TryParse(taskId, out var task) || !Guid.TryParse(laneId, out var lane))
+        {
+            return;
+        }
+
+        Haptics.Play(HapticKind.Impact);
+        await Planner.MoveTaskAsync(task, lane, Guid.TryParse(beforeId, out var before) ? before : null);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Ui.TryInvokeVoidAsync("disposeBoard", _root);
+        _self?.Dispose();
+    }
+}
