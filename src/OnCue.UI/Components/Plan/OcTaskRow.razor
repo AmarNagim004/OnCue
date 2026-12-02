@@ -4,7 +4,7 @@
 @inject ToastService Toasts
 @inject TimeProvider Clock
 @*
-    One to-do in a list. Ticking it plays the check animation, lets the row linger a moment (so you see it done),
+    One task in a list. Ticking it plays the check animation, lets the row linger a moment (so you see it done),
     then folds it away and saves; the list moves it to its done section. Linger="false" saves straight away (lists
     that keep done items in place). Tap the row for details; swipe left to delete (with undo).
 *@
@@ -51,6 +51,10 @@
                             {
                                 <span class="oc-task-tag" title="@L["Notes_Title"]"><OcIcon Name="notes" Size="13" /></span>
                             }
+                            @if (Links > 0)
+                            {
+                                <span class="oc-task-tag" title="@L["Task_LinkedNotesCount", Links]"><OcIcon Name="paperclip" Size="13" /> @Links</span>
+                            }
                             @if (ShowProject && Project is { } p)
                             {
                                 <span class="oc-task-project"><i style="background: var(--event-@p.Color)"></i>@p.Name</span>
@@ -85,7 +89,8 @@
     private string? ColorStyle => Project is { } p ? $"--task-color: var(--event-{p.Color})" : null;
     /// <summary>Went back to its project unfinished (shown until it gets a day again or is done).</summary>
     private DateOnly? Carried => !Done && Item.Date is null ? Item.CarriedOverFrom : null;
-    private bool HasMeta => Carried is not null || (ShowDue && Item.Date is not null) || (ShowLink && Item.EventId is not null) || Item.Notes is not null || (ShowProject && Project is not null);
+    private int Links => Planner.LinkedNotes(Item).Count;
+    private bool HasMeta => Links > 0 || Carried is not null || (ShowDue && Item.Date is not null) || (ShowLink && Item.EventId is not null) || Item.Notes is not null || (ShowProject && Project is not null);
 
     protected override void OnParametersSet()
     {

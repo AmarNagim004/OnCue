@@ -46,6 +46,37 @@ public static class PlanFormat
 
     public static string Mark(PlanProject p) => Mark(p.Emoji, p.Name);
 
+    /// <summary>A board lane's name: its own, or "Backlog", "In progress", "Finished", "Column".</summary>
+    public static string LaneName(BoardLane lane, IStringLocalizer<Strings> L) => lane.Kind switch
+    {
+        LaneKind.Backlog => L["Board_Backlog"],
+        LaneKind.Finished => L["Board_Finished"],
+        _ when lane.Name is { } name => name,
+        _ when lane.IsInProgress => L["Board_InProgress"],
+        _ => L["Board_Column"],
+    };
+
+    /// <summary>The lane's icon on the board and in the task sheet.</summary>
+    public static string LaneIcon(BoardLane lane) => lane.Kind switch
+    {
+        LaneKind.Backlog => "inbox",
+        LaneKind.Finished => "check",
+        _ => "columns",
+    };
+
+    public static string PriorityLabel(TaskPriority p, IStringLocalizer<Strings> L) => L[$"Priority_{p}"];
+
+    /// <summary>"1 task" / "3 tasks".</summary>
+    public static string TaskCount(int n, IStringLocalizer<Strings> L) => n == 1 ? L["Note_TaskCountOne"] : L["Note_TaskCount", n];
+
+    /// <summary>"1 point" / "8 points" / "6,5 points" (averages keep one decimal).</summary>
+    public static string PointCount(double n, IStringLocalizer<Strings> L) =>
+        n == 1 ? L["Sprint_PointOne"] : L["Sprint_Points", Math.Round(n, 1).ToString("0.#", CultureInfo.CurrentCulture)];
+
+    /// <summary>A sprint's size: "4 tasks · 18 points", or just the tasks when nothing is estimated.</summary>
+    public static string SprintSize(int tasks, int points, IStringLocalizer<Strings> L) =>
+        points > 0 ? L["Sprint_TasksAndPoints", TaskCount(tasks, L), PointCount(points, L)] : TaskCount(tasks, L);
+
     public static string Mark(Routine r) => Mark(r.Emoji, r.Name);
 
     /// <summary>First text element, so an emoji or accented letter isn't cut in half.</summary>
@@ -74,7 +105,7 @@ public static class PlanFormat
     public static readonly IReadOnlyList<string> RoutineEmoji =
         ["☀️", "🎒", "💼", "🏃", "🍳", "🌙", "🧹", "💊", "📦", "🚲", "☕", "✅"];
 
-    /// <summary>Progress of a to-do's steps (its note's checkboxes), or null when it has none.</summary>
+    /// <summary>Progress of a task's steps (its note's checkboxes), or null when it has none.</summary>
     public static (int Done, int Total)? Steps(PlanTask t)
     {
         var (done, total) = Core.Notes.NoteDocument.CheckProgress(t.Notes);

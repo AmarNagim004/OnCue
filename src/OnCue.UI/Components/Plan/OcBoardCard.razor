@@ -1,0 +1,76 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject PlanSheetService Sheets
+@inject TimeProvider Clock
+@using OnCue.Core.Planner
+@*
+    One task on a board: tick, title, then priority, points, sprint, due day, steps and linked notes. Tap opens
+    the task sheet; drag it (mouse straight away, touch after a long press) to another place or lane; "→" moves it
+    to the next lane. No swipe-to-delete here: it would fight the drag (delete from the sheet).
+*@
+<div class="board-card @(Item.IsDone ? "is-done" : null) @(Overdue ? "is-overdue" : null)" data-card="@Item.Id" style="--prio: var(--prio-@Item.Priority.ToString().ToLowerInvariant())">
+    <span class="board-card-action board-card-check">
+        <OcTaskCheck Checked="Item.IsDone" Color="@Project.Color" Label="@Item.Title" OnToggle="on => Planner.SetDoneAsync(Item.Id, on)" />
+    </span>
+    <button type="button" class="board-card-body" @onclick="() => Sheets.OpenTask(Item.Id)">
+        <span class="board-card-title">
+            @if (Item.Starred)
+            {
+                <span class="oc-task-star" aria-label="@L["Task_Starred"]"><OcIcon Name="star" Size="13" /></span>
+            }
+            @(string.IsNullOrWhiteSpace(Item.Title) ? L["Task_Untitled"] : Item.Title)
+        </span>
+        @if (HasMeta)
+        {
+            <span class="board-card-meta">
+                @if (Item.Priority != TaskPriority.None)
+                {
+                    <span class="board-prio" title="@L["Task_Priority"]"><OcIcon Name="flag" Size="12" /> @PlanFormat.PriorityLabel(Item.Priority, L)</span>
+                }
+                @if (Item.Points is { } pts)
+                {
+                    <span class="board-points tabular" title="@L["Task_Points"]">@pts</span>
+                }
+                @if (SprintName is { } sprint)
+                {
+                    <span class="oc-task-tag" title="@L["Sprint_Title"]"><OcIcon Name="zap" Size="12" /> @sprint</span>
+                }
+                @if (!Item.IsDone && Item.Date is { } date)
+                {
+                    <span class="oc-task-due @(Overdue ? "is-overdue" : date == Today ? "is-today" : null)">
+                        <OcIcon Name="@(Overdue ? "warning" : "calendar-day")" Size="12" /> @PlanFormat.Due(date, Today, L)
+                    </span>
+                }
+                @if (PlanFormat.Steps(Item) is { } steps)
+                {
+                    <span class="oc-task-tag @(steps.Done == steps.Total ? "is-complete" : null)"><OcIcon Name="list-checks" Size="12" /> @steps.Done/@steps.Total</span>
+                }
+                @if (Links > 0)
+                {
+                    <span class="oc-task-tag" title="@L["Task_LinkedNotesCount", Links]"><OcIcon Name="paperclip" Size="12" /> @Links</span>
+                }
+            </span>
+        }
+    </button>
+    @if (Next is { } next)
+    {
+        <button type="button" class="board-card-action board-card-next" title="@L["Board_MoveTo", next.Name]" aria-label="@L["Board_MoveTo", next.Name]"
+                @onclick="() => Planner.MoveTaskAsync(Item.Id, next.Id, null)">
+            <OcIcon Name="arrow-right" Size="16" />
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlanTask Item { get; set; } = default!;
+    [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
+    /// <summary>The lane "→" moves it to (null: none, it's finished).</summary>
+    [Parameter] public (Guid Id, string Name)? Next { get; set; }
+    /// <summary>The sprint it's in, when that's worth showing (the board shows everything, not just the sprint).</summary>
+    [Parameter] public string? SprintName { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private bool Overdue => !Item.IsDone && Item.Date is { } d && d < Today;
+    private int Links => Planner.LinkedNotes(Item).Count;
+    private bool HasMeta => Item.Priority != TaskPriority.None || Item.Points is not null || SprintName is not null
+                            || (!Item.IsDone && Item.Date is not null) || PlanFormat.Steps(Item) is not null || Links > 0;
+}

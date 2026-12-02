@@ -750,8 +750,8 @@
   <data name="AccountError_Server" xml:space="preserve"><value>Er ging iets mis op de server. Probeer het later opnieuw.</value></data>
   <data name="Common_New" xml:space="preserve"><value>Nieuw</value></data>
   <data name="Nav_Plan" xml:space="preserve"><value>Plan</value></data>
-  <data name="Event_Todos" xml:space="preserve"><value>To-do's</value></data>
-  <data name="Event_TodoPlaceholder" xml:space="preserve"><value>To-do hiervoor toevoegen…</value></data>
+  <data name="Event_Todos" xml:space="preserve"><value>Taken</value></data>
+  <data name="Event_TodoPlaceholder" xml:space="preserve"><value>Taak hiervoor toevoegen…</value></data>
   <data name="Event_InProject" xml:space="preserve"><value>In {0}</value></data>
   <data name="Note_New" xml:space="preserve"><value>Nieuwe notitie</value></data>
   <data name="Note_Untitled" xml:space="preserve"><value>Naamloze notitie</value></data>
@@ -768,15 +768,15 @@
   <data name="Note_Deleted" xml:space="preserve"><value>Notitie verwijderd</value></data>
   <data name="Note_Missing" xml:space="preserve"><value>Deze notitie bestaat niet meer.</value></data>
   <data name="Plan_Title" xml:space="preserve"><value>Plan</value></data>
-  <data name="Plan_CaptureLabel" xml:space="preserve"><value>Nieuwe to-do</value></data>
-  <data name="Plan_CapturePlaceholder" xml:space="preserve"><value>To-do toevoegen…</value></data>
-  <data name="Plan_CaptureToday" xml:space="preserve"><value>To-do voor vandaag…</value></data>
-  <data name="Plan_CaptureDay" xml:space="preserve"><value>To-do voor deze dag…</value></data>
+  <data name="Plan_CaptureLabel" xml:space="preserve"><value>Nieuwe taak</value></data>
+  <data name="Plan_CapturePlaceholder" xml:space="preserve"><value>Taak toevoegen…</value></data>
+  <data name="Plan_CaptureToday" xml:space="preserve"><value>Taak voor vandaag…</value></data>
+  <data name="Plan_CaptureDay" xml:space="preserve"><value>Taak voor deze dag…</value></data>
   <data name="Plan_CaptureAdd" xml:space="preserve"><value>Toevoegen</value></data>
   <data name="Plan_CaptureLiteral" xml:space="preserve"><value>Laten zoals getypt</value></data>
   <data name="Plan_CaptureHint" xml:space="preserve"><value>Probeer: Verslag inleveren vrijdag #Databases ! (een dag, een #project, ! voor een ster)</value></data>
   <data name="Plan_EmptyTitle" xml:space="preserve"><value>Je werk en studie op één plek</value></data>
-  <data name="Plan_EmptyBody" xml:space="preserve"><value>Maak een project per vak of werkstroom, noteer notities en to-do's en zie je voortgang groeien.</value></data>
+  <data name="Plan_EmptyBody" xml:space="preserve"><value>Maak een project per vak of werkstroom, noteer notities en taken en zie je voortgang groeien.</value></data>
   <data name="Plan_StartProject" xml:space="preserve"><value>Start een project</value></data>
   <data name="Plan_StartProjectBody" xml:space="preserve"><value>Een vak, een opdracht, een werkstroom. Koppel het aan je rooster.</value></data>
   <data name="Plan_StartNote" xml:space="preserve"><value>Schrijf een notitie</value></data>
@@ -784,7 +784,7 @@
   <data name="Plan_StartRoutine" xml:space="preserve"><value>Maak een routine</value></data>
   <data name="Plan_StartRoutineBody" xml:space="preserve"><value>Een checklist voor elke werk- of schooldag.</value></data>
   <data name="Plan_ProgressAria" xml:space="preserve"><value>{0} van {1} klaar</value></data>
-  <data name="Plan_HeroNothing" xml:space="preserve"><value>Niets gepland. Voeg hierboven een to-do toe.</value></data>
+  <data name="Plan_HeroNothing" xml:space="preserve"><value>Niets gepland. Voeg hierboven een taak toe.</value></data>
   <data name="Plan_HeroStart" xml:space="preserve"><value>Nog {0} te gaan. Dat lukt je.</value></data>
   <data name="Plan_HeroLeft" xml:space="preserve"><value>Nog {0}. Lekker bezig!</value></data>
   <data name="Plan_HeroAllDone" xml:space="preserve"><value>Alles klaar voor vandaag. Goed gedaan!</value></data>
@@ -799,7 +799,7 @@
   <data name="Plan_NotesEmpty" xml:space="preserve"><value>Nog geen notities. Schrijf er een.</value></data>
   <data name="Plan_Routines" xml:space="preserve"><value>Routines</value></data>
   <data name="Plan_RoutinesEmpty" xml:space="preserve"><value>Een checklist die terugkomt, bijvoorbeeld voor elke dienst.</value></data>
-  <data name="Plan_ProjectEmpty" xml:space="preserve"><value>Nog geen to-do's</value></data>
+  <data name="Plan_ProjectEmpty" xml:space="preserve"><value>Nog geen taken</value></data>
   <data name="Plan_AllDone" xml:space="preserve"><value>Alles klaar</value></data>
   <data name="Plan_OpenCount" xml:space="preserve"><value>{0} open</value></data>
   <data name="Plan_DeadlineToday" xml:space="preserve"><value>Vandaag inleveren</value></data>
@@ -807,10 +807,10 @@
   <data name="Plan_DaysLeft" xml:space="preserve"><value>Nog {0} dagen</value></data>
   <data name="Plan_DayLate" xml:space="preserve"><value>1 dag te laat</value></data>
   <data name="Plan_DaysLate" xml:space="preserve"><value>{0} dagen te laat</value></data>
-  <data name="Plan_TodoTitle" xml:space="preserve"><value>To-do</value></data>
-  <data name="Plan_TodoForDay" xml:space="preserve"><value>To-do's</value></data>
+  <data name="Plan_TodoTitle" xml:space="preserve"><value>Taken</value></data>
+  <data name="Plan_TodoForDay" xml:space="preserve"><value>Taken</value></data>
   <data name="Plan_Open" xml:space="preserve"><value>Plan</value></data>
-  <data name="Plan_AddForDay" xml:space="preserve"><value>To-do voor deze dag</value></data>
+  <data name="Plan_AddForDay" xml:space="preserve"><value>Taak voor deze dag</value></data>
   <data name="Project_New" xml:space="preserve"><value>Nieuw project</value></data>
   <data name="Project_Edit" xml:space="preserve"><value>Project bewerken</value></data>
   <data name="Project_Name" xml:space="preserve"><value>Naam</value></data>
@@ -822,7 +822,7 @@
   <data name="Project_Deadline" xml:space="preserve"><value>Deadline</value></data>
   <data name="Project_DeadlineClear" xml:space="preserve"><value>Deadline weghalen</value></data>
   <data name="Project_Link" xml:space="preserve"><value>Gekoppeld aan je agenda</value></data>
-  <data name="Project_LinkHint" xml:space="preserve"><value>Het project staat dan op Vandaag op dagen met zijn lessen of diensten, en to-do's kunnen "volgende les" af moeten.</value></data>
+  <data name="Project_LinkHint" xml:space="preserve"><value>Het project staat dan op Vandaag op dagen met zijn lessen of diensten, en taken kunnen "volgende les" af moeten.</value></data>
   <data name="Project_LinkCalendar" xml:space="preserve"><value>Agenda</value></data>
   <data name="Project_LinkNone" xml:space="preserve"><value>Niet gekoppeld</value></data>
   <data name="Project_LinkAny" xml:space="preserve"><value>Elke agenda</value></data>
@@ -844,17 +844,17 @@
   <data name="Project_StatDone" xml:space="preserve"><value>klaar</value></data>
   <data name="Project_StatOverdue" xml:space="preserve"><value>te laat</value></data>
   <data name="Project_WeekDone" xml:space="preserve"><value>{0} klaar in de laatste 7 dagen</value></data>
-  <data name="Project_WeekAria" xml:space="preserve"><value>To-do's klaar in de laatste 7 dagen: {0}</value></data>
+  <data name="Project_WeekAria" xml:space="preserve"><value>Taken klaar in de laatste 7 dagen: {0}</value></data>
   <data name="Project_Next" xml:space="preserve"><value>Volgende: {0}</value></data>
-  <data name="Project_TabTasks" xml:space="preserve"><value>To-do's · {0}</value></data>
+  <data name="Project_TabTasks" xml:space="preserve"><value>Taken · {0}</value></data>
   <data name="Project_TabNotes" xml:space="preserve"><value>Notities · {0}</value></data>
-  <data name="Project_CapturePlaceholder" xml:space="preserve"><value>To-do toevoegen aan {0}…</value></data>
-  <data name="Project_NoTasks" xml:space="preserve"><value>Nog geen to-do's</value></data>
+  <data name="Project_CapturePlaceholder" xml:space="preserve"><value>Taak toevoegen aan {0}…</value></data>
+  <data name="Project_NoTasks" xml:space="preserve"><value>Nog geen taken</value></data>
   <data name="Project_NoTasksBody" xml:space="preserve"><value>Voeg hierboven de eerste toe. Typ een dag zoals "vrijdag" om hem te plannen.</value></data>
   <data name="Project_AllDone" xml:space="preserve"><value>Alles hier is klaar.</value></data>
   <data name="Project_DoneCount" xml:space="preserve"><value>Klaar ({0})</value></data>
   <data name="Project_ClearDone" xml:space="preserve"><value>Opruimen</value></data>
-  <data name="Project_Cleared" xml:space="preserve"><value>Afgeronde to-do's opgeruimd: {0}</value></data>
+  <data name="Project_Cleared" xml:space="preserve"><value>Afgeronde taken opgeruimd: {0}</value></data>
   <data name="Routine_New" xml:space="preserve"><value>Nieuwe routine</value></data>
   <data name="Routine_Edit" xml:space="preserve"><value>Routine bewerken</value></data>
   <data name="Routine_Name" xml:space="preserve"><value>Naam</value></data>
@@ -882,10 +882,10 @@
   <data name="Routine_Missing" xml:space="preserve"><value>Deze routine bestaat niet meer.</value></data>
   <data name="Routine_Progress" xml:space="preserve"><value>{0} van {1} klaar</value></data>
   <data name="Routine_AllDone" xml:space="preserve"><value>Alles klaar. Fijne dag!</value></data>
-  <data name="Task_Title" xml:space="preserve"><value>To-do</value></data>
+  <data name="Task_Title" xml:space="preserve"><value>Taak</value></data>
   <data name="Task_TitleLabel" xml:space="preserve"><value>Wat moet er gebeuren</value></data>
   <data name="Task_TitlePlaceholder" xml:space="preserve"><value>Wat moet er gebeuren?</value></data>
-  <data name="Task_Untitled" xml:space="preserve"><value>Naamloze to-do</value></data>
+  <data name="Task_Untitled" xml:space="preserve"><value>Naamloze taak</value></data>
   <data name="Task_Star" xml:space="preserve"><value>Ster geven</value></data>
   <data name="Task_Unstar" xml:space="preserve"><value>Ster weghalen</value></data>
   <data name="Task_Starred" xml:space="preserve"><value>Met ster</value></data>
@@ -900,18 +900,18 @@
   <data name="Task_LinkedEvent" xml:space="preserve"><value>Gekoppeld aan een afspraak</value></data>
   <data name="Task_Project" xml:space="preserve"><value>Project</value></data>
   <data name="Task_Notes" xml:space="preserve"><value>Notities en stappen</value></data>
-  <data name="Task_NotesHint" xml:space="preserve"><value>Checklistregels zijn de stappen van de to-do; de lijst laat zien hoeveel er klaar zijn.</value></data>
+  <data name="Task_NotesHint" xml:space="preserve"><value>Checklistregels zijn de stappen van de taak; de lijst laat zien hoeveel er klaar zijn.</value></data>
   <data name="Task_CreatedAt" xml:space="preserve"><value>Toegevoegd {0}</value></data>
   <data name="Task_CompletedAt" xml:space="preserve"><value>Klaar {0}</value></data>
-  <data name="Task_Deleted" xml:space="preserve"><value>To-do verwijderd</value></data>
+  <data name="Task_Deleted" xml:space="preserve"><value>Taak verwijderd</value></data>
   <data name="Project_Tags" xml:space="preserve"><value>Labels</value></data>
   <data name="Project_TagNew" xml:space="preserve"><value>Nieuw label</value></data>
   <data name="Project_TagsHint" xml:space="preserve"><value>Groepeer projecten, bijv. School of Werk, en filter erop in Plan.</value></data>
   <data name="Project_TagSchool" xml:space="preserve"><value>School</value></data>
   <data name="Project_TagWork" xml:space="preserve"><value>Werk</value></data>
-  <data name="Project_CarryOver" xml:space="preserve"><value>Onafgemaakte to-do's gaan terug naar het project</value></data>
-  <data name="Project_CarryOverLinked" xml:space="preserve"><value>Een to-do voor een dag die niet af is als de lessen of de dienst van die dag voorbij zijn, verdwijnt van Vandaag en gaat terug naar dit project.</value></data>
-  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>Een to-do voor een dag die aan het eind van die dag niet af is, verdwijnt van Vandaag en gaat terug naar dit project. Koppel een agenda om het eind van je school- of werkdag te gebruiken.</value></data>
+  <data name="Project_CarryOver" xml:space="preserve"><value>Onafgemaakte taken gaan terug naar het project</value></data>
+  <data name="Project_CarryOverLinked" xml:space="preserve"><value>Een taak voor een dag die niet af is als de lessen of de dienst van die dag voorbij zijn, verdwijnt van Vandaag en gaat terug naar dit project.</value></data>
+  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>Een taak voor een dag die aan het eind van die dag niet af is, verdwijnt van Vandaag en gaat terug naar dit project. Koppel een agenda om het eind van je school- of werkdag te gebruiken.</value></data>
   <data name="Plan_FilterProjects" xml:space="preserve"><value>Projecten filteren</value></data>
   <data name="Plan_FilterAll" xml:space="preserve"><value>Alle</value></data>
   <data name="Plan_FilterCalendar" xml:space="preserve"><value>Projecten gekoppeld aan {0}</value></data>
@@ -921,8 +921,111 @@
   <data name="Plan_CaptureNoProject" xml:space="preserve"><value>Geen project</value></data>
   <data name="Plan_CarriedToast" xml:space="preserve"><value>Niet af, terug in hun project: {0}</value></data>
   <data name="Task_CarriedFrom" xml:space="preserve"><value>Niet af: {0}</value></data>
-  <data name="Task_CarriedBack" xml:space="preserve"><value>Gepland: {0}. Niet af, dus terug naar het project; kies een dag om hem opnieuw te plannen.</value></data>
-  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In een project gaat een to-do die aan het eind van zijn dag niet af is terug naar dat project.</value></data>
-  <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Niet af als de dag voorbij is? Dan gaat hij terug naar {0}.</value></data>
-  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} houdt onafgemaakte to-do's op Vandaag, als te laat.</value></data>
+  <data name="Task_CarriedBack" xml:space="preserve"><value>Gepland: {0}. Niet af, dus terug naar het project; kies een dag om de taak opnieuw te plannen.</value></data>
+  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In een project gaat een taak die aan het eind van de geplande dag niet af is terug naar dat project.</value></data>
+  <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Niet af als de dag voorbij is? Dan gaat de taak terug naar {0}.</value></data>
+  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} houdt onafgemaakte taken op Vandaag, als te laat.</value></data>
+  <data name="Task_LinkedNotes" xml:space="preserve"><value>Gekoppelde notities</value></data>
+  <data name="Task_LinksNeedProject" xml:space="preserve"><value>Zet de taak in een project om notities uit dat project eraan te koppelen.</value></data>
+  <data name="Task_UnlinkNote" xml:space="preserve"><value>Notitie loskoppelen</value></data>
+  <data name="Task_LinkNote" xml:space="preserve"><value>Notitie koppelen</value></data>
+  <data name="Task_NoProjectNotes" xml:space="preserve"><value>{0} heeft nog geen notities. Maak er een met Nieuwe notitie.</value></data>
+  <data name="Task_LinkedNotesCount" xml:space="preserve"><value>Gekoppelde notities: {0}</value></data>
+  <data name="Note_Tasks" xml:space="preserve"><value>Taken</value></data>
+  <data name="Note_TasksHint" xml:space="preserve"><value>Koppel deze notitie aan taken in het project, zoals de aantekeningen bij een opdracht.</value></data>
+  <data name="Note_LinkTask" xml:space="preserve"><value>Taak koppelen</value></data>
+  <data name="Note_NoProjectTasks" xml:space="preserve"><value>Dit project heeft geen open taken.</value></data>
+  <data name="Note_TaskCount" xml:space="preserve"><value>{0} taken</value></data>
+  <data name="Note_TaskCountOne" xml:space="preserve"><value>1 taak</value></data>
+  <data name="Project_Mode" xml:space="preserve"><value>Modus</value></data>
+  <data name="Project_ModeStandard" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Project_ModePro" xml:space="preserve"><value>Professioneel</value></data>
+  <data name="Project_ModeStandardHint" xml:space="preserve"><value>Een eenvoudige lijst: taken zijn open of klaar.</value></data>
+  <data name="Project_ModeProHint" xml:space="preserve"><value>Een backlogbord: Backlog, je eigen kolommen en Afgerond, met prioriteiten, storypoints en sprints. Terug naar Standaard bewaart alles.</value></data>
+  <data name="Project_TabBoard" xml:space="preserve"><value>Bord · {0}</value></data>
+  <data name="Board_Columns" xml:space="preserve"><value>Kolommen</value></data>
+  <data name="Board_Backlog" xml:space="preserve"><value>Backlog</value></data>
+  <data name="Board_InProgress" xml:space="preserve"><value>Bezig</value></data>
+  <data name="Board_Finished" xml:space="preserve"><value>Afgerond</value></data>
+  <data name="Board_Column" xml:space="preserve"><value>Kolom</value></data>
+  <data name="Board_NewColumn" xml:space="preserve"><value>Nieuwe kolom</value></data>
+  <data name="Board_ColumnName" xml:space="preserve"><value>Naam van de kolom</value></data>
+  <data name="Board_ColumnUp" xml:space="preserve"><value>Kolom omhoog</value></data>
+  <data name="Board_ColumnDown" xml:space="preserve"><value>Kolom omlaag</value></data>
+  <data name="Board_ColumnDelete" xml:space="preserve"><value>Kolom verwijderen</value></data>
+  <data name="Board_ColumnDeleteMove" xml:space="preserve"><value>De {0} open taken gaan naar {1}.</value></data>
+  <data name="Board_ColumnAdd" xml:space="preserve"><value>Kolom toevoegen</value></data>
+  <data name="Board_Lanes" xml:space="preserve"><value>Kolommen van het bord</value></data>
+  <data name="Board_TaskCount" xml:space="preserve"><value>Taken: {0}</value></data>
+  <data name="Board_PointsTotal" xml:space="preserve"><value>Storypoints: {0}</value></data>
+  <data name="Board_MoreFinished" xml:space="preserve"><value>Nog {0} tonen</value></data>
+  <data name="Board_EmptyBacklog" xml:space="preserve"><value>Niets in de backlog. Voeg hierboven een taak toe.</value></data>
+  <data name="Board_EmptyLane" xml:space="preserve"><value>Sleep hier een taak heen.</value></data>
+  <data name="Board_MoveTo" xml:space="preserve"><value>Verplaatsen naar {0}</value></data>
+  <data name="Board_CapturePlaceholder" xml:space="preserve"><value>Taak aan de backlog toevoegen…</value></data>
+  <data name="Task_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Task_Priority" xml:space="preserve"><value>Prioriteit</value></data>
+  <data name="Task_Points" xml:space="preserve"><value>Storypoints</value></data>
+  <data name="Task_PointsHint" xml:space="preserve"><value>Hoe groot de taak is vergeleken met andere taken. Tik nog eens om te wissen.</value></data>
+  <data name="Priority_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Priority_Low" xml:space="preserve"><value>Laag</value></data>
+  <data name="Priority_Medium" xml:space="preserve"><value>Gemiddeld</value></data>
+  <data name="Priority_High" xml:space="preserve"><value>Hoog</value></data>
+  <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
+  <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>De open taak gaat naar {0}.</value></data>
+  <data name="Plan_Views" xml:space="preserve"><value>Vandaag of een project tonen</value></data>
+  <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} klaar</value></data>
+  <data name="Plan_OpenProject" xml:space="preserve"><value>Project openen</value></data>
+  <data name="Board_CaptureSprint" xml:space="preserve"><value>Taak aan {0} toevoegen…</value></data>
+  <data name="Board_Scope" xml:space="preserve"><value>Op het bord tonen</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Alles</value></data>
+  <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
+  <data name="Project_TabSprintActive" xml:space="preserve"><value>Actieve sprint</value></data>
+  <data name="Sprint_None" xml:space="preserve"><value>Geen</value></data>
+  <data name="Sprint_Plan" xml:space="preserve"><value>Sprint plannen</value></data>
+  <data name="Sprint_Edit" xml:space="preserve"><value>Sprint bewerken</value></data>
+  <data name="Sprint_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Sprint_StartDate" xml:space="preserve"><value>Eerste dag</value></data>
+  <data name="Sprint_EndDate" xml:space="preserve"><value>Laatste dag</value></data>
+  <data name="Sprint_Length" xml:space="preserve"><value>{0} dagen</value></data>
+  <data name="Sprint_LengthOne" xml:space="preserve"><value>1 dag</value></data>
+  <data name="Sprint_Goal" xml:space="preserve"><value>Doel</value></data>
+  <data name="Sprint_GoalPlaceholder" xml:space="preserve"><value>Wat moet deze sprint opleveren?</value></data>
+  <data name="Sprint_Tasks" xml:space="preserve"><value>Taken in deze sprint</value></data>
+  <data name="Sprint_NoTasks" xml:space="preserve"><value>Dit project heeft nog geen open taken. Zet er eerst een paar op de backlog.</value></data>
+  <data name="Sprint_Delete" xml:space="preserve"><value>Sprint verwijderen</value></data>
+  <data name="Sprint_Deleted" xml:space="preserve"><value>{0} verwijderd</value></data>
+  <data name="Sprint_DefaultName" xml:space="preserve"><value>Sprint {0}</value></data>
+  <data name="Sprint_Start" xml:space="preserve"><value>Sprint starten</value></data>
+  <data name="Sprint_Started" xml:space="preserve"><value>{0} gestart</value></data>
+  <data name="Sprint_Close" xml:space="preserve"><value>Sprint afsluiten</value></data>
+  <data name="Sprint_Closed" xml:space="preserve"><value>{0} afgesloten</value></data>
+  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} taken zijn niet af. Waar gaan ze heen?</value></data>
+  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 taak is niet af. Waar gaat die heen?</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Alles is af. Deze sprint afsluiten?</value></data>
+  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Terug naar de backlog</value></data>
+  <data name="Sprint_DaysLeft" xml:space="preserve"><value>Nog {0} dagen</value></data>
+  <data name="Sprint_LastDay" xml:space="preserve"><value>Laatste dag</value></data>
+  <data name="Sprint_Ended" xml:space="preserve"><value>Tijd is om</value></data>
+  <data name="Sprint_PointsDone" xml:space="preserve"><value>punten af</value></data>
+  <data name="Sprint_TasksDone" xml:space="preserve"><value>taken af</value></data>
+  <data name="Sprint_Left" xml:space="preserve"><value>te gaan</value></data>
+  <data name="Sprint_TaskCount" xml:space="preserve"><value>taken in sprint</value></data>
+  <data name="Sprint_Empty" xml:space="preserve"><value>Nog geen taken in deze sprint. Bewerk hem om taken van de backlog te kiezen.</value></data>
+  <data name="Sprint_Planned" xml:space="preserve"><value>Gepland</value></data>
+  <data name="Sprint_EmptyTitle" xml:space="preserve"><value>Nog geen sprints</value></data>
+  <data name="Sprint_EmptyBody" xml:space="preserve"><value>Een sprint is een korte periode, vaak twee weken, met een doel en een set taken van de backlog.</value></data>
+  <data name="Sprint_Finished" xml:space="preserve"><value>Afgeronde sprints</value></data>
+  <data name="Sprint_AverageVelocity" xml:space="preserve"><value>Gemiddeld {0}</value></data>
+  <data name="Sprint_TasksAndPoints" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sprint_Points" xml:space="preserve"><value>{0} punten</value></data>
+  <data name="Sprint_PointOne" xml:space="preserve"><value>1 punt</value></data>
+  <data name="Burndown_Remaining" xml:space="preserve"><value>Te gaan</value></data>
+  <data name="Burndown_Ideal" xml:space="preserve"><value>Ideaal</value></data>
+  <data name="Burndown_InPoints" xml:space="preserve"><value>in punten</value></data>
+  <data name="Burndown_InTasks" xml:space="preserve"><value>in taken</value></data>
+  <data name="Burndown_ShowTable" xml:space="preserve"><value>Als tabel tonen</value></data>
+  <data name="Burndown_Day" xml:space="preserve"><value>Dag</value></data>
+  <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} van {1} te gaan</value></data>
 </root>

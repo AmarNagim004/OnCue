@@ -453,7 +453,7 @@ public sealed class AccountSyncTests : IDisposable
         Assert.Equal("MissingHeader", (await response.Content.ReadFromJsonAsync<ApiError>())?.Error);
     }
 
-    // ---------------------------------------------------------------- Plan (to-dos, projects, notes, routines)
+    // ---------------------------------------------------------------- Plan (tasks, projects, notes, routines)
 
     [Fact]
     public async Task Plan_projects_todos_notes_and_routine_ticks_reach_the_web_and_come_back()

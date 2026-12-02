@@ -8,7 +8,7 @@ using static OnCue.Core.Tests.Fixtures;
 
 namespace OnCue.Core.Tests.Planner;
 
-/// <summary>Project tags, the project filter, and unfinished to-dos going back to their project after the day.</summary>
+/// <summary>Project tags, the project filter, and unfinished tasks going back to their project after the day.</summary>
 public sealed class PlanRolloverTests
 {
     // Wednesday 2 December 2026, 09:00 in Amsterdam.

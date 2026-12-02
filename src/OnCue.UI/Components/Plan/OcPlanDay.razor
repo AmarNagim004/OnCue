@@ -4,8 +4,8 @@
 @inject TimeProvider Clock
 @using OnCue.Core.Planner
 @*
-    A day's to-dos where the calendar is: on Today (routines, projects with events today, to-dos due or overdue,
-    a quick add for today) and on Calendar (the selected day's to-dos; the quick add opens on demand).
+    A day's tasks where the calendar is: on Today (routines, projects with events today, tasks due or overdue,
+    a quick add for today) and on Calendar (the selected day's tasks; the quick add opens on demand).
 *@
 @if (Planner.IsLoaded && (Full || _tasks.Count > 0 || _routines.Count > 0 || _adding))
 {

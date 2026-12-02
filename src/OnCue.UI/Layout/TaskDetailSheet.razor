@@ -6,9 +6,10 @@
 @inject ToastService Toasts
 @inject TimeProvider Clock
 @inject UiInterop Ui
+@inject NavigationManager Nav
 @using OnCue.Core.Planner
 @*
-    A to-do's details as a sheet (a panel on the right on desktop): tick it, rename it, star it, pick its day
+    A task's details as a sheet (a panel on the right on desktop): tick it, rename it, star it, pick its day
     (quick picks include the project's next class and the next shift of each work schedule), its project, the
     event it belongs to, and notes whose checkboxes are its steps. Everything saves as you go.
 *@
@@ -106,6 +107,130 @@
                     </p>
                 </section>
 
+                @* ---- Board (professional projects) ---- *@
+                @if (project is { IsProfessional: true })
+                {
+                    var lane = ProjectBoard.LaneOf(t, project);
+                    <section class="task-section" aria-labelledby="task-status-h">
+                        <h4 id="task-status-h" class="task-section-title"><OcIcon Name="columns" Size="15" /> @L["Task_Status"]</h4>
+                        <div class="task-chips" role="group" aria-labelledby="task-status-h">
+                            @foreach (var l in ProjectBoard.Lanes(project))
+                            {
+                                var laneId = l.Id;
+                                <OcChip Label="@PlanFormat.LaneName(l, L)" Icon="@PlanFormat.LaneIcon(l)" Selected="@(lane == laneId)"
+                                        SelectedChanged="@(_ => MoveToLaneAsync(laneId))" />
+                            }
+                        </div>
+                    </section>
+                    <section class="task-section" aria-labelledby="task-prio-h">
+                        <h4 id="task-prio-h" class="task-section-title"><OcIcon Name="flag" Size="15" /> @L["Task_Priority"]</h4>
+                        <div class="task-chips task-prio" role="radiogroup" aria-labelledby="task-prio-h">
+                            @foreach (var p in Enum.GetValues<TaskPriority>())
+                            {
+                                var prio = p;
+                                <button type="button" role="radio" aria-checked="@(t.Priority == prio ? "true" : "false")"
+                                        class="prio-chip @(t.Priority == prio ? "is-selected" : null)" style="--prio: var(--prio-@prio.ToString().ToLowerInvariant())"
+                                        @onclick="() => UpdateAsync(x => x with { Priority = prio })">
+                                    @if (prio != TaskPriority.None)
+                                    {
+                                        <OcIcon Name="flag" Size="13" />
+                                    }
+                                    @PlanFormat.PriorityLabel(prio, L)
+                                </button>
+                            }
+                        </div>
+                    </section>
+                    <section class="task-section" aria-labelledby="task-points-h">
+                        <h4 id="task-points-h" class="task-section-title"><OcIcon Name="gauge" Size="15" /> @L["Task_Points"]</h4>
+                        <div class="task-points" role="radiogroup" aria-labelledby="task-points-h">
+                            @foreach (var n in ProjectBoard.PointScale)
+                            {
+                                var pts = n;
+                                <button type="button" role="radio" aria-checked="@(t.Points == pts ? "true" : "false")" class="points-chip tabular @(t.Points == pts ? "is-selected" : null)"
+                                        @onclick="() => UpdateAsync(x => x with { Points = x.Points == pts ? null : pts })">@pts</button>
+                            }
+                        </div>
+                        <p class="task-hint">@L["Task_PointsHint"]</p>
+                    </section>
+                    var sprints = Planner.SprintsOf(project.Id).Where(s => !s.IsClosed || s.Id == t.SprintId).ToList();
+                    @if (sprints.Count > 0)
+                    {
+                        <section class="task-section" aria-labelledby="task-sprint-h">
+                            <h4 id="task-sprint-h" class="task-section-title"><OcIcon Name="zap" Size="15" /> @L["Sprint_Title"]</h4>
+                            <div class="task-chips" role="group" aria-labelledby="task-sprint-h">
+                                <OcChip Label="@L["Sprint_None"]" Selected="@(t.SprintId is null)" SelectedChanged="@(_ => UpdateAsync(x => x with { SprintId = null }))" />
+                                @foreach (var s in sprints)
+                                {
+                                    var sprintId = s.Id;
+                                    <OcChip Label="@s.Name" Icon="@(s.IsActive ? "zap" : null)" Selected="@(t.SprintId == sprintId)"
+                                            SelectedChanged="@(_ => UpdateAsync(x => x with { SprintId = sprintId }))" />
+                                }
+                            </div>
+                        </section>
+                    }
+                }
+
+                @* ---- Linked notes ---- *@
+                <section class="task-section" aria-labelledby="task-links-h">
+                    @{ var linkedNotes = Planner.LinkedNotes(t); }
+                    <h4 id="task-links-h" class="task-section-title">
+                        <OcIcon Name="paperclip" Size="15" /> @L["Task_LinkedNotes"]
+                        @if (linkedNotes.Count > 0)
+                        {
+                            <span class="task-count tabular">@linkedNotes.Count</span>
+                        }
+                    </h4>
+                    @if (project is null)
+                    {
+                        <p class="task-hint">@L["Task_LinksNeedProject"]</p>
+                    }
+                    else
+                    {
+                        @if (linkedNotes.Count > 0)
+                        {
+                            <ul class="task-links">
+                                @foreach (var n in linkedNotes)
+                                {
+                                    var noteId = n.Id;
+                                    <li class="task-link" style="@(n.Color is null ? null : $"--nc: var(--event-{n.Color})")">
+                                        <button type="button" class="task-link-open" @onclick="() => OpenNoteAsync(noteId, false)">
+                                            <OcIcon Name="notes" Size="16" />
+                                            <span class="task-link-title">@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])</span>
+                                        </button>
+                                        <OcIconButton Icon="close" Label="@L["Task_UnlinkNote"]" Small OnClick="() => SetNoteLinkAsync(noteId, false)" />
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (_pickNotes)
+                        {
+                            var choices = Planner.NotesIn(project.Id);
+                            <div class="link-picker" role="group" aria-label="@L["Task_LinkNote"]">
+                                @foreach (var n in choices)
+                                {
+                                    var noteId = n.Id;
+                                    var on = t.NoteIds.Contains(noteId);
+                                    <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="link-choice @(on ? "is-on" : null)"
+                                            @onclick="() => SetNoteLinkAsync(noteId, !on)">
+                                        <span class="link-choice-box"><OcIcon Name="check" Size="13" /></span>
+                                        <span class="link-choice-text">@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])</span>
+                                    </button>
+                                }
+                                @if (choices.Count == 0)
+                                {
+                                    <p class="task-hint">@L["Task_NoProjectNotes", project.Name]</p>
+                                }
+                            </div>
+                        }
+                        <div class="task-link-actions">
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="@(_pickNotes ? "check" : "paperclip")" OnClick="() => _pickNotes = !_pickNotes">
+                                @(_pickNotes ? L["Common_Done"] : L["Task_LinkNote"])
+                            </OcButton>
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="NewNoteAsync">@L["Note_New"]</OcButton>
+                        </div>
+                    }
+                </section>
+
                 @* ---- Notes / steps ---- *@
                 <section class="task-section" aria-labelledby="task-notes-h">
                     <h4 id="task-notes-h" class="task-section-title">
@@ -137,6 +262,7 @@
     private ElementReference _titleInput;
     private OcNoteEditor? _notes;
     private bool _focusTitle;
+    private bool _pickNotes;
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
@@ -165,6 +291,11 @@
             }
 
             EventSheet.Close();
+            if (_task?.Id != id)
+            {
+                _pickNotes = false;
+            }
+
             _task = task;
             _title = task.Title;
             _open = true;
@@ -330,6 +461,50 @@
     {
         var day = PlanFormat.Due(e.LocalStartDate(Clock.LocalTimeZone), Today, L);
         return e.IsAllDay ? day : $"{day} {UiFormat.Time(e.Start, Clock.LocalTimeZone)}";
+    }
+
+    private async Task MoveToLaneAsync(Guid lane)
+    {
+        if (_task is { ProjectId: { } pid } task && Planner.GetProject(pid) is { } project && ProjectBoard.LaneOf(task, project) != lane)
+        {
+            _task = await Planner.MoveTaskAsync(task.Id, lane, null) ?? _task;
+        }
+    }
+
+    private async Task SetNoteLinkAsync(Guid noteId, bool on)
+    {
+        if (_task is not null)
+        {
+            _task = await Planner.SetNoteLinkAsync(_task.Id, noteId, on) ?? _task;
+        }
+    }
+
+    /// <summary>A new note in the task's project, linked to it and opened (back comes back to this task).</summary>
+    private async Task NewNoteAsync()
+    {
+        if (_task?.ProjectId is not { } projectId)
+        {
+            return;
+        }
+
+        var note = await Planner.SaveNoteAsync(new PlanNote { ProjectId = projectId });
+        await SetNoteLinkAsync(note.Id, true);
+        await OpenNoteAsync(note.Id, true);
+    }
+
+    private async Task OpenNoteAsync(Guid noteId, bool isNew)
+    {
+        if (_task is not { } task)
+        {
+            return;
+        }
+
+        await FlushAsync();
+        Sheets.NoteReturnHref = Nav.ToBaseRelativePath(Nav.Uri);
+        _open = false;
+        _pickNotes = false;
+        Sheets.CloseTask();
+        Nav.NavigateTo($"plan/notes/{noteId}?task={task.Id}{(isNew ? "&new=1" : null)}");
     }
 
     private void OpenEvent(string id)

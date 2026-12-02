@@ -1,0 +1,162 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject TimeProvider Clock
+@inject ToastService Toasts
+@using OnCue.Core.Planner
+@*
+    Plan or edit a sprint: name, first and last day (two weeks after the last sprint by default), goal, and which
+    of the project's open tasks are in it (in board order, with the running total). Tasks already in another sprint
+    say so; ticking one moves it here. A sprint that hasn't finished can be deleted (its tasks go back to the backlog).
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="v => IsOpenChanged.InvokeAsync(v)" Title="@(Sprint is null ? L["Sprint_Plan"] : L["Sprint_Edit"])" Snaps="[1.0]">
+    <HeaderEnd>
+        <OcButton Size="ButtonSize.Sm" OnClick="SaveAsync" Disabled="@(_name.Trim().Length == 0)">@L["Common_Save"]</OcButton>
+    </HeaderEnd>
+    <ChildContent>
+        <div class="sprint-editor" style="--pc: var(--event-@Project.Color)">
+            <OcTextField Label="@L["Sprint_Name"]" @bind-Value="_name" EnterKeyHint="done" />
+            <div class="sprint-dates">
+                <label class="oc-field-label" for="sprint-start">@L["Sprint_StartDate"]
+                    <input id="sprint-start" type="date" class="oc-select" value="@Iso(_start)" @onchange="e => _start = Parse(e) ?? _start" />
+                </label>
+                <label class="oc-field-label" for="sprint-end">@L["Sprint_EndDate"]
+                    <input id="sprint-end" type="date" class="oc-select" value="@Iso(_end)" min="@Iso(_start)" @onchange="e => _end = Parse(e) ?? _end" />
+                </label>
+            </div>
+            <p class="project-link-hint">@(_end <= _start ? L["Sprint_LengthOne"] : L["Sprint_Length", _end.DayNumber - _start.DayNumber + 1])</p>
+            <OcTextField Label="@L["Sprint_Goal"]" @bind-Value="_goal" Placeholder="@L["Sprint_GoalPlaceholder"]" Multiline Rows="2" />
+
+            <div class="project-editor-group">
+                <span class="oc-field-label" id="sprint-tasks-h">
+                    <OcIcon Name="list-checks" Size="14" /> @L["Sprint_Tasks"]
+                    <span class="task-count tabular">@PlanFormat.SprintSize(_picked.Count, InPoints ? PickedPoints : 0, L)</span>
+                </span>
+                @if (_choices.Count == 0)
+                {
+                    <p class="task-hint">@L["Sprint_NoTasks"]</p>
+                }
+                else
+                {
+                    <div class="link-picker sprint-picker" role="group" aria-labelledby="sprint-tasks-h">
+                        @foreach (var t in _choices)
+                        {
+                            var id = t.Id;
+                            var on = _picked.Contains(id);
+                            var elsewhere = t.SprintId is { } sid && sid != Sprint?.Id ? Planner.GetSprint(sid) : null;
+                            <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="link-choice @(on ? "is-on" : null)" @onclick="() => Toggle(id)">
+                                <span class="link-choice-box"><OcIcon Name="check" Size="13" /></span>
+                                <span class="link-choice-text">@(t.Title.Length > 0 ? t.Title : L["Task_Untitled"])</span>
+                                @if (elsewhere is { IsClosed: false } other && !on)
+                                {
+                                    <span class="sprint-pick-other">@other.Name</span>
+                                }
+                                @if (t.Priority != TaskPriority.None)
+                                {
+                                    <span class="board-prio" style="--prio: var(--prio-@t.Priority.ToString().ToLowerInvariant())"><OcIcon Name="flag" Size="12" /></span>
+                                }
+                                @if (t.Points is { } pts)
+                                {
+                                    <span class="board-points tabular">@pts</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            @if (Sprint is { IsClosed: false } existing)
+            {
+                <div class="project-editor-danger">
+                    <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="() => DeleteAsync(existing)">@L["Sprint_Delete"]</OcButton>
+                </div>
+            }
+        </div>
+    </ChildContent>
+</OcSheet>
+
+@code {
+    private string _name = "";
+    private string _goal = "";
+    private DateOnly _start;
+    private DateOnly _end;
+    private HashSet<Guid> _picked = [];
+    private IReadOnlyList<PlanTask> _choices = [];
+    private bool _wasOpen;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter, EditorRequired] public PlanProject Project { get; set; } = default!;
+    /// <summary>Null: plan a new sprint.</summary>
+    [Parameter] public Sprint? Sprint { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    private bool InPoints => _choices.Any(t => t.Points is > 0);
+    private int PickedPoints => _choices.Where(t => _picked.Contains(t.Id)).Sum(t => t.Points ?? 0);
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            var sprints = Planner.SprintsOf(Project.Id);
+            var (start, end) = SprintMath.NextDates(sprints.Where(s => s.Id != Sprint?.Id), Today);
+            _name = Sprint?.Name ?? L["Sprint_DefaultName", sprints.Count + 1];
+            _goal = Sprint?.Goal ?? "";
+            _start = Sprint?.Start ?? start;
+            _end = Sprint?.End ?? end;
+            var tasks = Planner.InProject(Project.Id);
+            // Open tasks in board order (the backlog first), plus what's finished in this sprint already.
+            _choices = ProjectBoard.Order(tasks.Where(t => !t.IsDone))
+                .Concat(tasks.Where(t => t.IsDone && Sprint is not null && t.SprintId == Sprint.Id))
+                .ToList();
+            _picked = Sprint is null ? [] : tasks.Where(t => t.SprintId == Sprint.Id).Select(t => t.Id).ToHashSet();
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    private void Toggle(Guid id)
+    {
+        if (!_picked.Remove(id))
+        {
+            _picked.Add(id);
+        }
+    }
+
+    private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static DateOnly? Parse(ChangeEventArgs e) =>
+        DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    private async Task SaveAsync()
+    {
+        if (_name.Trim().Length == 0)
+        {
+            return;
+        }
+
+        var saved = await Planner.SaveSprintAsync((Sprint ?? new Sprint { ProjectId = Project.Id }) with
+        {
+            Name = _name,
+            Goal = _goal,
+            Start = _start,
+            End = _end < _start ? _start : _end,
+        });
+        await Planner.SetSprintTasksAsync(saved.Id, _picked);
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private async Task DeleteAsync(Sprint sprint)
+    {
+        var tasks = Planner.InSprint(sprint.Id);
+        if (await Planner.DeleteSprintAsync(sprint.Id) is not { } removed)
+        {
+            return;
+        }
+
+        await IsOpenChanged.InvokeAsync(false);
+        Toasts.Show(L["Sprint_Deleted", removed.Name], ToastKind.Neutral, L["Common_Undo"], async () =>
+        {
+            await Planner.SaveSprintAsync(removed);
+            await Planner.SaveTasksAsync(tasks.Select(t => Planner.GetTask(t.Id) is { } now ? now with { SprintId = removed.Id } : t).ToList());
+        });
+    }
+}

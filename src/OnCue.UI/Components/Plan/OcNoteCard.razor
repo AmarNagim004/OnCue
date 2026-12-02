@@ -1,3 +1,4 @@
+@inject OnCue.Core.Planner.PlannerStore Planner
 @inject TimeProvider Clock
 @* A note as a little sheet of paper (folded corner, tinted by its colour): title, a few lines, checklist progress. *@
 <a class="oc-note-card @(Note.Color is null ? null : "is-tinted") @Class" href="plan/notes/@Note.Id"
@@ -18,6 +19,10 @@
                 <OcIcon Name="list-checks" Size="13" /> @Steps.Done/@Steps.Total
             </span>
         }
+        @if (Tasks > 0)
+        {
+            <span class="oc-note-card-steps"><OcIcon Name="paperclip" Size="13" /> @(Tasks == 1 ? L["Note_TaskCountOne"] : L["Note_TaskCount", Tasks])</span>
+        }
         <span class="oc-note-card-when">@UiFormat.Ago(Note.UpdatedAt, Clock.GetUtcNow(), L)</span>
     </span>
 </a>
@@ -37,4 +42,6 @@
     }
 
     private (int Done, int Total) Steps => NoteDocument.CheckProgress(Note.Body);
+
+    private int Tasks => Planner.TasksLinkedTo(Note.Id).Count;
 }

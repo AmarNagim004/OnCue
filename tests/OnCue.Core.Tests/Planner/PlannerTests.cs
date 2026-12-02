@@ -8,7 +8,7 @@ using static OnCue.Core.Tests.Fixtures;
 
 namespace OnCue.Core.Tests.Planner;
 
-/// <summary>The Plan tab: to-dos, projects and progress, notes, routines, the calendar link and quick add.</summary>
+/// <summary>The Plan tab: tasks, projects and progress, notes, routines, the calendar link and quick add.</summary>
 public sealed class PlannerTests
 {
     // Wednesday 2 December 2026, 09:00 in Amsterdam.
@@ -62,7 +62,7 @@ public sealed class PlannerTests
         CourseCode = course,
     };
 
-    // ---------------------------------------------------------------- To-dos
+    // ---------------------------------------------------------------- Tasks
 
     [Fact]
     public async Task Today_holds_what_is_due_and_overdue_starred_first()
@@ -264,6 +264,7 @@ public sealed class PlannerTests
         await _planner.SaveNoteAsync(new PlanNote { Title = "N" });
         var routine = await _planner.SaveRoutineAsync(new Routine { Name = "R", Items = [new RoutineItem { Text = "x" }] });
         await _planner.SetCheckedAsync(routine.Id, Wed, routine.Items[0].Id, true);
+        await _planner.SaveSprintAsync(new Sprint { ProjectId = project.Id, Name = "S", Start = Wed, End = Wed.AddDays(13) });
 
         foreach (var collection in PlannerStore.Collections)
         {

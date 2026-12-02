@@ -2,11 +2,11 @@
 @inject TimeProvider Clock
 @inject IHaptics Haptics
 @*
-    Quick add: type a to-do and press Enter. It understands a day ("friday", "tomorrow", "next week"), a
+    Quick add: type a task and press Enter. It understands a day ("friday", "tomorrow", "next week"), a
     #project and "!" for starred, and shows what it understood as chips while you type (× keeps the text as
     typed). Defaults (a project, a day, an event) come from where the field sits. Without a default project, the
-    folder button picks the project the to-do belongs to (it stays picked for the next one, until cleared); an
-    unfinished to-do goes back to that project once its day is over.
+    folder button picks the project the task belongs to (it stays picked for the next one, until cleared); an
+    unfinished task goes back to that project once its day is over.
 *@
 <form class="oc-capture @(_flash ? "is-sent" : null) @(Compact ? "oc-capture--compact" : null) @Class" @onsubmit="AddAsync" autocomplete="off">
     <div class="oc-capture-field">

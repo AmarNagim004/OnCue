@@ -1,12 +1,15 @@
 namespace OnCue.UI.Services;
 
-/// <summary>Opens the shared to-do sheet and routine sheet from anywhere (Plan, Today, Calendar, event details).</summary>
+/// <summary>Opens the shared task sheet and routine sheet from anywhere (Plan, Today, Calendar, event details).</summary>
 public sealed class PlanSheetService
 {
     public Guid? TaskId { get; private set; }
 
-    /// <summary>A to-do that was just created: its sheet opens with the title ready to edit.</summary>
+    /// <summary>A task that was just created: its sheet opens with the title ready to edit.</summary>
     public bool TaskIsNew { get; private set; }
+
+    /// <summary>The page under the task sheet when a linked note was opened from it: the note's back button returns there and reopens the task.</summary>
+    public string? NoteReturnHref { get; set; }
 
     public Guid? RoutineId { get; private set; }
 

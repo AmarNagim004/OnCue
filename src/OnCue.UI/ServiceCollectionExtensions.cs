@@ -65,7 +65,7 @@ public static class ServiceCollectionExtensions
             };
         });
 
-        // Plan: to-dos, projects, notes, routines
+        // Plan: tasks, projects, notes, routines
         services.TryAddSingleton<OnCue.Core.Planner.PlannerStore>();
         services.TryAddSingleton<OnCue.Core.Planner.PlanRolloverService>();
 

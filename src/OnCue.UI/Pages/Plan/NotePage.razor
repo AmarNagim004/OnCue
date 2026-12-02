@@ -5,6 +5,7 @@
 @inject NavigationManager Nav
 @inject ToastService Toasts
 @inject UiInterop Ui
+@inject PlanSheetService Sheets
 @using OnCue.Core.Planner
 @*
     A note on its own page: a big title, then the text (bold, bullets and checklists, the same editor as event
@@ -14,7 +15,8 @@
 @if (_note is { } n)
 {
     <PageTitle>@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"]) · @AppInfo.Name</PageTitle>
-    <OcPageHeader Title="@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])" BackHref="@BackHref" Class="note-page-header">
+    <OcPageHeader Title="@(n.Title.Length > 0 ? n.Title : L["Note_Untitled"])" BackHref="@BackHref" Class="note-page-header"
+                  OnBack="@(FromTask is null ? default : EventCallback.Factory.Create(this, BackToTask))">
         <Actions>
             <OcIconButton Icon="thumbtack" Label="@(n.Pinned ? L["Note_Unpin"] : L["Note_Pin"])" Class="@(n.Pinned ? "note-pin is-on" : "note-pin")" OnClick="TogglePinAsync" />
             <OcIconButton Icon="trash" Label="@L["Common_Delete"]" OnClick="DeleteAsync" />
@@ -48,6 +50,58 @@
         <OcNoteEditor @ref="_editor" Key="@n.Id.ToString()" Value="@n.Body" OnSave="SaveBodyAsync"
                       Placeholder="@L["Note_BodyPlaceholder"]" Class="note-body" />
 
+        @if (n.ProjectId is { } projectId)
+        {
+            var linked = Planner.TasksLinkedTo(n.Id);
+            <section class="note-tasks" aria-labelledby="note-tasks-h">
+                <h2 id="note-tasks-h" class="task-section-title">
+                    <OcIcon Name="list-checks" Size="15" /> @L["Note_Tasks"]
+                    @if (linked.Count > 0)
+                    {
+                        <span class="task-count tabular">@linked.Count</span>
+                    }
+                </h2>
+                @if (linked.Count > 0)
+                {
+                    <div class="oc-tasklist">
+                        @foreach (var t in linked)
+                        {
+                            <OcTaskRow @key="t.Id" Item="t" ShowProject="false" LingerOnToggle="false" />
+                        }
+                    </div>
+                }
+                else if (!_pickTasks)
+                {
+                    <p class="task-hint">@L["Note_TasksHint"]</p>
+                }
+                @if (_pickTasks)
+                {
+                    var choices = PlanOrder.Sort(Planner.InProject(projectId).Where(t => !t.IsDone || t.NoteIds.Contains(n.Id)));
+                    <div class="link-picker" role="group" aria-label="@L["Note_LinkTask"]">
+                        @foreach (var t in choices)
+                        {
+                            var taskId = t.Id;
+                            var on = t.NoteIds.Contains(n.Id);
+                            <button type="button" role="checkbox" aria-checked="@(on ? "true" : "false")" class="link-choice @(on ? "is-on" : null)"
+                                    @onclick="() => Planner.SetNoteLinkAsync(taskId, Id, !on)">
+                                <span class="link-choice-box"><OcIcon Name="check" Size="13" /></span>
+                                <span class="link-choice-text @(t.IsDone ? "is-done" : null)">@(t.Title.Length > 0 ? t.Title : L["Task_Untitled"])</span>
+                            </button>
+                        }
+                        @if (choices.Count == 0)
+                        {
+                            <p class="task-hint">@L["Note_NoProjectTasks"]</p>
+                        }
+                    </div>
+                }
+                <div class="task-link-actions">
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="@(_pickTasks ? "check" : "paperclip")" OnClick="() => _pickTasks = !_pickTasks">
+                        @(_pickTasks ? L["Common_Done"] : L["Note_LinkTask"])
+                    </OcButton>
+                </div>
+            </section>
+        }
+
         <p class="note-edited">@L["Note_Edited", UiFormat.Ago(n.UpdatedAt, Clock.GetUtcNow(), L)]</p>
     </article>
 }
@@ -67,8 +121,22 @@ else if (Planner.IsLoaded)
     [Parameter] public Guid Id { get; set; }
     [SupplyParameterFromQuery(Name = "new")] public int? New { get; set; }
 
+    /// <summary>Opened from this task's sheet: back returns to the page under it and reopens the task.</summary>
+    [SupplyParameterFromQuery(Name = "task")] public Guid? FromTask { get; set; }
+
+    private bool _pickTasks;
     private bool IsNew => New == 1;
     private string BackHref => _note?.ProjectId is { } p ? $"plan/projects/{p}" : "plan";
+
+    private void BackToTask()
+    {
+        Nav.NavigateTo(Sheets.NoteReturnHref ?? BackHref);
+        Sheets.NoteReturnHref = null;
+        if (FromTask is { } task)
+        {
+            Sheets.OpenTask(task);
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -73,7 +73,20 @@
         }
     }
 
-    private void GoBack() => Nav.NavigateTo(BackHref!);
+    /// <summary>Replaces going to <see cref="BackHref"/> (which still shows the back button).</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    private async Task GoBack()
+    {
+        if (OnBack.HasDelegate)
+        {
+            await OnBack.InvokeAsync();
+        }
+        else
+        {
+            Nav.NavigateTo(BackHref!);
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

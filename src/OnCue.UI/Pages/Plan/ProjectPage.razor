@@ -6,12 +6,11 @@
 @inject TimeProvider Clock
 @inject NavigationManager Nav
 @inject EventSheetService EventSheet
-@inject ToastService Toasts
 @using OnCue.Core.Planner
 @*
     One project: a coloured hero with its progress ring, numbers, deadline countdown and the next class/shift
-    from its calendar link; the last seven days as little bars; then its to-dos (quick add files them here) and
-    its notes. Done to-dos fold into a section that can be cleared.
+    from its calendar link; the last seven days as little bars; then its tasks (quick add files them here) and
+    its notes. Done tasks fold into a section that can be cleared.
 *@
 @if (_project is { } p)
 {
@@ -80,50 +79,17 @@
 
     <OcSegmented TValue="int" Options="Tabs" Value="_tab" ValueChanged="v => _tab = v" Block Label="@p.Name" Class="project-tabs" />
 
-    @if (_tab == 0)
+    @if (_tab == 0 && p.IsProfessional)
     {
-        <OcTaskCapture ProjectId="p.Id" Placeholder="@L["Project_CapturePlaceholder", p.Name]" Class="project-capture" />
-
-        @if (_open.Count == 0 && _done.Count == 0)
-        {
-            <OcCard Flat>
-                <OcEmptyState Icon="list-checks" Title="@L["Project_NoTasks"]" Body="@L["Project_NoTasksBody"]" Compact />
-            </OcCard>
-        }
-        else if (_open.Count == 0)
-        {
-            <p class="plan-quiet"><OcIcon Name="sparkles" Size="16" /> @L["Project_AllDone"]</p>
-        }
-
-        <div class="oc-tasklist">
-            @foreach (var t in _open)
-            {
-                <OcTaskRow @key="t.Id" Item="t" ShowProject="false" />
-            }
-        </div>
-
-        @if (_done.Count > 0)
-        {
-            <div class="project-done-head">
-                <button type="button" class="plan-done-toggle" aria-expanded="@(_showDone ? "true" : "false")" @onclick="() => _showDone = !_showDone">
-                    <OcIcon Name="check" Size="14" /> @L["Project_DoneCount", _done.Count]
-                    <OcIcon Name="chevron-down" Size="14" Class="@(_showDone ? "is-flipped" : null)" />
-                </button>
-                @if (_showDone)
-                {
-                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ClearDoneAsync">@L["Project_ClearDone"]</OcButton>
-                }
-            </div>
-            @if (_showDone)
-            {
-                <div class="oc-tasklist is-done">
-                    @foreach (var t in _done)
-                    {
-                        <OcTaskRow @key="t.Id" Item="t" ShowProject="false" ShowDue="false" />
-                    }
-                </div>
-            }
-        }
+        <OcBoard Project="p" Tasks="_tasks" Sprint="_sprint" ShowCapture />
+    }
+    else if (_tab == 0)
+    {
+        <OcProjectTasks Project="p" />
+    }
+    else if (_tab == 2 && p.IsProfessional)
+    {
+        <OcSprintPanel Project="p" />
     }
     else
     {
@@ -152,12 +118,12 @@ else if (Planner.IsLoaded)
 @code {
     private PlanProject? _project;
     private ProjectProgress _progress = new(0, 0, 0, new int[7]);
-    private IReadOnlyList<PlanTask> _open = [];
-    private IReadOnlyList<PlanTask> _done = [];
+    private IReadOnlyList<PlanTask> _tasks = [];
+    private int _openCount;
+    private Sprint? _sprint;
     private IReadOnlyList<PlanNote> _notes = [];
     private CalendarEvent? _next;
     private int _tab;
-    private bool _showDone;
     private bool _editing;
 
     [Parameter] public Guid Id { get; set; }
@@ -166,7 +132,8 @@ else if (Planner.IsLoaded)
 
     private IReadOnlyList<SegmentOption<int>> Tabs =>
     [
-        new(0, L["Project_TabTasks", _open.Count]),
+        new(0, _project is { IsProfessional: true } ? L["Project_TabBoard", _openCount] : L["Project_TabTasks", _openCount]),
+        .. (_project is { IsProfessional: true } ? new[] { new SegmentOption<int>(2, _sprint is null ? L["Project_TabSprints"] : L["Project_TabSprintActive"]) } : []),
         new(1, L["Project_TabNotes", _notes.Count]),
     ];
 
@@ -188,9 +155,13 @@ else if (Planner.IsLoaded)
             return;
         }
 
-        var tasks = Planner.InProject(Id);
-        _open = PlanOrder.Sort(tasks.Where(t => !t.IsDone));
-        _done = tasks.Where(t => t.IsDone).OrderByDescending(t => t.CompletedAt).ToList();
+        var tasks = _tasks = Planner.InProject(Id);
+        _openCount = tasks.Count(t => !t.IsDone);
+        _sprint = Planner.ActiveSprint(Id);
+        if (_tab == 2 && !_project.IsProfessional)
+        {
+            _tab = 0;
+        }
         _notes = Planner.NotesIn(Id);
         _progress = ProjectProgress.From(tasks, Today, Clock.LocalTimeZone);
         _next = Store.IsLoaded ? PlanCalendar.NextEvent(_project, Store, Clock.GetUtcNow(), Clock.LocalTimeZone) : null;
@@ -207,15 +178,6 @@ else if (Planner.IsLoaded)
     {
         var note = await Planner.SaveNoteAsync(new PlanNote { ProjectId = Id, Color = _project?.Color });
         Nav.NavigateTo($"plan/notes/{note.Id}?new=1");
-    }
-
-    private async Task ClearDoneAsync()
-    {
-        var removed = await Planner.ClearDoneAsync(Id);
-        if (removed.Count > 0)
-        {
-            Toasts.Show(L["Project_Cleared", removed.Count], ToastKind.Neutral, L["Common_Undo"], () => Planner.RestoreAsync(removed));
-        }
     }
 
     private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });

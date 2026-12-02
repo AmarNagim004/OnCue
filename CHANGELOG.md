@@ -1,5 +1,44 @@
 # Changelog
 
+## Milestone 20: Backlogs (2026-12-02)
+
+Every project now has a backlog, and a project can be **Standard** (the list it always was) or **Professional**: a board with Backlog, In progress, your own columns and Finished, with priorities, story points and sprints with a burndown. Notes can be linked to tasks in both modes, and "to-do" is now **task** (Dutch: **taak**).
+
+### Wording
+- "To-do" is "task" / "taak" everywhere in the app.
+
+### Notes linked to tasks
+- In a task's sheet, **Linked notes**: link notes of the same project, or **New note**, which opens the note and brings you back to the task.
+- On a note's page, **Tasks**: the linked tasks (tick them off right there) and "Link task".
+- Task rows show a paperclip with the number of notes; note cards show "2 tasks". A note that's deleted or moved to another project disappears from the task by itself.
+
+### Professional projects
+- In the project editor, choose **Standard** or **Professional**. Professional turns the Tasks tab into a **Board**; switching back keeps everything for later.
+- **Columns:** Backlog → In progress → your own columns (rename, reorder, add up to 6, delete; a deleted column's tasks move to the column before it) → Finished.
+- **Drag cards** between lanes and up and down in a lane (mouse: just drag; phone: hold the card for a moment). On a phone you see one lane at a time and can drop a card on a lane's chip. The **→** button on a card moves it to the next lane, and the task sheet has **Status** chips.
+- Ticking a task off moves it to Finished; unticking puts it back in its column.
+- **Priority** (Low to Urgent, a coloured edge and a flag) and **story points** (1, 2, 3, 5, 8, 13, 21) in the task sheet. Lane headers show how many tasks and points are in them.
+
+### Sprints
+- A Professional project has a **Sprints** tab: **Plan a sprint** (name, first and last day — two weeks after the previous one by default — a goal, and the tasks from the backlog), **Start**, and **Close**, which asks whether unfinished tasks go back to the backlog or into the next planned sprint.
+- The running sprint shows days left, points (or tasks) done and left, and a **burndown** against the ideal line; hover or tap a day for its numbers, or open it as a table.
+- Finished sprints list their **velocity**, with the average of the last three.
+- While a sprint runs, the board shows only its tasks (switch to **Everything**), and quick add puts new tasks into it. The task sheet has a **Sprint** choice.
+
+### Plan page
+- Above the list, choose **Today** or a project: a project shows its header and its list or board right on Plan, and quick add files into it.
+
+### Sync
+- One new synced collection, `sprints`; the rest are new fields on tasks and projects. The server accepts the new collection without an update, so the order of updating server and apps doesn't matter. Older app versions ignore the new fields (and an edit made there drops them).
+
+### Tests
+- 421 Core unit tests (+16): note links (same project only, deleted notes, both directions, older tasks without links), the board (lanes, moving in and out of Finished, ranks between neighbours, a deleted column reading as Backlog or handing its tasks on, totals, a carried-over task keeping its column and priority), and sprints (one running at a time, re-planning, closing to the backlog or the next sprint, burndown in points and in tasks, velocity, default dates, deleting a project with its sprints and Undo, sync collections).
+
+### Verified
+- Core and end-to-end tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser (desktop and phone size, Dutch): the Taak wording; linking notes from the task and from the note, and back from the note to the task; switching a project to Professional, adding, renaming and deleting a column; dragging cards between lanes and within a lane with the mouse; dropping on a lane chip at phone size; priority, points and the lane totals; the Today / project switch on Plan for a Standard and a Professional project with quick add; planning, starting and closing a sprint (open tasks into the next one), the burndown with its readout and table, velocity, and the sprint-only board with quick add into the sprint.
+- **Not verified:** dragging by touch (long press) on real phones, and sync of sprints between devices (`docs/test-checklists/m20-backlogs.md`).
+
 ## Milestone 19 addition: tags, project filter, to-dos back to their project (2026-12-02)
 
 Projects can be grouped with tags like School and Work and filtered by tag or calendar. A to-do gets its project right when you add it, and if it isn't done when your school or work day is over it goes back to that project instead of piling up as overdue on Today.

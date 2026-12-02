@@ -750,8 +750,8 @@
   <data name="AccountError_Server" xml:space="preserve"><value>Something went wrong on the server. Try again later.</value></data>
   <data name="Common_New" xml:space="preserve"><value>New</value></data>
   <data name="Nav_Plan" xml:space="preserve"><value>Plan</value></data>
-  <data name="Event_Todos" xml:space="preserve"><value>To-dos</value></data>
-  <data name="Event_TodoPlaceholder" xml:space="preserve"><value>Add a to-do for this…</value></data>
+  <data name="Event_Todos" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Event_TodoPlaceholder" xml:space="preserve"><value>Add a task for this…</value></data>
   <data name="Event_InProject" xml:space="preserve"><value>In {0}</value></data>
   <data name="Note_New" xml:space="preserve"><value>New note</value></data>
   <data name="Note_Untitled" xml:space="preserve"><value>Untitled note</value></data>
@@ -768,15 +768,15 @@
   <data name="Note_Deleted" xml:space="preserve"><value>Note deleted</value></data>
   <data name="Note_Missing" xml:space="preserve"><value>This note no longer exists.</value></data>
   <data name="Plan_Title" xml:space="preserve"><value>Plan</value></data>
-  <data name="Plan_CaptureLabel" xml:space="preserve"><value>New to-do</value></data>
-  <data name="Plan_CapturePlaceholder" xml:space="preserve"><value>Add a to-do…</value></data>
-  <data name="Plan_CaptureToday" xml:space="preserve"><value>Add a to-do for today…</value></data>
-  <data name="Plan_CaptureDay" xml:space="preserve"><value>Add a to-do for this day…</value></data>
+  <data name="Plan_CaptureLabel" xml:space="preserve"><value>New task</value></data>
+  <data name="Plan_CapturePlaceholder" xml:space="preserve"><value>Add a task…</value></data>
+  <data name="Plan_CaptureToday" xml:space="preserve"><value>Add a task for today…</value></data>
+  <data name="Plan_CaptureDay" xml:space="preserve"><value>Add a task for this day…</value></data>
   <data name="Plan_CaptureAdd" xml:space="preserve"><value>Add</value></data>
   <data name="Plan_CaptureLiteral" xml:space="preserve"><value>Keep as typed</value></data>
   <data name="Plan_CaptureHint" xml:space="preserve"><value>Try: Hand in report friday #Databases ! (a day, a #project, ! to star)</value></data>
   <data name="Plan_EmptyTitle" xml:space="preserve"><value>Your work and school, in one place</value></data>
-  <data name="Plan_EmptyBody" xml:space="preserve"><value>Make a project per course or work stream, jot down notes and to-dos, and watch your progress grow.</value></data>
+  <data name="Plan_EmptyBody" xml:space="preserve"><value>Make a project per course or work stream, jot down notes and tasks, and watch your progress grow.</value></data>
   <data name="Plan_StartProject" xml:space="preserve"><value>Start a project</value></data>
   <data name="Plan_StartProjectBody" xml:space="preserve"><value>A course, an assignment, a work stream. Link it to your timetable.</value></data>
   <data name="Plan_StartNote" xml:space="preserve"><value>Write a note</value></data>
@@ -784,7 +784,7 @@
   <data name="Plan_StartRoutine" xml:space="preserve"><value>Make a routine</value></data>
   <data name="Plan_StartRoutineBody" xml:space="preserve"><value>A checklist for every workday or school day.</value></data>
   <data name="Plan_ProgressAria" xml:space="preserve"><value>{0} of {1} done</value></data>
-  <data name="Plan_HeroNothing" xml:space="preserve"><value>Nothing planned. Add a to-do above.</value></data>
+  <data name="Plan_HeroNothing" xml:space="preserve"><value>Nothing planned. Add a task above.</value></data>
   <data name="Plan_HeroStart" xml:space="preserve"><value>{0} to go. You've got this.</value></data>
   <data name="Plan_HeroLeft" xml:space="preserve"><value>{0} left. Keep going!</value></data>
   <data name="Plan_HeroAllDone" xml:space="preserve"><value>All done for today. Nice work!</value></data>
@@ -799,7 +799,7 @@
   <data name="Plan_NotesEmpty" xml:space="preserve"><value>No notes yet. Write one.</value></data>
   <data name="Plan_Routines" xml:space="preserve"><value>Routines</value></data>
   <data name="Plan_RoutinesEmpty" xml:space="preserve"><value>A checklist that comes back, e.g. before every shift.</value></data>
-  <data name="Plan_ProjectEmpty" xml:space="preserve"><value>No to-dos yet</value></data>
+  <data name="Plan_ProjectEmpty" xml:space="preserve"><value>No tasks yet</value></data>
   <data name="Plan_AllDone" xml:space="preserve"><value>All done</value></data>
   <data name="Plan_OpenCount" xml:space="preserve"><value>{0} open</value></data>
   <data name="Plan_DeadlineToday" xml:space="preserve"><value>Due today</value></data>
@@ -807,10 +807,10 @@
   <data name="Plan_DaysLeft" xml:space="preserve"><value>{0} days left</value></data>
   <data name="Plan_DayLate" xml:space="preserve"><value>1 day late</value></data>
   <data name="Plan_DaysLate" xml:space="preserve"><value>{0} days late</value></data>
-  <data name="Plan_TodoTitle" xml:space="preserve"><value>To do</value></data>
-  <data name="Plan_TodoForDay" xml:space="preserve"><value>To-dos</value></data>
+  <data name="Plan_TodoTitle" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Plan_TodoForDay" xml:space="preserve"><value>Tasks</value></data>
   <data name="Plan_Open" xml:space="preserve"><value>Plan</value></data>
-  <data name="Plan_AddForDay" xml:space="preserve"><value>To-do for this day</value></data>
+  <data name="Plan_AddForDay" xml:space="preserve"><value>Task for this day</value></data>
   <data name="Project_New" xml:space="preserve"><value>New project</value></data>
   <data name="Project_Edit" xml:space="preserve"><value>Edit project</value></data>
   <data name="Project_Name" xml:space="preserve"><value>Name</value></data>
@@ -822,7 +822,7 @@
   <data name="Project_Deadline" xml:space="preserve"><value>Deadline</value></data>
   <data name="Project_DeadlineClear" xml:space="preserve"><value>Remove deadline</value></data>
   <data name="Project_Link" xml:space="preserve"><value>Linked to your calendar</value></data>
-  <data name="Project_LinkHint" xml:space="preserve"><value>The project then shows on Today on days with its classes or shifts, and to-dos can be due "next class".</value></data>
+  <data name="Project_LinkHint" xml:space="preserve"><value>The project then shows on Today on days with its classes or shifts, and tasks can be due "next class".</value></data>
   <data name="Project_LinkCalendar" xml:space="preserve"><value>Calendar</value></data>
   <data name="Project_LinkNone" xml:space="preserve"><value>Not linked</value></data>
   <data name="Project_LinkAny" xml:space="preserve"><value>Any calendar</value></data>
@@ -844,17 +844,17 @@
   <data name="Project_StatDone" xml:space="preserve"><value>done</value></data>
   <data name="Project_StatOverdue" xml:space="preserve"><value>overdue</value></data>
   <data name="Project_WeekDone" xml:space="preserve"><value>{0} done in the last 7 days</value></data>
-  <data name="Project_WeekAria" xml:space="preserve"><value>To-dos done in the last 7 days: {0}</value></data>
+  <data name="Project_WeekAria" xml:space="preserve"><value>Tasks done in the last 7 days: {0}</value></data>
   <data name="Project_Next" xml:space="preserve"><value>Next: {0}</value></data>
-  <data name="Project_TabTasks" xml:space="preserve"><value>To-dos · {0}</value></data>
+  <data name="Project_TabTasks" xml:space="preserve"><value>Tasks · {0}</value></data>
   <data name="Project_TabNotes" xml:space="preserve"><value>Notes · {0}</value></data>
-  <data name="Project_CapturePlaceholder" xml:space="preserve"><value>Add a to-do to {0}…</value></data>
-  <data name="Project_NoTasks" xml:space="preserve"><value>No to-dos yet</value></data>
+  <data name="Project_CapturePlaceholder" xml:space="preserve"><value>Add a task to {0}…</value></data>
+  <data name="Project_NoTasks" xml:space="preserve"><value>No tasks yet</value></data>
   <data name="Project_NoTasksBody" xml:space="preserve"><value>Add the first one above. Add a day like "friday" to plan it.</value></data>
   <data name="Project_AllDone" xml:space="preserve"><value>Everything here is done.</value></data>
   <data name="Project_DoneCount" xml:space="preserve"><value>Done ({0})</value></data>
   <data name="Project_ClearDone" xml:space="preserve"><value>Clear</value></data>
-  <data name="Project_Cleared" xml:space="preserve"><value>Done to-dos cleared: {0}</value></data>
+  <data name="Project_Cleared" xml:space="preserve"><value>Done tasks cleared: {0}</value></data>
   <data name="Routine_New" xml:space="preserve"><value>New routine</value></data>
   <data name="Routine_Edit" xml:space="preserve"><value>Edit routine</value></data>
   <data name="Routine_Name" xml:space="preserve"><value>Name</value></data>
@@ -882,10 +882,10 @@
   <data name="Routine_Missing" xml:space="preserve"><value>This routine no longer exists.</value></data>
   <data name="Routine_Progress" xml:space="preserve"><value>{0} of {1} done</value></data>
   <data name="Routine_AllDone" xml:space="preserve"><value>All done. Have a great day!</value></data>
-  <data name="Task_Title" xml:space="preserve"><value>To-do</value></data>
+  <data name="Task_Title" xml:space="preserve"><value>Task</value></data>
   <data name="Task_TitleLabel" xml:space="preserve"><value>What needs doing</value></data>
   <data name="Task_TitlePlaceholder" xml:space="preserve"><value>What needs doing?</value></data>
-  <data name="Task_Untitled" xml:space="preserve"><value>Untitled to-do</value></data>
+  <data name="Task_Untitled" xml:space="preserve"><value>Untitled task</value></data>
   <data name="Task_Star" xml:space="preserve"><value>Star</value></data>
   <data name="Task_Unstar" xml:space="preserve"><value>Remove star</value></data>
   <data name="Task_Starred" xml:space="preserve"><value>Starred</value></data>
@@ -900,18 +900,18 @@
   <data name="Task_LinkedEvent" xml:space="preserve"><value>Linked to an event</value></data>
   <data name="Task_Project" xml:space="preserve"><value>Project</value></data>
   <data name="Task_Notes" xml:space="preserve"><value>Notes and steps</value></data>
-  <data name="Task_NotesHint" xml:space="preserve"><value>Checklist lines are the to-do's steps; the list shows how many are done.</value></data>
+  <data name="Task_NotesHint" xml:space="preserve"><value>Checklist lines are the task's steps; the list shows how many are done.</value></data>
   <data name="Task_CreatedAt" xml:space="preserve"><value>Added {0}</value></data>
   <data name="Task_CompletedAt" xml:space="preserve"><value>Done {0}</value></data>
-  <data name="Task_Deleted" xml:space="preserve"><value>To-do deleted</value></data>
+  <data name="Task_Deleted" xml:space="preserve"><value>Task deleted</value></data>
   <data name="Project_Tags" xml:space="preserve"><value>Tags</value></data>
   <data name="Project_TagNew" xml:space="preserve"><value>New tag</value></data>
   <data name="Project_TagsHint" xml:space="preserve"><value>Group projects, e.g. School or Work, and filter on them in Plan.</value></data>
   <data name="Project_TagSchool" xml:space="preserve"><value>School</value></data>
   <data name="Project_TagWork" xml:space="preserve"><value>Work</value></data>
-  <data name="Project_CarryOver" xml:space="preserve"><value>Unfinished to-dos go back to the project</value></data>
-  <data name="Project_CarryOverLinked" xml:space="preserve"><value>A to-do planned for a day that isn't done when that day's classes or shift are over leaves Today and moves back here.</value></data>
-  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>A to-do planned for a day that isn't done by the end of that day leaves Today and moves back here. Link a calendar to use the end of your school or work day instead.</value></data>
+  <data name="Project_CarryOver" xml:space="preserve"><value>Unfinished tasks go back to the project</value></data>
+  <data name="Project_CarryOverLinked" xml:space="preserve"><value>A task planned for a day that isn't done when that day's classes or shift are over leaves Today and moves back here.</value></data>
+  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>A task planned for a day that isn't done by the end of that day leaves Today and moves back here. Link a calendar to use the end of your school or work day instead.</value></data>
   <data name="Plan_FilterProjects" xml:space="preserve"><value>Filter projects</value></data>
   <data name="Plan_FilterAll" xml:space="preserve"><value>All</value></data>
   <data name="Plan_FilterCalendar" xml:space="preserve"><value>Projects linked to {0}</value></data>
@@ -922,7 +922,110 @@
   <data name="Plan_CarriedToast" xml:space="preserve"><value>Not finished, back in their project: {0}</value></data>
   <data name="Task_CarriedFrom" xml:space="preserve"><value>Not finished: {0}</value></data>
   <data name="Task_CarriedBack" xml:space="preserve"><value>Planned: {0}. Not finished, so it went back to the project; pick a day to plan it again.</value></data>
-  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In a project, a to-do that isn't done when its day is over goes back to that project.</value></data>
+  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In a project, a task that isn't done when its day is over goes back to that project.</value></data>
   <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Not done when its day is over? It goes back to {0}.</value></data>
-  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} keeps unfinished to-dos on Today as overdue.</value></data>
+  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} keeps unfinished tasks on Today as overdue.</value></data>
+  <data name="Task_LinkedNotes" xml:space="preserve"><value>Linked notes</value></data>
+  <data name="Task_LinksNeedProject" xml:space="preserve"><value>Put the task in a project to link that project's notes to it.</value></data>
+  <data name="Task_UnlinkNote" xml:space="preserve"><value>Unlink note</value></data>
+  <data name="Task_LinkNote" xml:space="preserve"><value>Link a note</value></data>
+  <data name="Task_NoProjectNotes" xml:space="preserve"><value>{0} has no notes yet. Make one with New note.</value></data>
+  <data name="Task_LinkedNotesCount" xml:space="preserve"><value>Linked notes: {0}</value></data>
+  <data name="Note_Tasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Note_TasksHint" xml:space="preserve"><value>Link this note to tasks in its project, like the notes for an assignment.</value></data>
+  <data name="Note_LinkTask" xml:space="preserve"><value>Link a task</value></data>
+  <data name="Note_NoProjectTasks" xml:space="preserve"><value>This project has no open tasks.</value></data>
+  <data name="Note_TaskCount" xml:space="preserve"><value>{0} tasks</value></data>
+  <data name="Note_TaskCountOne" xml:space="preserve"><value>1 task</value></data>
+  <data name="Project_Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Project_ModeStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Project_ModePro" xml:space="preserve"><value>Professional</value></data>
+  <data name="Project_ModeStandardHint" xml:space="preserve"><value>A simple list: tasks are open or done.</value></data>
+  <data name="Project_ModeProHint" xml:space="preserve"><value>A backlog board: Backlog, your own columns and Finished, with priorities, story points and sprints. Switching back to Standard keeps all of it.</value></data>
+  <data name="Project_TabBoard" xml:space="preserve"><value>Board · {0}</value></data>
+  <data name="Board_Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Board_Backlog" xml:space="preserve"><value>Backlog</value></data>
+  <data name="Board_InProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="Board_Finished" xml:space="preserve"><value>Finished</value></data>
+  <data name="Board_Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Board_NewColumn" xml:space="preserve"><value>New column</value></data>
+  <data name="Board_ColumnName" xml:space="preserve"><value>Column name</value></data>
+  <data name="Board_ColumnUp" xml:space="preserve"><value>Move column up</value></data>
+  <data name="Board_ColumnDown" xml:space="preserve"><value>Move column down</value></data>
+  <data name="Board_ColumnDelete" xml:space="preserve"><value>Delete column</value></data>
+  <data name="Board_ColumnDeleteMove" xml:space="preserve"><value>Its {0} open tasks move to {1}.</value></data>
+  <data name="Board_ColumnAdd" xml:space="preserve"><value>Add column</value></data>
+  <data name="Board_Lanes" xml:space="preserve"><value>Board columns</value></data>
+  <data name="Board_TaskCount" xml:space="preserve"><value>Tasks: {0}</value></data>
+  <data name="Board_PointsTotal" xml:space="preserve"><value>Story points: {0}</value></data>
+  <data name="Board_MoreFinished" xml:space="preserve"><value>Show {0} more</value></data>
+  <data name="Board_EmptyBacklog" xml:space="preserve"><value>Nothing in the backlog. Add a task above.</value></data>
+  <data name="Board_EmptyLane" xml:space="preserve"><value>Drag a task here.</value></data>
+  <data name="Board_MoveTo" xml:space="preserve"><value>Move to {0}</value></data>
+  <data name="Board_CapturePlaceholder" xml:space="preserve"><value>Add a task to the backlog…</value></data>
+  <data name="Task_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Task_Priority" xml:space="preserve"><value>Priority</value></data>
+  <data name="Task_Points" xml:space="preserve"><value>Story points</value></data>
+  <data name="Task_PointsHint" xml:space="preserve"><value>How big it is compared with other tasks. Tap again to clear.</value></data>
+  <data name="Priority_None" xml:space="preserve"><value>None</value></data>
+  <data name="Priority_Low" xml:space="preserve"><value>Low</value></data>
+  <data name="Priority_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Priority_High" xml:space="preserve"><value>High</value></data>
+  <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
+  <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
+  <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>Its open task moves to {0}.</value></data>
+  <data name="Plan_Views" xml:space="preserve"><value>Show today or a project</value></data>
+  <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} done</value></data>
+  <data name="Plan_OpenProject" xml:space="preserve"><value>Open project</value></data>
+  <data name="Board_CaptureSprint" xml:space="preserve"><value>Add a task to {0}…</value></data>
+  <data name="Board_Scope" xml:space="preserve"><value>Show on the board</value></data>
+  <data name="Board_ScopeAll" xml:space="preserve"><value>Everything</value></data>
+  <data name="Project_TabSprints" xml:space="preserve"><value>Sprints</value></data>
+  <data name="Project_TabSprintActive" xml:space="preserve"><value>Active sprint</value></data>
+  <data name="Sprint_None" xml:space="preserve"><value>None</value></data>
+  <data name="Sprint_Plan" xml:space="preserve"><value>Plan a sprint</value></data>
+  <data name="Sprint_Edit" xml:space="preserve"><value>Edit sprint</value></data>
+  <data name="Sprint_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Sprint_StartDate" xml:space="preserve"><value>First day</value></data>
+  <data name="Sprint_EndDate" xml:space="preserve"><value>Last day</value></data>
+  <data name="Sprint_Length" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Sprint_LengthOne" xml:space="preserve"><value>1 day</value></data>
+  <data name="Sprint_Goal" xml:space="preserve"><value>Goal</value></data>
+  <data name="Sprint_GoalPlaceholder" xml:space="preserve"><value>What should this sprint deliver?</value></data>
+  <data name="Sprint_Tasks" xml:space="preserve"><value>Tasks in this sprint</value></data>
+  <data name="Sprint_NoTasks" xml:space="preserve"><value>This project has no open tasks yet. Add some to the backlog first.</value></data>
+  <data name="Sprint_Delete" xml:space="preserve"><value>Delete sprint</value></data>
+  <data name="Sprint_Deleted" xml:space="preserve"><value>{0} deleted</value></data>
+  <data name="Sprint_DefaultName" xml:space="preserve"><value>Sprint {0}</value></data>
+  <data name="Sprint_Start" xml:space="preserve"><value>Start sprint</value></data>
+  <data name="Sprint_Started" xml:space="preserve"><value>{0} started</value></data>
+  <data name="Sprint_Close" xml:space="preserve"><value>Close sprint</value></data>
+  <data name="Sprint_Closed" xml:space="preserve"><value>{0} closed</value></data>
+  <data name="Sprint_CloseOpen" xml:space="preserve"><value>{0} tasks aren't finished. Where do they go?</value></data>
+  <data name="Sprint_CloseOpenOne" xml:space="preserve"><value>1 task isn't finished. Where does it go?</value></data>
+  <data name="Sprint_CloseAllDone" xml:space="preserve"><value>Everything is finished. Close this sprint?</value></data>
+  <data name="Sprint_ToBacklog" xml:space="preserve"><value>Back to the backlog</value></data>
+  <data name="Sprint_DaysLeft" xml:space="preserve"><value>{0} days left</value></data>
+  <data name="Sprint_LastDay" xml:space="preserve"><value>Last day</value></data>
+  <data name="Sprint_Ended" xml:space="preserve"><value>Time's up</value></data>
+  <data name="Sprint_PointsDone" xml:space="preserve"><value>points done</value></data>
+  <data name="Sprint_TasksDone" xml:space="preserve"><value>tasks done</value></data>
+  <data name="Sprint_Left" xml:space="preserve"><value>left</value></data>
+  <data name="Sprint_TaskCount" xml:space="preserve"><value>tasks in sprint</value></data>
+  <data name="Sprint_Empty" xml:space="preserve"><value>No tasks in this sprint yet. Edit it to pick some from the backlog.</value></data>
+  <data name="Sprint_Planned" xml:space="preserve"><value>Planned</value></data>
+  <data name="Sprint_EmptyTitle" xml:space="preserve"><value>No sprints yet</value></data>
+  <data name="Sprint_EmptyBody" xml:space="preserve"><value>A sprint is a short stretch, often two weeks, with a goal and a set of tasks from the backlog.</value></data>
+  <data name="Sprint_Finished" xml:space="preserve"><value>Finished sprints</value></data>
+  <data name="Sprint_AverageVelocity" xml:space="preserve"><value>Average {0}</value></data>
+  <data name="Sprint_TasksAndPoints" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Sprint_Points" xml:space="preserve"><value>{0} points</value></data>
+  <data name="Sprint_PointOne" xml:space="preserve"><value>1 point</value></data>
+  <data name="Burndown_Remaining" xml:space="preserve"><value>Left</value></data>
+  <data name="Burndown_Ideal" xml:space="preserve"><value>Ideal</value></data>
+  <data name="Burndown_InPoints" xml:space="preserve"><value>in points</value></data>
+  <data name="Burndown_InTasks" xml:space="preserve"><value>in tasks</value></data>
+  <data name="Burndown_ShowTable" xml:space="preserve"><value>Show as table</value></data>
+  <data name="Burndown_Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Burndown_Aria" xml:space="preserve"><value>Burndown: {0} of {1} left</value></data>
 </root>

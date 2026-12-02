@@ -7,7 +7,7 @@
 @*
     New / edit project: name, tags (School, Work, own ones), mark (emoji), colour, deadline, and its link to the calendar (a calendar, optionally
     only events whose title or course contains some text, e.g. a course code). Shows how many events match, so the
-    link can be checked before saving; then whether unfinished to-dos go back to the project after their day. Existing projects can be finished (archived) or deleted (with undo).
+    link can be checked before saving; then whether unfinished tasks go back to the project after their day. Existing projects can be finished (archived) or deleted (with undo).
 *@
 <OcSheet IsOpen="IsOpen" IsOpenChanged="OnOpenChanged" Title="@(Project is null ? L["Project_New"] : L["Project_Edit"])" Snaps="[1.0]">
     <HeaderEnd>
@@ -19,6 +19,45 @@
                 <span class="oc-project-mark oc-project-mark--xl" aria-hidden="true">@PlanFormat.Mark(_emoji, _name)</span>
             </div>
             <OcTextField Label="@L["Project_Name"]" @bind-Value="_name" Placeholder="@L["Project_NamePlaceholder"]" EnterKeyHint="done" />
+
+            <div class="project-editor-group">
+                <span class="oc-field-label" id="project-mode-h"><OcIcon Name="columns" Size="14" /> @L["Project_Mode"]</span>
+                <OcSegmented TValue="ProjectMode" Options="Modes" Value="_mode" ValueChanged="m => _mode = m" Block Label="@L["Project_Mode"]" />
+                <p class="project-link-hint">@L[_mode == ProjectMode.Professional ? "Project_ModeProHint" : "Project_ModeStandardHint"]</p>
+                @if (_mode == ProjectMode.Professional)
+                {
+                    <div class="board-columns" role="list" aria-label="@L["Board_Columns"]">
+                        <span class="board-columns-fixed"><OcIcon Name="inbox" Size="14" /> @L["Board_Backlog"]</span>
+                        @for (var i = 0; i < _columns.Count; i++)
+                        {
+                            var index = i;
+                            var column = _columns[i];
+                            var count = TasksIn(column.Id);
+                            <div class="board-column-row" role="listitem" @key="column.Id">
+                                @if (_confirmDelete == column.Id)
+                                {
+                                    <span class="board-column-confirm">@(count == 1 ? L["Board_ColumnDeleteMoveOne", FallbackName(index)] : L["Board_ColumnDeleteMove", count, FallbackName(index)])</span>
+                                    <OcButton Variant="ButtonVariant.Danger" Size="ButtonSize.Sm" OnClick="() => RemoveColumn(index)">@L["Common_Delete"]</OcButton>
+                                    <OcIconButton Icon="close" Label="@L["Common_Cancel"]" Small OnClick="() => _confirmDelete = null" />
+                                }
+                                else
+                                {
+                                    <input class="board-column-name" type="text" maxlength="40" value="@ColumnName(column)"
+                                           aria-label="@L["Board_ColumnName"]" @onchange="e => Rename(index, e.Value?.ToString())" />
+                                    <OcIconButton Icon="arrow-up" Label="@L["Board_ColumnUp"]" Small Disabled="@(index == 0)" OnClick="() => MoveColumn(index, -1)" />
+                                    <OcIconButton Icon="arrow-down" Label="@L["Board_ColumnDown"]" Small Disabled="@(index == _columns.Count - 1)" OnClick="() => MoveColumn(index, 1)" />
+                                    <OcIconButton Icon="trash" Label="@L["Board_ColumnDelete"]" Small OnClick="() => AskRemove(index)" />
+                                }
+                            </div>
+                        }
+                        @if (_columns.Count < MaxColumns)
+                        {
+                            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="AddColumn">@L["Board_ColumnAdd"]</OcButton>
+                        }
+                        <span class="board-columns-fixed"><OcIcon Name="check" Size="14" /> @L["Board_Finished"]</span>
+                    </div>
+                }
+            </div>
 
             <div class="project-editor-group">
                 <span class="oc-field-label">@L["Project_Mark"]</span>
@@ -134,6 +173,76 @@
     private string _newTag = "";
     private bool _stayOverdue;
     private bool _wasOpen;
+    private ProjectMode _mode;
+    private List<BoardColumn> _columns = [];
+    private Guid? _confirmDelete;
+    /// <summary>Columns removed in this edit, with where their tasks go (null: Backlog).</summary>
+    private readonly Dictionary<Guid, Guid?> _removed = [];
+
+    private const int MaxColumns = 6;
+
+    private IReadOnlyList<SegmentOption<ProjectMode>> Modes =>
+    [
+        new(ProjectMode.Standard, L["Project_ModeStandard"]),
+        new(ProjectMode.Professional, L["Project_ModePro"]),
+    ];
+
+    private string ColumnName(BoardColumn c) => c.Name ?? PlanFormat.LaneName(new BoardLane(c.Id, LaneKind.Column, null), L);
+
+    private int TasksIn(Guid column) =>
+        Project is null ? 0 : Planner.InProject(Project.Id).Count(t => !t.IsDone && t.ColumnId == column);
+
+    /// <summary>Where a removed column's tasks go: the column before it, or Backlog.</summary>
+    private string FallbackName(int index) => index > 0 ? ColumnName(_columns[index - 1]) : L["Board_Backlog"];
+
+    private void Rename(int index, string? name)
+    {
+        var clean = name?.Trim();
+        var column = _columns[index];
+        // Typing the default name back (or nothing) keeps the localised default.
+        _columns[index] = column with
+        {
+            Name = string.IsNullOrEmpty(clean) || clean == PlanFormat.LaneName(new BoardLane(column.Id, LaneKind.Column, null), L) ? null : clean,
+        };
+    }
+
+    private void MoveColumn(int index, int by)
+    {
+        var to = index + by;
+        if (to < 0 || to >= _columns.Count)
+        {
+            return;
+        }
+
+        (_columns[index], _columns[to]) = (_columns[to], _columns[index]);
+    }
+
+    private void AddColumn()
+    {
+        if (_columns.Count < MaxColumns)
+        {
+            _columns.Add(new BoardColumn { Name = L["Board_NewColumn"] });
+        }
+    }
+
+    private void AskRemove(int index)
+    {
+        if (TasksIn(_columns[index].Id) == 0)
+        {
+            RemoveColumn(index);
+        }
+        else
+        {
+            _confirmDelete = _columns[index].Id;
+        }
+    }
+
+    private void RemoveColumn(int index)
+    {
+        _removed[_columns[index].Id] = index > 0 ? _columns[index - 1].Id : null;
+        _columns.RemoveAt(index);
+        _confirmDelete = null;
+    }
 
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
@@ -161,6 +270,10 @@
             _tags = p?.Tags.ToList() ?? (DefaultTag is { } dt ? [dt] : []);
             _newTag = "";
             _stayOverdue = p?.StayOverdue ?? false;
+            _mode = p?.Mode ?? ProjectMode.Standard;
+            _columns = (p ?? new PlanProject()).Columns.ToList();
+            _confirmDelete = null;
+            _removed.Clear();
         }
 
         _wasOpen = IsOpen;
@@ -235,7 +348,25 @@
             Match = _match,
             Tags = _tags,
             StayOverdue = _stayOverdue,
+            Mode = _mode,
+            Columns = _columns.ToList(),
         });
+
+        // Tasks of removed columns go to the column that was before it when it was removed (or Backlog).
+        if (Project is { } before)
+        {
+            foreach (var (from, first) in _removed)
+            {
+                var to = first;
+                while (to is { } t && _removed.TryGetValue(t, out var further))
+                {
+                    to = further;
+                }
+
+                await Planner.MoveColumnTasksAsync(before.Id, from, to);
+            }
+        }
+
         await IsOpenChanged.InvokeAsync(false);
         await OnSaved.InvokeAsync(saved);
     }
@@ -262,7 +393,7 @@
         await IsOpenChanged.InvokeAsync(false);
         Nav.NavigateTo("plan");
         Toasts.Show(L["Project_Deleted", removed.Project.Name], ToastKind.Neutral, L["Common_Undo"],
-            () => Planner.RestoreAsync(removed.Tasks, removed.Notes, removed.Project));
+            () => Planner.RestoreAsync(removed.Tasks, removed.Notes, removed.Project, removed.Sprints));
     }
 
     private Task OnOpenChanged(bool open) => IsOpenChanged.InvokeAsync(open);

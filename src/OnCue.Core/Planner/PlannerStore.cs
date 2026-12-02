@@ -5,7 +5,7 @@ using OnCue.Core.Storage;
 namespace OnCue.Core.Planner;
 
 /// <summary>
-/// The Plan tab's data: to-dos, projects, notes, routines and the routines' daily ticks. Loaded once into memory
+/// The Plan tab's data: tasks, projects, notes, routines and the routines' daily ticks. Loaded once into memory
 /// and written through to the platform store (so it follows the account like everything else). Raises
 /// <see cref="Changed"/> after every write.
 /// </summary>
@@ -16,10 +16,11 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public const string NotesCollection = "notes";
     public const string RoutinesCollection = "routines";
     public const string RoutineDaysCollection = "routinedays";
+    public const string SprintsCollection = "sprints";
 
     /// <summary>Every collection this store owns (account sync reloads the store when one of them changed).</summary>
     public static readonly IReadOnlyList<string> Collections =
-        [TasksCollection, ProjectsCollection, NotesCollection, RoutinesCollection, RoutineDaysCollection];
+        [TasksCollection, ProjectsCollection, NotesCollection, RoutinesCollection, RoutineDaysCollection, SprintsCollection];
 
     /// <summary>Ticks older than this are dropped at start-up.</summary>
     public const int KeepRoutineDays = 35;
@@ -29,6 +30,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     private readonly Dictionary<Guid, PlanNote> _notes = [];
     private readonly Dictionary<Guid, Routine> _routines = [];
     private readonly Dictionary<string, RoutineDay> _days = new(StringComparer.Ordinal);
+    private readonly Dictionary<Guid, Sprint> _sprints = [];
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _loadGate = new(1, 1);
 
@@ -57,6 +59,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             var notes = await ReadAsync(NotesCollection, CoreJson.Default.PlanNote).ConfigureAwait(false);
             var routines = await ReadAsync(RoutinesCollection, CoreJson.Default.Routine).ConfigureAwait(false);
             var days = await ReadAsync(RoutineDaysCollection, CoreJson.Default.RoutineDay).ConfigureAwait(false);
+            var sprints = await ReadAsync(SprintsCollection, CoreJson.Default.Sprint).ConfigureAwait(false);
             var oldest = Today.AddDays(-KeepRoutineDays);
             lock (_gate)
             {
@@ -65,6 +68,12 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
                 _notes.Clear();
                 _routines.Clear();
                 _days.Clear();
+                _sprints.Clear();
+                foreach (var s in sprints)
+                {
+                    _sprints[s.Id] = s;
+                }
+
                 foreach (var t in tasks)
                 {
                     _tasks[t.Id] = t;
@@ -221,20 +230,20 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
     }
 
-    /// <summary>Open to-dos for <paramref name="today"/>: planned for it or overdue.</summary>
+    /// <summary>Open tasks for <paramref name="today"/>: planned for it or overdue.</summary>
     public IReadOnlyList<PlanTask> OpenForToday(DateOnly today) =>
         PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date is { } d && d <= today));
 
-    /// <summary>To-dos ticked off on <paramref name="day"/> (local time).</summary>
+    /// <summary>Tasks ticked off on <paramref name="day"/> (local time).</summary>
     public IReadOnlyList<PlanTask> DoneOn(DateOnly day, TimeZoneInfo zone) =>
         Tasks.Where(t => t.CompletedAt is { } at && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime) == day)
             .OrderByDescending(t => t.CompletedAt)
             .ToList();
 
-    /// <summary>Open to-dos planned for exactly <paramref name="day"/>.</summary>
+    /// <summary>Open tasks planned for exactly <paramref name="day"/>.</summary>
     public IReadOnlyList<PlanTask> OpenOn(DateOnly day) => PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date == day));
 
-    /// <summary>Open to-dos after <paramref name="today"/> up to and including <paramref name="until"/>, by day.</summary>
+    /// <summary>Open tasks after <paramref name="today"/> up to and including <paramref name="until"/>, by day.</summary>
     public IReadOnlyList<IGrouping<DateOnly, PlanTask>> Upcoming(DateOnly today, DateOnly until) =>
         Tasks.Where(t => !t.IsDone && t.Date is { } d && d > today && d <= until)
             .OrderBy(t => t.Date)
@@ -242,7 +251,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             .Select(g => (IGrouping<DateOnly, PlanTask>)new Group(g.Key, PlanOrder.Sort(g)))
             .ToList();
 
-    /// <summary>Open to-dos without a day and without a project.</summary>
+    /// <summary>Open tasks without a day and without a project.</summary>
     public IReadOnlyList<PlanTask> Anytime() => PlanOrder.Sort(Tasks.Where(t => !t.IsDone && t.Date is null && t.ProjectId is null));
 
     public IReadOnlyList<PlanTask> InProject(Guid projectId) => Tasks.Where(t => t.ProjectId == projectId).ToList();
@@ -251,6 +260,54 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         PlanOrder.Sort(Tasks.Where(t => t.EventId == eventId)).OrderBy(t => t.IsDone).ToList();
 
     public IReadOnlyList<PlanNote> NotesIn(Guid? projectId) => Notes.Where(n => n.ProjectId == projectId).ToList();
+
+    /// <summary>
+    /// The notes linked to a task, in link order: only notes that still exist and are in the task's project (a note
+    /// moved elsewhere or deleted simply drops out; its id stays in <see cref="PlanTask.NoteIds"/> harmlessly).
+    /// </summary>
+    public IReadOnlyList<PlanNote> LinkedNotes(PlanTask task)
+    {
+        if (task.ProjectId is not { } project || task.NoteIds.Count == 0)
+        {
+            return [];
+        }
+
+        lock (_gate)
+        {
+            return task.NoteIds.Distinct()
+                .Select(id => _notes.GetValueOrDefault(id))
+                .Where(n => n is not null && n.ProjectId == project)
+                .Select(n => n!)
+                .ToList();
+        }
+    }
+
+    /// <summary>The tasks a note is linked to (same project only), open ones first.</summary>
+    public IReadOnlyList<PlanTask> TasksLinkedTo(Guid noteId)
+    {
+        if (GetNote(noteId) is not { ProjectId: { } project })
+        {
+            return [];
+        }
+
+        var linked = Tasks.Where(t => t.ProjectId == project && t.NoteIds.Contains(noteId)).ToList();
+        return PlanOrder.Sort(linked.Where(t => !t.IsDone)).Concat(linked.Where(t => t.IsDone).OrderByDescending(t => t.CompletedAt)).ToList();
+    }
+
+    /// <summary>Links or unlinks a note and a task (both must be in the same project to show up).</summary>
+    public async Task<PlanTask?> SetNoteLinkAsync(Guid taskId, Guid noteId, bool linked)
+    {
+        if (GetTask(taskId) is not { } task || task.NoteIds.Contains(noteId) == linked)
+        {
+            return null;
+        }
+
+        // Unlinking also drops ids of notes that are gone, so the list doesn't collect dead links.
+        var ids = linked
+            ? task.NoteIds.Append(noteId).ToList()
+            : task.NoteIds.Where(id => id != noteId && GetNote(id) is not null).ToList();
+        return await SaveTaskAsync(task with { NoteIds = ids }).ConfigureAwait(false);
+    }
 
     public ProjectProgress ProgressOf(Guid projectId, DateOnly today, TimeZoneInfo zone) =>
         ProjectProgress.From(InProject(projectId), today, zone);
@@ -263,9 +320,9 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
     }
 
-    // ---------------------------------------------------------------- To-dos
+    // ---------------------------------------------------------------- Tasks
 
-    /// <summary>Adds or replaces a to-do (stamps it; a blank title is not saved).</summary>
+    /// <summary>Adds or replaces a task (stamps it; a blank title is not saved).</summary>
     public async Task<PlanTask> SaveTaskAsync(PlanTask task)
     {
         var now = clock.GetUtcNow();
@@ -281,12 +338,13 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         Notes = string.IsNullOrWhiteSpace(task.Notes) ? null : task.Notes,
         // Planned for a day again: it's no longer "back from" an earlier one.
         CarriedOverFrom = task.Date is null ? task.CarriedOverFrom : null,
+        NoteIds = task.NoteIds.Distinct().ToList(),
         CreatedAt = task.CreatedAt == default ? now : task.CreatedAt,
         UpdatedAt = now,
     };
 
     /// <summary>
-    /// Saves to-dos that went back to their project (<see cref="PlanRollover"/>) in one write, skipping any that were
+    /// Saves tasks that went back to their project (<see cref="PlanRollover"/>) in one write, skipping any that were
     /// ticked off or re-planned in the meantime. Returns those saved.
     /// </summary>
     public async Task<IReadOnlyList<PlanTask>> CarryOverAsync(IReadOnlyList<PlanTask> carried)
@@ -321,6 +379,52 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         return saved;
     }
 
+    /// <summary>Saves several tasks in one write (re-ranking a lane, moving tasks between columns or sprints).</summary>
+    public async Task<IReadOnlyList<PlanTask>> SaveTasksAsync(IReadOnlyList<PlanTask> tasks)
+    {
+        if (tasks.Count == 0)
+        {
+            return [];
+        }
+
+        var now = clock.GetUtcNow();
+        var saved = tasks.Select(t => Stamp(t, now)).ToList();
+        await storage.WriteAsync(TasksCollection,
+            saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
+            .ConfigureAwait(false);
+        lock (_gate)
+        {
+            foreach (var t in saved)
+            {
+                _tasks[t.Id] = t;
+            }
+        }
+
+        Changed?.Invoke();
+        return saved;
+    }
+
+    /// <summary>
+    /// Drag and drop on a board: moves a task into a lane (<see cref="ProjectBoard"/>), before <paramref name="beforeId"/>
+    /// or at the end. Into Finished ticks it off; out of Finished opens it again.
+    /// </summary>
+    public async Task<PlanTask?> MoveTaskAsync(Guid taskId, Guid lane, Guid? beforeId)
+    {
+        if (GetTask(taskId) is not { ProjectId: { } projectId } task || GetProject(projectId) is not { } project)
+        {
+            return null;
+        }
+
+        var laneTasks = ProjectBoard.InLane(InProject(projectId), project, lane);
+        var changed = ProjectBoard.Move(task, project, lane, laneTasks, beforeId, clock.GetUtcNow());
+        var saved = await SaveTasksAsync(changed).ConfigureAwait(false);
+        return saved.FirstOrDefault(t => t.Id == taskId);
+    }
+
+    /// <summary>A board column was removed: its tasks go to <paramref name="to"/> (null: Backlog), after the ones there.</summary>
+    public Task<IReadOnlyList<PlanTask>> MoveColumnTasksAsync(Guid projectId, Guid from, Guid? to) =>
+        SaveTasksAsync(InProject(projectId).Where(t => t.ColumnId == from).Select(t => t with { ColumnId = to, Rank = null }).ToList());
+
     public async Task<PlanTask?> SetDoneAsync(Guid id, bool done)
     {
         if (GetTask(id) is not { } task || task.IsDone == done)
@@ -333,7 +437,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public Task<PlanTask?> DeleteTaskAsync(Guid id) => RemoveAsync(TasksCollection, id, _tasks);
 
-    /// <summary>Removes the to-dos ticked off in a project (null: those without a project). Returns them for undo.</summary>
+    /// <summary>Removes the tasks ticked off in a project (null: those without a project). Returns them for undo.</summary>
     public async Task<IReadOnlyList<PlanTask>> ClearDoneAsync(Guid? projectId)
     {
         var done = Tasks.Where(t => t.IsDone && t.ProjectId == projectId).ToList();
@@ -356,9 +460,24 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 
     /// <summary>Puts deleted items back as they were (undo).</summary>
-    public async Task RestoreAsync(IReadOnlyList<PlanTask> tasks, IReadOnlyList<PlanNote>? notes = null, PlanProject? project = null)
+    public async Task RestoreAsync(IReadOnlyList<PlanTask> tasks, IReadOnlyList<PlanNote>? notes = null, PlanProject? project = null, IReadOnlyList<Sprint>? sprints = null)
     {
         var now = clock.GetUtcNow();
+        if (sprints is { Count: > 0 })
+        {
+            var restored = sprints.Select(s => s with { UpdatedAt = now }).ToList();
+            await storage.WriteAsync(SprintsCollection,
+                restored.Select(s => new KeyValuePair<string, string>(s.Id.ToString(), JsonSerializer.Serialize(s, CoreJson.Default.Sprint))).ToList(), [])
+                .ConfigureAwait(false);
+            lock (_gate)
+            {
+                foreach (var s in restored)
+                {
+                    _sprints[s.Id] = s;
+                }
+            }
+        }
+
         if (project is not null)
         {
             var p = project with { UpdatedAt = now };
@@ -422,8 +541,8 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         return saved;
     }
 
-    /// <summary>Deletes a project with its to-dos and notes. Returns what was removed, for undo.</summary>
-    public async Task<(PlanProject Project, IReadOnlyList<PlanTask> Tasks, IReadOnlyList<PlanNote> Notes)?> DeleteProjectAsync(Guid id)
+    /// <summary>Deletes a project with its tasks, notes and sprints. Returns what was removed, for undo.</summary>
+    public async Task<(PlanProject Project, IReadOnlyList<PlanTask> Tasks, IReadOnlyList<PlanNote> Notes, IReadOnlyList<Sprint> Sprints)?> DeleteProjectAsync(Guid id)
     {
         if (GetProject(id) is not { } project)
         {
@@ -432,8 +551,14 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
         var tasks = InProject(id);
         var notes = NotesIn(id);
+        var sprints = SprintsOf(id);
         await storage.WriteAsync(TasksCollection, [], tasks.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
         await storage.WriteAsync(NotesCollection, [], notes.Select(n => n.Id.ToString()).ToList()).ConfigureAwait(false);
+        if (sprints.Count > 0)
+        {
+            await storage.WriteAsync(SprintsCollection, [], sprints.Select(s => s.Id.ToString()).ToList()).ConfigureAwait(false);
+        }
+
         await storage.WriteAsync(ProjectsCollection, [], [id.ToString()]).ConfigureAwait(false);
         lock (_gate)
         {
@@ -447,11 +572,16 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
                 _notes.Remove(n.Id);
             }
 
+            foreach (var s in sprints)
+            {
+                _sprints.Remove(s.Id);
+            }
+
             _projects.Remove(id);
         }
 
         Changed?.Invoke();
-        return (project, tasks, notes);
+        return (project, tasks, notes, sprints);
     }
 
     // ---------------------------------------------------------------- Notes
@@ -472,6 +602,99 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 
     public Task<PlanNote?> DeleteNoteAsync(Guid id) => RemoveAsync(NotesCollection, id, _notes);
+
+    // ---------------------------------------------------------------- Sprints
+
+    /// <summary>A project's sprints, oldest first.</summary>
+    public IReadOnlyList<Sprint> SprintsOf(Guid projectId)
+    {
+        lock (_gate)
+        {
+            return _sprints.Values.Where(s => s.ProjectId == projectId).OrderBy(s => s.Start).ThenBy(s => s.CreatedAt).ToList();
+        }
+    }
+
+    public Sprint? GetSprint(Guid id)
+    {
+        lock (_gate)
+        {
+            return _sprints.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>The project's running sprint, if any (the most recently started, should two devices both have started one).</summary>
+    public Sprint? ActiveSprint(Guid projectId) =>
+        SprintsOf(projectId).Where(s => s.IsActive).OrderByDescending(s => s.StartedAt).FirstOrDefault();
+
+    public IReadOnlyList<PlanTask> InSprint(Guid sprintId) => Tasks.Where(t => t.SprintId == sprintId).ToList();
+
+    public async Task<Sprint> SaveSprintAsync(Sprint sprint)
+    {
+        var now = clock.GetUtcNow();
+        var saved = sprint with
+        {
+            Name = sprint.Name.Trim(),
+            Goal = string.IsNullOrWhiteSpace(sprint.Goal) ? null : sprint.Goal.Trim(),
+            End = sprint.End < sprint.Start ? sprint.Start : sprint.End,
+            CreatedAt = sprint.CreatedAt == default ? now : sprint.CreatedAt,
+            UpdatedAt = now,
+        };
+        await PutAsync(SprintsCollection, saved.Id.ToString(), JsonSerializer.Serialize(saved, CoreJson.Default.Sprint), () => _sprints[saved.Id] = saved)
+            .ConfigureAwait(false);
+        return saved;
+    }
+
+    /// <summary>
+    /// Sets which of the project's tasks are in a sprint (planning it): the chosen ones join, the others that were in
+    /// it go back to the backlog.
+    /// </summary>
+    public Task<IReadOnlyList<PlanTask>> SetSprintTasksAsync(Guid sprintId, IReadOnlySet<Guid> taskIds)
+    {
+        if (GetSprint(sprintId) is not { } sprint)
+        {
+            return Task.FromResult<IReadOnlyList<PlanTask>>([]);
+        }
+
+        var changed = InProject(sprint.ProjectId)
+            .Where(t => (t.SprintId == sprintId) != taskIds.Contains(t.Id))
+            .Select(t => t with { SprintId = taskIds.Contains(t.Id) ? sprintId : null })
+            .ToList();
+        return SaveTasksAsync(changed);
+    }
+
+    /// <summary>Starts a planned sprint. Null when another sprint of the project is still running.</summary>
+    public async Task<Sprint?> StartSprintAsync(Guid id)
+    {
+        if (GetSprint(id) is not { IsPlanned: true } sprint || ActiveSprint(sprint.ProjectId) is not null)
+        {
+            return null;
+        }
+
+        return await SaveSprintAsync(sprint with { StartedAt = clock.GetUtcNow() }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Closes a running sprint. Its finished tasks stay in it (they make its velocity); the unfinished ones go to
+    /// <paramref name="moveOpenTo"/> (a planned sprint of the same project) or, when null, back to the backlog.
+    /// </summary>
+    public async Task<Sprint?> CloseSprintAsync(Guid id, Guid? moveOpenTo)
+    {
+        if (GetSprint(id) is not { IsActive: true } sprint)
+        {
+            return null;
+        }
+
+        var target = moveOpenTo is { } t && GetSprint(t) is { IsPlanned: true } next && next.ProjectId == sprint.ProjectId ? next.Id : (Guid?)null;
+        await SaveTasksAsync(InSprint(id).Where(x => !x.IsDone).Select(x => x with { SprintId = target }).ToList()).ConfigureAwait(false);
+        return await SaveSprintAsync(sprint with { ClosedAt = clock.GetUtcNow() }).ConfigureAwait(false);
+    }
+
+    /// <summary>Deletes a sprint; its tasks go back to the backlog.</summary>
+    public async Task<Sprint?> DeleteSprintAsync(Guid id)
+    {
+        await SaveTasksAsync(InSprint(id).Select(t => t with { SprintId = null }).ToList()).ConfigureAwait(false);
+        return await RemoveAsync(SprintsCollection, id, _sprints).ConfigureAwait(false);
+    }
 
     // ---------------------------------------------------------------- Routines
 
@@ -592,7 +815,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 }
 
-/// <summary>How open to-dos are listed everywhere: starred first, then by day (a carried-over one by the day it came from; no day last), then oldest first.</summary>
+/// <summary>How open tasks are listed everywhere: starred first, then by day (a carried-over one by the day it came from; no day last), then oldest first.</summary>
 public static class PlanOrder
 {
     public static IReadOnlyList<PlanTask> Sort(IEnumerable<PlanTask> tasks) =>
