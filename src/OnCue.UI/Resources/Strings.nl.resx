@@ -974,4 +974,7 @@
   <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
   <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
   <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>De open taak gaat naar {0}.</value></data>
+  <data name="Plan_Views" xml:space="preserve"><value>Vandaag of een project tonen</value></data>
+  <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} klaar</value></data>
+  <data name="Plan_OpenProject" xml:space="preserve"><value>Project openen</value></data>
 </root>

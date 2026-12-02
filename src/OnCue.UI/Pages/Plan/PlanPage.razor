@@ -9,7 +9,8 @@
 @inject PlanFilterState Filters
 @using OnCue.Core.Planner
 @*
-    The Plan tab: quick add on top; today's progress (tasks and routines) as a hero ring; what's due today,
+    The Plan tab: quick add on top; a switch between Today and one project's backlog (its list, or its board for a
+    professional project); today's progress (tasks and routines) as a hero ring; what's due today,
     the coming week and anytime; projects with their progress (filtered by tag or calendar); notes; routines. On desktop the tasks sit on the
     left and projects, notes and routines on the right.
 *@
@@ -29,7 +30,15 @@
 }
 else
 {
-    <OcTaskCapture ShowHint="@IsEmpty" Class="plan-capture" />
+    @if (_view is { } vp)
+    {
+        <OcTaskCapture @key="vp.Id" ProjectId="vp.Id" Class="plan-capture"
+                       Placeholder="@(vp.IsProfessional ? L["Board_CapturePlaceholder"] : L["Project_CapturePlaceholder", vp.Name])" />
+    }
+    else
+    {
+        <OcTaskCapture ShowHint="@IsEmpty" Class="plan-capture" />
+    }
 
     @if (IsEmpty)
     {
@@ -58,6 +67,59 @@ else
         <div class="plan-layout">
         <div class="plan-grid">
         <div class="plan-main">
+            @* ---- View: Today or one project's backlog ---- *@
+            @if (_viewChoices.Count > 0)
+            {
+                <div class="plan-views" role="tablist" aria-label="@L["Plan_Views"]">
+                    <button type="button" role="tab" aria-selected="@(_view is null ? "true" : "false")" class="plan-view @(_view is null ? "is-selected" : null)"
+                            @onclick="() => SetView(null)">
+                        <span class="plan-view-mark"><OcIcon Name="calendar-day" Size="15" /></span> @L["Day_Today"]
+                    </button>
+                    @foreach (var p in _viewChoices)
+                    {
+                        var id = p.Id;
+                        <button type="button" role="tab" aria-selected="@(_view?.Id == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
+                                class="plan-view @(_view?.Id == id ? "is-selected" : null)" @onclick="() => SetView(id)">
+                            <span class="plan-view-mark">@PlanFormat.Mark(p)</span> @p.Name
+                            @if (p.IsProfessional)
+                            {
+                                <OcIcon Name="columns" Size="13" Class="plan-view-pro" />
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (_view is { } view)
+            {
+                var progress = Planner.ProgressOf(view.Id, Today, Clock.LocalTimeZone);
+                <section class="plan-view-head" style="--pc: var(--event-@view.Color)" aria-labelledby="plan-view-h">
+                    <OcProgressRing Value="progress.Fraction" Size="52" Stroke="6" Label="@L["Plan_ProgressAria", progress.Done, progress.Total]">
+                        <span class="plan-view-head-mark">@PlanFormat.Mark(view)</span>
+                    </OcProgressRing>
+                    <div class="plan-view-head-text">
+                        <h2 id="plan-view-h" class="plan-view-head-title">@view.Name</h2>
+                        <p class="plan-view-head-line tabular">
+                            @L["Plan_ViewStats", progress.Open, progress.Done]
+                            @if (progress.Overdue > 0)
+                            {
+                                <span class="is-late"> · @L["Plan_OverdueCount", progress.Overdue]</span>
+                            }
+                        </p>
+                    </div>
+                    <a class="plan-view-open" href="plan/projects/@view.Id">@L["Plan_OpenProject"] <OcIcon Name="chevron-right" Size="15" /></a>
+                </section>
+                @if (view.IsProfessional)
+                {
+                    <OcBoard @key="view.Id" Project="view" Tasks="Planner.InProject(view.Id)" />
+                }
+                else
+                {
+                    <OcProjectTasks @key="view.Id" Project="view" ShowCapture="false" />
+                }
+            }
+            else
+            {
             @* ---- Today ---- *@
             <section class="plan-hero @(_todayTotal > 0 && _todayDone == _todayTotal ? "is-complete" : null)" aria-labelledby="plan-today-h">
                 <span class="plan-hero-glow" aria-hidden="true"></span>
@@ -156,6 +218,7 @@ else
                         <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
                     }
                 </div>
+            }
             }
         </div>
 
@@ -291,6 +354,8 @@ else
     private IReadOnlyList<PlanTask> _anytime = [];
     private IReadOnlyList<PlanProject> _projects = [];
     private IReadOnlyList<PlanProject> _finished = [];
+    private IReadOnlyList<PlanProject> _viewChoices = [];
+    private PlanProject? _view;
     private IReadOnlyList<PlanNote> _notes = [];
     private IReadOnlyList<Routine> _routines = [];
     private IReadOnlyList<string> _tagChoices = [];
@@ -364,6 +429,11 @@ else
             .ThenBy(p => p.CreatedAt)
             .ToList();
         _finished = all.Where(p => p.Archived && filter.Matches(p, calendars[p.Id])).ToList();
+        // The view: a project that's gone or finished falls back to Today. The chips follow the project filter
+        // (the chosen project stays, so it can be switched back).
+        _view = Filters.View is { } v && Planner.GetProject(v) is { Archived: false } vp ? vp : null;
+        Filters.View = _view?.Id;
+        _viewChoices = _view is null || _projects.Any(p => p.Id == _view.Id) ? _projects : [.. _projects, _view];
         _notes = Planner.NotesIn(null);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(today, Planner, Store, zone) : [];
 
@@ -396,6 +466,12 @@ else
     }
 
     private void OnProjectSaved(PlanProject project) => Nav.NavigateTo($"plan/projects/{project.Id}");
+
+    private void SetView(Guid? projectId)
+    {
+        Filters.View = projectId;
+        Compute();
+    }
 
     private void SetFilter(ProjectFilter filter)
     {
