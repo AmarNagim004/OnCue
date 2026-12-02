@@ -671,4 +671,81 @@
   <data name="Language_System" xml:space="preserve"><value>Automatic</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
   <data name="Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Settings_AccountHint" xml:space="preserve"><value>Sign in to sync your phone and the web</value></data>
+  <data name="Account_Title" xml:space="preserve"><value>Account</value></data>
+  <data name="Account_Problem" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="Account_SignedOutTitle" xml:space="preserve"><value>Use OnCue on all your devices</value></data>
+  <data name="Account_SignedOutLead" xml:space="preserve"><value>Sign in to keep your phone and the web in sync.</value></data>
+  <data name="Account_Point1" xml:space="preserve"><value>Your calendars, events, notes, alarms and wake-up rules, everywhere</value></data>
+  <data name="Account_Point2" xml:space="preserve"><value>Nothing on this device is lost: it's added to your account</value></data>
+  <data name="Account_Point3" xml:space="preserve"><value>Calendar links (with their private tokens) are stored encrypted</value></data>
+  <data name="Account_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Account_Register" xml:space="preserve"><value>Create account</value></data>
+  <data name="Account_Linking" xml:space="preserve"><value>Setting up sync…</value></data>
+  <data name="Account_LinkingProgress" xml:space="preserve"><value>Downloaded {0} · uploaded {1}</value></data>
+  <data name="Account_LinkingHint" xml:space="preserve"><value>Keep OnCue open until this is done. Nothing is removed.</value></data>
+  <data name="Account_TryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="Account_ChoiceTitle" xml:space="preserve"><value>This device and your account both have data</value></data>
+  <data name="Account_ChoiceLead" xml:space="preserve"><value>Choose what happens to what's on this device.</value></data>
+  <data name="Account_Merge" xml:space="preserve"><value>Keep both</value></data>
+  <data name="Account_MergeDesc" xml:space="preserve"><value>Everything on this device is added to your account. Where both have the same item, your account's version is kept.</value></data>
+  <data name="Account_UseAccount" xml:space="preserve"><value>Use my account only</value></data>
+  <data name="Account_UseAccountDesc" xml:space="preserve"><value>Replaces the calendars, events and alarms on this device with your account's.</value></data>
+  <data name="Account_UseAccountConfirm" xml:space="preserve"><value>Remove this device's own data?</value></data>
+  <data name="Account_UseAccountBody" xml:space="preserve"><value>Calendars, events, notes and alarms that are only on this device will be removed. Your account isn't changed.</value></data>
+  <data name="Account_UseAccountConfirmButton" xml:space="preserve"><value>Remove and use my account</value></data>
+  <data name="Account_Recommended" xml:space="preserve"><value>Recommended</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>Signed in</value></data>
+  <data name="Account_Sync" xml:space="preserve"><value>Sync</value></data>
+  <data name="Account_Syncing" xml:space="preserve"><value>Syncing…</value></data>
+  <data name="Account_SyncedAgo" xml:space="preserve"><value>Synced {0}</value></data>
+  <data name="Account_NeverSynced" xml:space="preserve"><value>Not synced yet</value></data>
+  <data name="Account_SyncNow" xml:space="preserve"><value>Sync now</value></data>
+  <data name="Account_SyncHint" xml:space="preserve"><value>Changes go to your other devices within seconds while OnCue is open, and otherwise the next time it's opened.</value></data>
+  <data name="Account_SignInAgain" xml:space="preserve"><value>Sign in again to keep syncing</value></data>
+  <data name="Account_Methods" xml:space="preserve"><value>Sign-in methods</value></data>
+  <data name="Account_Password" xml:space="preserve"><value>Email and password</value></data>
+  <data name="Account_Google" xml:space="preserve"><value>Google</value></data>
+  <data name="Account_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Account_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Account_GoogleConnected" xml:space="preserve"><value>Google connected: you can now also continue with Google</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Account_SignOutTitle" xml:space="preserve"><value>Sign out of OnCue?</value></data>
+  <data name="Account_SignOutBody" xml:space="preserve"><value>Your account keeps everything. Choose what stays on this device.</value></data>
+  <data name="Account_SignOutKeep" xml:space="preserve"><value>Sign out, keep data here</value></data>
+  <data name="Account_SignOutRemove" xml:space="preserve"><value>Sign out and clear this device</value></data>
+  <data name="Account_SignedOut" xml:space="preserve"><value>Signed out</value></data>
+  <data name="Account_Delete" xml:space="preserve"><value>Delete account</value></data>
+  <data name="Account_DeleteTitle" xml:space="preserve"><value>Delete your account?</value></data>
+  <data name="Account_DeleteBody" xml:space="preserve"><value>Your account and everything stored with it on the server are deleted. This device keeps its data. This can't be undone.</value></data>
+  <data name="Account_Deleted" xml:space="preserve"><value>Account deleted</value></data>
+  <data name="Account_Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Account_ServerHint" xml:space="preserve"><value>The address of your OnCue server, e.g. https://oncue.example.com</value></data>
+  <data name="Account_ServerChange" xml:space="preserve"><value>Change</value></data>
+  <data name="Account_ServerNotSet" xml:space="preserve"><value>Not set</value></data>
+  <data name="Account_ServerInvalid" xml:space="preserve"><value>Enter an https:// address</value></data>
+  <data name="Account_Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Account_PasswordLabel" xml:space="preserve"><value>Password</value></data>
+  <data name="Account_PasswordHint" xml:space="preserve"><value>At least 8 characters</value></data>
+  <data name="Account_Or" xml:space="preserve"><value>or</value></data>
+  <data name="Account_ContinueGoogle" xml:space="preserve"><value>Continue with Google</value></data>
+  <data name="Account_KeepsData" xml:space="preserve"><value>Everything on this device stays and is added to your account.</value></data>
+  <data name="Account_Welcome" xml:space="preserve"><value>Signed in. Your data is in sync.</value></data>
+  <data name="Welcome_SignIn" xml:space="preserve"><value>Already use OnCue? Sign in</value></data>
+  <data name="AccountError_Network" xml:space="preserve"><value>Can't reach the server. Check your connection and try again.</value></data>
+  <data name="AccountError_Unauthorized" xml:space="preserve"><value>You're signed out. Sign in again.</value></data>
+  <data name="AccountError_InvalidCredentials" xml:space="preserve"><value>Wrong email or password.</value></data>
+  <data name="AccountError_LockedOut" xml:space="preserve"><value>Too many attempts. Try again in 15 minutes.</value></data>
+  <data name="AccountError_EmailTaken" xml:space="preserve"><value>There's already an account with this email. Sign in instead.</value></data>
+  <data name="AccountError_WeakPassword" xml:space="preserve"><value>Use at least 8 characters.</value></data>
+  <data name="AccountError_InvalidEmail" xml:space="preserve"><value>That doesn't look like an email address.</value></data>
+  <data name="AccountError_NotAllowed" xml:space="preserve"><value>This server doesn't accept new accounts for this email.</value></data>
+  <data name="AccountError_RateLimited" xml:space="preserve"><value>Too many attempts. Wait a minute and try again.</value></data>
+  <data name="AccountError_Google" xml:space="preserve"><value>Signing in with Google didn't work. Try again.</value></data>
+  <data name="AccountError_GoogleEmailInUse" xml:space="preserve"><value>This Google account's email already has an OnCue account. Sign in with your password, then connect Google in Settings → Account.</value></data>
+  <data name="AccountError_GoogleInUse" xml:space="preserve"><value>This Google account is already connected to another OnCue account.</value></data>
+  <data name="AccountError_GoogleUnavailable" xml:space="preserve"><value>Google sign-in isn't set up on this server.</value></data>
+  <data name="AccountError_Expired" xml:space="preserve"><value>That took too long. Try again.</value></data>
+  <data name="AccountError_Server" xml:space="preserve"><value>Something went wrong on the server. Try again later.</value></data>
 </root>

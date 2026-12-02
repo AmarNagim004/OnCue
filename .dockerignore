@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/App_Data/
+**/*.user
+**/*.env
+.git/
+.github/
+.vs/
+.claude/
+branding/
+docs/
+tests/
+TestResults/
+src/OnCue.App/
+src/OnCue.AlarmKit/

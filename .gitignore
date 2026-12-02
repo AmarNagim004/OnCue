@@ -427,3 +427,6 @@ FodyWeavers.xsd
 
 # Swift AlarmKit bridge: built by src/OnCue.AlarmKit/build.sh (CI, on a Mac)
 src/OnCue.AlarmKit/build/
+
+# Server data (accounts database, Data Protection keys)
+src/OnCue.Web/App_Data/

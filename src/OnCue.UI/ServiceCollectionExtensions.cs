@@ -13,8 +13,9 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the shared UI and Core services. Each head must also register its platform services:
-    /// <c>IHaptics</c>, <c>IPlatformInfo</c>, <c>ISystemChrome</c>, <c>IClipboard</c>, <c>IKeyValueStore</c>,
-    /// <c>ISecureStore</c>, <c>ILanguageStore</c>, <c>ICalendarFetcher</c>, <c>INotificationScheduler</c>, <c>IAlarmScheduler</c> and <c>IMotionSensors</c>.
+    /// <c>IHaptics</c>, <c>IPlatformInfo</c>, <c>ISystemChrome</c>, <c>IClipboard</c>, <c>ILanguageStore</c>,
+    /// <c>ICalendarFetcher</c>, <c>INotificationScheduler</c>, <c>IAlarmScheduler</c>, <c>IMotionSensors</c> and
+    /// <c>IAccountPlatform</c>, and its stores through <see cref="AddOnCueStorage"/>.
     /// </summary>
     public static IServiceCollection AddOnCueUi(this IServiceCollection services)
     {
@@ -64,6 +65,10 @@ public static class ServiceCollectionExtensions
             };
         });
 
+        // Accounts and sync (M15)
+        services.TryAddSingleton(_ => new OnCue.Core.Accounts.AccountApi(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }));
+        services.TryAddSingleton<OnCue.Core.Accounts.AccountService>();
+
         // UI
         services.TryAddScoped<UiInterop>();
         services.TryAddScoped<ThemeService>();
@@ -74,6 +79,21 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();
         services.TryAddSingleton<BackNavigation>();
+        return services;
+    }
+
+    /// <summary>
+    /// The platform's document and secret stores, wrapped so changes follow the account (DECISIONS §23). Everything
+    /// resolves <c>IKeyValueStore</c> / <c>ISecureStore</c> to the wrappers; the account service reaches the platform
+    /// stores underneath for its own bookkeeping.
+    /// </summary>
+    public static IServiceCollection AddOnCueStorage(this IServiceCollection services,
+        Func<IServiceProvider, IKeyValueStore> documents, Func<IServiceProvider, ISecureStore> secrets)
+    {
+        services.AddSingleton(sp => new OnCue.Core.Accounts.SyncingKeyValueStore(documents(sp), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IKeyValueStore>(sp => sp.GetRequiredService<OnCue.Core.Accounts.SyncingKeyValueStore>());
+        services.AddSingleton(sp => new OnCue.Core.Accounts.SyncingSecureStore(secrets(sp), sp.GetRequiredService<OnCue.Core.Accounts.SyncingKeyValueStore>()));
+        services.AddSingleton<ISecureStore>(sp => sp.GetRequiredService<OnCue.Core.Accounts.SyncingSecureStore>());
         return services;
     }
 }

@@ -1,0 +1,324 @@
+@page "/settings/account"
+@implements IDisposable
+@using OnCue.Core.Accounts
+@inject AccountService Account
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@inject TimeProvider Clock
+@*
+    Settings → Account (M15, DECISIONS §23): sign in, the first merge (progress, or the choice when both sides have
+    data), sync status, sign-in methods, sign out, delete.
+*@
+<PageTitle>@L["Account_Title"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Account_Title"]" BackHref="settings" />
+
+<div class="account">
+    @if (_message is not null)
+    {
+        <p class="account-error" role="alert"><OcIcon Name="warning" Size="16" /> @_message</p>
+    }
+
+    @switch (Account.Phase)
+    {
+        case AccountPhase.SignedOut:
+            <OcCard>
+                <div class="account-hero">
+                    <span class="account-hero-icon oc-tone--primary"><OcIcon Name="cloud" Size="28" /></span>
+                    <h2 class="account-hero-title">@L["Account_SignedOutTitle"]</h2>
+                    <p class="account-hero-lead">@L["Account_SignedOutLead"]</p>
+                    <ul class="account-points" role="list">
+                        <li><OcIcon Name="monitor-smartphone" Size="18" /> @L["Account_Point1"]</li>
+                        <li><OcIcon Name="check" Size="18" /> @L["Account_Point2"]</li>
+                        <li><OcIcon Name="lock" Size="18" /> @L["Account_Point3"]</li>
+                    </ul>
+                    <div class="account-actions">
+                        <OcButton Block Size="ButtonSize.Lg" Icon="user" OnClick="@(() => Nav.NavigateTo("account/signin"))">@L["Account_SignIn"]</OcButton>
+                        <OcButton Block Variant="ButtonVariant.Secondary" OnClick="@(() => Nav.NavigateTo("account/signin?mode=register"))">@L["Account_Register"]</OcButton>
+                    </div>
+                </div>
+            </OcCard>
+            break;
+
+        case AccountPhase.Linking:
+            <OcCard>
+                <div class="account-progress" aria-live="polite">
+                    @if (Account.IsSyncing || Account.LastError is null)
+                    {
+                        <OcSpinner />
+                        <strong>@L["Account_Linking"]</strong>
+                        @if (Account.Progress is { } p)
+                        {
+                            <span class="account-muted">@L["Account_LinkingProgress", p.Downloaded, p.Uploaded]</span>
+                        }
+                        <span class="account-muted">@L["Account_LinkingHint"]</span>
+                    }
+                    else
+                    {
+                        <span class="account-hero-icon oc-tone--warning"><OcIcon Name="warning" Size="24" /></span>
+                        <strong>@AccountText.Error(Account.LastError.Value, L)</strong>
+                        <OcButton Block Icon="sync" Loading="_busy" OnClick="RetryLinkAsync">@L["Account_TryAgain"]</OcButton>
+                        <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _signOut = true">@L["Account_SignOut"]</OcButton>
+                    }
+                </div>
+            </OcCard>
+            break;
+
+        case AccountPhase.NeedsChoice:
+            <OcCard>
+                <div class="account-choice">
+                    <h2 class="account-hero-title">@L["Account_ChoiceTitle"]</h2>
+                    <p class="account-hero-lead">@L["Account_ChoiceLead"]</p>
+                    <OcChoice Icon="check" Title="@L["Account_Merge"]" Description="@L["Account_MergeDesc"]" Featured OnClick="() => LinkAsync(LinkChoice.Merge)">
+                        <Badge><OcBadge Tone="Tone.Primary">@L["Account_Recommended"]</OcBadge></Badge>
+                    </OcChoice>
+                    <OcChoice Icon="cloud" Tone="Tone.Accent" Title="@L["Account_UseAccount"]" Description="@L["Account_UseAccountDesc"]" OnClick="() => _confirmReplace = true" />
+                    <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _signOut = true">@L["Account_SignOut"]</OcButton>
+                </div>
+            </OcCard>
+            break;
+
+        default:
+            @if (Account.LastError == AccountErrorKind.Unauthorized)
+            {
+                <OcCard>
+                    <div class="account-progress">
+                        <strong>@L["Account_SignInAgain"]</strong>
+                        <OcButton Block Icon="user" OnClick="@(() => Nav.NavigateTo("account/signin?again=1"))">@L["Account_SignIn"]</OcButton>
+                    </div>
+                </OcCard>
+            }
+
+            <OcListGroup>
+                <OcListRow Icon="user" Title="@(Account.State.Email ?? "")" Subtitle="@L["Account_SignedInAs"]" Chevron="false" />
+                <OcListRow Icon="sync" IconTone="Tone.Success" Title="@L["Account_Sync"]" Subtitle="@SyncStatus" Chevron="false">
+                    <Trailing>
+                        <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Loading="Account.IsSyncing" OnClick="SyncAsync">@L["Account_SyncNow"]</OcButton>
+                    </Trailing>
+                </OcListRow>
+            </OcListGroup>
+            <p class="account-footnote">@L["Account_SyncHint"]</p>
+
+            <OcListGroup Header="@L["Account_Methods"]">
+                <OcListRow Icon="mail" IconTone="Tone.Neutral" Title="@L["Account_Password"]"
+                           Value="@(_info?.HasPassword == true ? L["Account_Connected"].Value : null)" Chevron="false" />
+                @if (_providers?.Google == true || _info?.HasGoogle == true)
+                {
+                    <OcListRow Title="@L["Account_Google"]" Chevron="false" Value="@(_info?.HasGoogle == true ? L["Account_Connected"].Value : null)">
+                        <Trailing>
+                            @if (_info is { HasGoogle: false })
+                            {
+                                <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Loading="_busy" OnClick="ConnectGoogleAsync">@L["Account_Connect"]</OcButton>
+                            }
+                        </Trailing>
+                    </OcListRow>
+                }
+            </OcListGroup>
+
+            <OcListGroup>
+                <OcListRow Icon="log-out" IconTone="Tone.Neutral" Title="@L["Account_SignOut"]" OnClick="() => _signOut = true" />
+                <OcListRow Icon="trash" IconTone="Tone.Danger" Title="@L["Account_Delete"]" OnClick="() => _confirmDelete = true" Chevron="false" />
+            </OcListGroup>
+            break;
+    }
+</div>
+
+<OcSheet @bind-IsOpen="_signOut" Title="@L["Account_SignOutTitle"]" FitContent>
+    <div class="account-confirm">
+        <p>@L["Account_SignOutBody"]</p>
+        <OcButton Block Icon="log-out" Loading="_busy" OnClick="() => SignOutAsync(false)">@L["Account_SignOutKeep"]</OcButton>
+        <OcButton Block Variant="ButtonVariant.Danger" Loading="_busy" OnClick="() => SignOutAsync(true)">@L["Account_SignOutRemove"]</OcButton>
+        <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _signOut = false">@L["Common_Cancel"]</OcButton>
+    </div>
+</OcSheet>
+
+<OcSheet @bind-IsOpen="_confirmReplace" Title="@L["Account_UseAccountConfirm"]" FitContent>
+    <div class="account-confirm">
+        <p>@L["Account_UseAccountBody"]</p>
+        <OcButton Block Variant="ButtonVariant.Danger" Loading="_busy" OnClick="() => LinkAsync(LinkChoice.UseAccount)">@L["Account_UseAccountConfirmButton"]</OcButton>
+        <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _confirmReplace = false">@L["Common_Cancel"]</OcButton>
+    </div>
+</OcSheet>
+
+<OcSheet @bind-IsOpen="_confirmDelete" Title="@L["Account_DeleteTitle"]" FitContent>
+    <div class="account-confirm">
+        <p>@L["Account_DeleteBody"]</p>
+        <OcButton Block Variant="ButtonVariant.Danger" Loading="_busy" OnClick="DeleteAsync">@L["Account_Delete"]</OcButton>
+        <OcButton Block Variant="ButtonVariant.Ghost" OnClick="() => _confirmDelete = false">@L["Common_Cancel"]</OcButton>
+    </div>
+</OcSheet>
+
+@code {
+    private string? _message;
+    private bool _busy;
+    private bool _signOut;
+    private bool _confirmReplace;
+    private bool _confirmDelete;
+    private AccountInfo? _info;
+    private ProvidersInfo? _providers;
+    private AccountPhase _lastPhase;
+
+    /// <summary>Web: where a Google round trip came back ("ok", "linked" or an error code).</summary>
+    [SupplyParameterFromQuery(Name = "google")] public string? Google { get; set; }
+
+    private string SyncStatus =>
+        Account.IsSyncing ? L["Account_Syncing"]
+        : Account.LastError is { } error ? AccountText.Error(error, L)
+        : Account.State.LastSyncAt is { } at ? L["Account_SyncedAgo", UiFormat.Ago(at, Clock.GetUtcNow(), L)]
+        : L["Account_NeverSynced"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Account.Changed += OnChanged;
+        _lastPhase = Account.Phase;
+        _message = AccountText.FromCode(Google, L);
+        if (Google == "linked")
+        {
+            Toasts.Show(L["Account_GoogleConnected"], ToastKind.Success);
+        }
+
+        await Account.StartAsync();
+        await LoadDetailsAsync();
+    }
+
+    private async Task LoadDetailsAsync()
+    {
+        if (Account.Phase != AccountPhase.Linked)
+        {
+            return;
+        }
+
+        try
+        {
+            _providers ??= await Account.GetProvidersAsync();
+            _info = await Account.GetAccountInfoAsync();
+        }
+        catch (AccountException)
+        {
+            // Offline: the sync row shows the problem.
+        }
+
+        StateHasChanged();
+    }
+
+    private void OnChanged() => InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (Account.Phase != _lastPhase)
+        {
+            _lastPhase = Account.Phase;
+            if (_lastPhase == AccountPhase.Linked)
+            {
+                await LoadDetailsAsync();
+            }
+        }
+    });
+
+    private async Task SyncAsync()
+    {
+        _message = null;
+        await Account.SyncNowAsync();
+        if (Account.LastError is null)
+        {
+            Haptics.Play(HapticKind.Success);
+        }
+    }
+
+    private async Task RetryLinkAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Account.ContinueLinkAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task LinkAsync(LinkChoice choice)
+    {
+        _confirmReplace = false;
+        _message = null;
+        _busy = true;
+        try
+        {
+            await Account.LinkAsync(choice);
+            Haptics.Play(HapticKind.Success);
+            Toasts.Show(L["Account_Welcome"], ToastKind.Success);
+        }
+        catch (AccountException e)
+        {
+            _message = AccountText.Error(e, L);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ConnectGoogleAsync()
+    {
+        _message = null;
+        _busy = true;
+        try
+        {
+            if (await Account.ConnectGoogleAsync())
+            {
+                _info = await Account.GetAccountInfoAsync();
+                if (_info.HasGoogle)
+                {
+                    Toasts.Show(L["Account_GoogleConnected"], ToastKind.Success);
+                }
+            }
+        }
+        catch (AccountException e)
+        {
+            _message = AccountText.Error(e, L);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SignOutAsync(bool removeData)
+    {
+        _busy = true;
+        try
+        {
+            await Account.SignOutAsync(removeData);
+            _signOut = false;
+            _info = null;
+            Toasts.Show(L["Account_SignedOut"]);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Account.DeleteAccountAsync();
+            _confirmDelete = false;
+            Toasts.Show(L["Account_Deleted"]);
+        }
+        catch (AccountException e)
+        {
+            _confirmDelete = false;
+            _message = AccountText.Error(e, L);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose() => Account.Changed -= OnChanged;
+}

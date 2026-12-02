@@ -1,0 +1,33 @@
+# OnCue on Fly.io (M15): the alternative to the VPS setup in deploy/. Steps: docs/deploy.md → "Fly.io".
+# Change `app` to a name of your own (it's global on Fly and becomes <name>.fly.dev).
+app = "oncue-change-me"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+# The database and the keys. Exactly ONE machine may use it: SQLite, single-instance by design (DECISIONS §23).
+[[mounts]]
+  source = "oncue_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on: a stopped machine makes the first sync after a quiet spell wait for .NET to start.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

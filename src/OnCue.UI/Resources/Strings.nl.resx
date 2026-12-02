@@ -671,4 +671,81 @@
   <data name="Language_System" xml:space="preserve"><value>Automatisch</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
   <data name="Language_Dutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Settings_AccountHint" xml:space="preserve"><value>Log in om je telefoon en het web te synchroniseren</value></data>
+  <data name="Account_Title" xml:space="preserve"><value>Account</value></data>
+  <data name="Account_Problem" xml:space="preserve"><value>Actie nodig</value></data>
+  <data name="Account_SignedOutTitle" xml:space="preserve"><value>Gebruik OnCue op al je apparaten</value></data>
+  <data name="Account_SignedOutLead" xml:space="preserve"><value>Log in om je telefoon en het web gelijk te houden.</value></data>
+  <data name="Account_Point1" xml:space="preserve"><value>Je agenda's, afspraken, notities, wekkers en wekregels, overal</value></data>
+  <data name="Account_Point2" xml:space="preserve"><value>Niets op dit apparaat gaat verloren: het komt in je account</value></data>
+  <data name="Account_Point3" xml:space="preserve"><value>Agendalinks (met hun privétokens) worden versleuteld opgeslagen</value></data>
+  <data name="Account_SignIn" xml:space="preserve"><value>Inloggen</value></data>
+  <data name="Account_Register" xml:space="preserve"><value>Account maken</value></data>
+  <data name="Account_Linking" xml:space="preserve"><value>Synchronisatie instellen…</value></data>
+  <data name="Account_LinkingProgress" xml:space="preserve"><value>{0} binnengehaald · {1} geüpload</value></data>
+  <data name="Account_LinkingHint" xml:space="preserve"><value>Houd OnCue open tot dit klaar is. Er wordt niets verwijderd.</value></data>
+  <data name="Account_TryAgain" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="Account_ChoiceTitle" xml:space="preserve"><value>Dit apparaat en je account hebben allebei gegevens</value></data>
+  <data name="Account_ChoiceLead" xml:space="preserve"><value>Kies wat er gebeurt met wat op dit apparaat staat.</value></data>
+  <data name="Account_Merge" xml:space="preserve"><value>Allebei bewaren</value></data>
+  <data name="Account_MergeDesc" xml:space="preserve"><value>Alles op dit apparaat komt bij je account. Staat iets op allebei, dan blijft de versie uit je account.</value></data>
+  <data name="Account_UseAccount" xml:space="preserve"><value>Alleen mijn account gebruiken</value></data>
+  <data name="Account_UseAccountDesc" xml:space="preserve"><value>Vervangt de agenda's, afspraken en wekkers op dit apparaat door die uit je account.</value></data>
+  <data name="Account_UseAccountConfirm" xml:space="preserve"><value>De eigen gegevens van dit apparaat verwijderen?</value></data>
+  <data name="Account_UseAccountBody" xml:space="preserve"><value>Agenda's, afspraken, notities en wekkers die alleen op dit apparaat staan, worden verwijderd. Je account verandert niet.</value></data>
+  <data name="Account_UseAccountConfirmButton" xml:space="preserve"><value>Verwijderen en mijn account gebruiken</value></data>
+  <data name="Account_Recommended" xml:space="preserve"><value>Aanbevolen</value></data>
+  <data name="Account_SignedInAs" xml:space="preserve"><value>Ingelogd</value></data>
+  <data name="Account_Sync" xml:space="preserve"><value>Synchronisatie</value></data>
+  <data name="Account_Syncing" xml:space="preserve"><value>Synchroniseren…</value></data>
+  <data name="Account_SyncedAgo" xml:space="preserve"><value>Gesynchroniseerd {0}</value></data>
+  <data name="Account_NeverSynced" xml:space="preserve"><value>Nog niet gesynchroniseerd</value></data>
+  <data name="Account_SyncNow" xml:space="preserve"><value>Nu synchroniseren</value></data>
+  <data name="Account_SyncHint" xml:space="preserve"><value>Wijzigingen gaan binnen een paar seconden naar je andere apparaten als OnCue open is, en anders de volgende keer dat je het opent.</value></data>
+  <data name="Account_SignInAgain" xml:space="preserve"><value>Log opnieuw in om te blijven synchroniseren</value></data>
+  <data name="Account_Methods" xml:space="preserve"><value>Inlogmethoden</value></data>
+  <data name="Account_Password" xml:space="preserve"><value>E-mail en wachtwoord</value></data>
+  <data name="Account_Google" xml:space="preserve"><value>Google</value></data>
+  <data name="Account_Connected" xml:space="preserve"><value>Gekoppeld</value></data>
+  <data name="Account_Connect" xml:space="preserve"><value>Koppelen</value></data>
+  <data name="Account_GoogleConnected" xml:space="preserve"><value>Google gekoppeld: je kunt nu ook met Google inloggen</value></data>
+  <data name="Account_SignOut" xml:space="preserve"><value>Uitloggen</value></data>
+  <data name="Account_SignOutTitle" xml:space="preserve"><value>Uitloggen bij OnCue?</value></data>
+  <data name="Account_SignOutBody" xml:space="preserve"><value>Je account bewaart alles. Kies wat er op dit apparaat blijft.</value></data>
+  <data name="Account_SignOutKeep" xml:space="preserve"><value>Uitloggen, gegevens hier houden</value></data>
+  <data name="Account_SignOutRemove" xml:space="preserve"><value>Uitloggen en dit apparaat leegmaken</value></data>
+  <data name="Account_SignedOut" xml:space="preserve"><value>Uitgelogd</value></data>
+  <data name="Account_Delete" xml:space="preserve"><value>Account verwijderen</value></data>
+  <data name="Account_DeleteTitle" xml:space="preserve"><value>Je account verwijderen?</value></data>
+  <data name="Account_DeleteBody" xml:space="preserve"><value>Je account en alles wat ermee op de server staat, worden verwijderd. Dit apparaat houdt zijn gegevens. Dit kun je niet ongedaan maken.</value></data>
+  <data name="Account_Deleted" xml:space="preserve"><value>Account verwijderd</value></data>
+  <data name="Account_Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Account_ServerHint" xml:space="preserve"><value>Het adres van je OnCue-server, bijv. https://oncue.example.com</value></data>
+  <data name="Account_ServerChange" xml:space="preserve"><value>Wijzigen</value></data>
+  <data name="Account_ServerNotSet" xml:space="preserve"><value>Niet ingesteld</value></data>
+  <data name="Account_ServerInvalid" xml:space="preserve"><value>Vul een https://-adres in</value></data>
+  <data name="Account_Email" xml:space="preserve"><value>E-mail</value></data>
+  <data name="Account_PasswordLabel" xml:space="preserve"><value>Wachtwoord</value></data>
+  <data name="Account_PasswordHint" xml:space="preserve"><value>Minstens 8 tekens</value></data>
+  <data name="Account_Or" xml:space="preserve"><value>of</value></data>
+  <data name="Account_ContinueGoogle" xml:space="preserve"><value>Doorgaan met Google</value></data>
+  <data name="Account_KeepsData" xml:space="preserve"><value>Alles op dit apparaat blijft en komt in je account.</value></data>
+  <data name="Account_Welcome" xml:space="preserve"><value>Ingelogd. Je gegevens zijn gesynchroniseerd.</value></data>
+  <data name="Welcome_SignIn" xml:space="preserve"><value>Gebruik je OnCue al? Log in</value></data>
+  <data name="AccountError_Network" xml:space="preserve"><value>De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.</value></data>
+  <data name="AccountError_Unauthorized" xml:space="preserve"><value>Je bent uitgelogd. Log opnieuw in.</value></data>
+  <data name="AccountError_InvalidCredentials" xml:space="preserve"><value>Verkeerd e-mailadres of wachtwoord.</value></data>
+  <data name="AccountError_LockedOut" xml:space="preserve"><value>Te veel pogingen. Probeer het over 15 minuten opnieuw.</value></data>
+  <data name="AccountError_EmailTaken" xml:space="preserve"><value>Er is al een account met dit e-mailadres. Log in.</value></data>
+  <data name="AccountError_WeakPassword" xml:space="preserve"><value>Gebruik minstens 8 tekens.</value></data>
+  <data name="AccountError_InvalidEmail" xml:space="preserve"><value>Dat lijkt geen e-mailadres.</value></data>
+  <data name="AccountError_NotAllowed" xml:space="preserve"><value>Deze server accepteert geen nieuw account voor dit e-mailadres.</value></data>
+  <data name="AccountError_RateLimited" xml:space="preserve"><value>Te veel pogingen. Wacht een minuut en probeer het opnieuw.</value></data>
+  <data name="AccountError_Google" xml:space="preserve"><value>Inloggen met Google lukte niet. Probeer het opnieuw.</value></data>
+  <data name="AccountError_GoogleEmailInUse" xml:space="preserve"><value>Het e-mailadres van dit Google-account heeft al een OnCue-account. Log in met je wachtwoord en koppel Google daarna via Instellingen → Account.</value></data>
+  <data name="AccountError_GoogleInUse" xml:space="preserve"><value>Dit Google-account is al gekoppeld aan een ander OnCue-account.</value></data>
+  <data name="AccountError_GoogleUnavailable" xml:space="preserve"><value>Inloggen met Google is op deze server niet ingesteld.</value></data>
+  <data name="AccountError_Expired" xml:space="preserve"><value>Dat duurde te lang. Probeer het opnieuw.</value></data>
+  <data name="AccountError_Server" xml:space="preserve"><value>Er ging iets mis op de server. Probeer het later opnieuw.</value></data>
 </root>

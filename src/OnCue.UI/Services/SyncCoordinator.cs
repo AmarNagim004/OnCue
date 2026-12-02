@@ -9,7 +9,7 @@ namespace OnCue.UI.Services;
 /// </summary>
 public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
     OnCue.Core.Calendars.Manual.WorkScheduleService schedules, OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
-    TimeProvider clock) : IDisposable
+    OnCue.Core.Accounts.AccountService account, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
     private ITimer? _timer;
@@ -24,6 +24,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
             return;
         }
 
+        _ = StartAccountAsync();
         _ = RegenerateManualAsync();
         _ = RunDueAsync();
         // Alarms first: they reserve their notification slots before reminders plan (iOS budget).
@@ -38,10 +39,25 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
     /// <summary>App came back to the foreground.</summary>
     public void OnResumed()
     {
+        _ = account.SyncNowAsync();     // changes made on other devices while away
         _ = RunDueAsync();
         reminders.RequestReschedule(); // time moved on: roll the reminder window forward
         _ = RearmAlarmsAsync();         // settles rings that happened while away (iOS chains)
         wakeUp.RequestRegenerate();     // a new day: roll the wake-up week forward
+    }
+
+    /// <summary>Account sync (M15): loads the link, then pushes and pulls once.</summary>
+    private async Task StartAccountAsync()
+    {
+        try
+        {
+            await account.StartAsync();
+            await account.SyncNowAsync();
+        }
+        catch (Exception)
+        {
+            // Sync problems show on the Account page; the app works on local data regardless.
+        }
     }
 
     private async Task RearmAlarmsAsync()

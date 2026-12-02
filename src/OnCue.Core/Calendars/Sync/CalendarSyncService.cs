@@ -29,7 +29,9 @@ public sealed class CalendarSyncService(CalendarStore store, ICalendarFetcher fe
 
     public bool IsAnySyncing => !_running.IsEmpty;
 
-    public static string SecretKeyFor(Guid sourceId) => $"source-url:{sourceId:N}";
+    public const string SecretKeyPrefix = "source-url:";
+
+    public static string SecretKeyFor(Guid sourceId) => $"{SecretKeyPrefix}{sourceId:N}";
 
     /// <summary>Syncs every enabled subscription that is due (or all of them when <paramref name="force"/>).</summary>
     public async Task<IReadOnlyList<SyncReport>> SyncDueAsync(bool force = false, CancellationToken cancellationToken = default)

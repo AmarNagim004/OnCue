@@ -1,5 +1,39 @@
 # Changelog
 
+## Milestone 15: Accounts and sync (2026-12-02)
+
+Sign in, and the iPhone you already use and the web show the same calendars, events, notes, alarms and settings. Signing in never loses anything. (M13 and M14 are still to come; you asked for this one first.)
+
+### Signing in
+- **Settings → Account**, and "Already use OnCue? Sign in" on the first onboarding screen. Create an account with **email + password**, or **Continue with Google** (once you've set up Google on the server; see `docs/deploy.md`).
+- **The first sign-in keeps everything.** The phone's calendars (with their links), events, notes, colours, hidden events, reminder settings, alarms, wake-up rules and work schedules go up to your account; nothing on the phone changes. A new browser that signs in gets all of it.
+- **When both sides already have data**, OnCue asks: *Keep both* (recommended; nothing is deleted, and where both have the same item your account's version is kept) or *Use my account only*.
+- **Sign out** keeps the data on the device, or clears it ("Sign out and clear this device", for a shared computer). **Delete account** removes everything from the server; the device keeps its data.
+- Calendar links (with their private tokens) are stored **encrypted** on the server. The web stays signed in with a cookie that scripts can't read; the apps keep their tokens in the Keychain / Keystore and stay signed in for 180 days after their last sync.
+
+### Syncing
+- A change goes to the server two seconds after you make it, and the other devices pick it up when they open or resume, every two minutes while they run, and in background refresh. "Sync now" is on the Account page.
+- Per item the newest change wins (an alarm edited on two devices keeps the later edit, on both). Alarms re-arm straight after a change from another device, so an alarm turned off on the web stops ringing on the phone.
+- Theme and language stay per device. So do what each device has armed or scheduled.
+
+### Server
+- `OnCue.Web` now also runs the accounts and sync API, in one Docker container behind Caddy (automatic HTTPS) on your VPS: `Dockerfile`, `deploy/` (Compose, Caddyfile, `.env.example`) and **`docs/deploy.md`** (setup, Google, putting your iPhone's data in, updates, backups). SQLite database and keys on one volume; database changes apply themselves at start-up.
+- Or run it on **Fly.io** instead of a VPS, straight from GitHub (dashboard → Launch an App from GitHub, Auto Deploy on every push to `main`): `fly.toml` and the Fly.io section in `docs/deploy.md`, with the exact choices for each field. HTTPS and daily volume snapshots included.
+- Set `ONCUE_ALLOWED_EMAILS` so only you can create an account. Five wrong passwords lock an account for 15 minutes.
+- For the iPhone build, add the repository variable `ONCUE_SERVER_URL`; without it, type the address on the sign-in screen.
+
+### Not yet
+- Email verification and "forgot password" (need a mail provider), Sign in with Apple and passkeys (need a paid Apple developer account), instant push of changes (polling every two minutes for now).
+
+### Tests
+- 377 Core unit tests (+5: which writes are recorded for sync, calendar links never copied into the outbox, server changes vs local changes waiting, outbox clean-up), and the Dutch check for the 77 new strings.
+- **New: 19 end-to-end tests** (`tests/OnCue.Web.Tests`): real devices (Core services) against the real server. A phone full of data signs up, then the web signs in and gets **exactly** the same documents and calendar links; changes go both ways; the newer edit wins; keep both / use my account; sign out and back in; a restart; token refresh; links encrypted in the database; error messages; the email allowlist; delete account; no bouncing of identical writes; the API header; picking up a web session after a Google round trip; the health check.
+
+### Verified
+- Core and end-to-end tests; the Android (Release, 0 warnings), iOS (Release, compile) and web (Release, 0 warnings) builds. The iOS build shows one older warning, not from this milestone: `BGTaskScheduler.Submit` is obsolete in the iOS 27 SDK (`IosIntegration.cs`).
+- Web, in the browser (phone size): onboarding → alarm → Settings → Account → Create account (uploaded: checked on the server; the session cookie isn't readable by script) → Sign out and clear this device (the browser was empty) → "Already use OnCue? Sign in" → straight to Today with the alarm back.
+- **Not verified:** anything on phones (`docs/test-checklists/m15-accounts-sync.md`): signing in on your iPhone, Google on iOS and Android, background sync, the Docker image on a VPS. Google sign-in was only tested up to "not set up on this server", since there's no Google client here.
+
 ## Milestone 12: Dutch (2026-12-01)
 
 OnCue now speaks Dutch. The phone's language decides which one you get.

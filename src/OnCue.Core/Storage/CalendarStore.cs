@@ -37,17 +37,17 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
 
     public event Action? Changed;
 
-    public async Task EnsureLoadedAsync()
-    {
-        if (IsLoaded)
-        {
-            return;
-        }
+    public Task EnsureLoadedAsync() => IsLoaded ? Task.CompletedTask : LoadAsync(force: false);
 
+    /// <summary>Reads everything from storage again (after account sync wrote changes from another device).</summary>
+    public Task ReloadAsync() => LoadAsync(force: true);
+
+    private async Task LoadAsync(bool force)
+    {
         await _loadGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (IsLoaded)
+            if (IsLoaded && !force)
             {
                 return;
             }
@@ -61,6 +61,12 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
             var schedules = await LoadAsync(SchedulesCollection, CoreJson.Default.WorkSchedule).ConfigureAwait(false);
             lock (_gate)
             {
+                _sources.Clear();
+                _events.Clear();
+                _overlays.Clear();
+                _manual.Clear();
+                _series.Clear();
+                _schedules.Clear();
                 foreach (var s in sources)
                 {
                     _sources[s.Id] = s;

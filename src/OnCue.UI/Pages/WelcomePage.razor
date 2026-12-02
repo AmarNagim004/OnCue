@@ -36,6 +36,7 @@
                 </ul>
                 <div class="welcome-actions">
                     <OcButton Block Size="ButtonSize.Lg" IconEnd="chevron-right" OnClick="Next">@L["Welcome_Start"]</OcButton>
+                    <OcButton Block Variant="ButtonVariant.Ghost" Icon="user" OnClick="@(() => Nav.NavigateTo("account/signin?from=welcome"))">@L["Welcome_SignIn"]</OcButton>
                 </div>
             </section>
             break;

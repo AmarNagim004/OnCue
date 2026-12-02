@@ -1,0 +1,253 @@
+@page "/account/signin"
+@implements IDisposable
+@using OnCue.Core.Accounts
+@inject AccountService Account
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@inject CalendarStore Store
+@inject TimeProvider Clock
+@*
+    Sign in or create an account (M15). Signing in never removes anything here: the first merge adds this device's
+    data to the account (DECISIONS §23). Native apps can point at another server; the web uses its own.
+*@
+<PageTitle>@Title · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@Title" BackHref="@(FromWelcome ? "welcome" : "settings/account")" />
+
+<div class="account">
+    <OcSegmented TValue="bool" Options="_modes" Value="_register" ValueChanged="SetMode" Block Label="@Title" />
+
+    <OcCard>
+        <form class="account-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            @if (Account.CanChangeServer)
+            {
+                @if (_editServer)
+                {
+                    <OcTextField Label="@L["Account_Server"]" Icon="server" Type="url" InputMode="url" AutoComplete="url"
+                                 Placeholder="https://oncue.example.com" Hint="@L["Account_ServerHint"]" Error="@_serverError"
+                                 Value="@_server" ValueChanged="v => { _server = v; _serverError = null; }" />
+                }
+                else
+                {
+                    <div class="account-server">
+                        <OcIcon Name="server" Size="16" />
+                        <span>@L["Account_Server"]: <strong>@(Account.Server?.Host ?? L["Account_ServerNotSet"].Value)</strong></span>
+                        <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="() => _editServer = true">@L["Account_ServerChange"]</OcButton>
+                    </div>
+                }
+            }
+
+            <OcTextField Label="@L["Account_Email"]" Icon="mail" Type="email" InputMode="email" AutoComplete="username"
+                         Value="@_email" ValueChanged="v => { _email = v; _error = null; }" />
+            <OcTextField Label="@L["Account_PasswordLabel"]" Icon="lock" Type="password" AutoComplete="@(_register ? "new-password" : "current-password")"
+                         Hint="@(_register ? L["Account_PasswordHint"].Value : null)" EnterKeyHint="go"
+                         Value="@_password" ValueChanged="v => { _password = v; _error = null; }" />
+
+            @if (_error is not null)
+            {
+                <p class="account-error" role="alert"><OcIcon Name="warning" Size="16" /> @_error</p>
+            }
+
+            <OcButton Type="submit" Block Size="ButtonSize.Lg" Loading="_busy" Disabled="!CanSubmit">@Title</OcButton>
+
+            @if (_busy && Account.Phase == AccountPhase.Linking)
+            {
+                <p class="account-muted" aria-live="polite">
+                    @L["Account_Linking"]
+                    @if (Account.Progress is { } p)
+                    {
+                        <br />@L["Account_LinkingProgress", p.Downloaded, p.Uploaded]
+                    }
+                </p>
+            }
+
+            @if (_providers?.Google == true)
+            {
+                <div class="account-or"><span>@L["Account_Or"]</span></div>
+                <OcButton Block Variant="ButtonVariant.Secondary" Loading="_googleBusy" Disabled="_busy" OnClick="GoogleAsync">
+                    <img class="account-google" src="_content/OnCue.UI/img/google-g.svg" alt="" width="18" height="18" />
+                    @L["Account_ContinueGoogle"]
+                </OcButton>
+            }
+        </form>
+    </OcCard>
+
+    <p class="account-footnote"><OcIcon Name="info" Size="14" /> @L["Account_KeepsData"]</p>
+</div>
+
+@code {
+    private SegmentOption<bool>[] _modes = [];
+    private bool _register;
+    private string? _email;
+    private string? _password;
+    private string? _server;
+    private bool _editServer;
+    private string? _serverError;
+    private string? _error;
+    private bool _busy;
+    private bool _googleBusy;
+    private ProvidersInfo? _providers;
+
+    [SupplyParameterFromQuery(Name = "mode")] public string? Mode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
+    private bool FromWelcome => From == "welcome";
+
+    private string Title => _register ? L["Account_Register"] : L["Account_SignIn"];
+
+    private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_email) && !string.IsNullOrEmpty(_password) &&
+                              (Account.Server is not null || !string.IsNullOrWhiteSpace(_server));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _modes = [new(false, L["Account_SignIn"]), new(true, L["Account_Register"])];
+        _register = Mode == "register";
+        Account.Changed += OnChanged;
+        await Account.StartAsync();
+        _email = Account.State.Email;
+        _server = Account.Server?.AbsoluteUri;
+        _editServer = Account.CanChangeServer && Account.Server is null;
+        await LoadProvidersAsync();
+    }
+
+    private async Task LoadProvidersAsync()
+    {
+        if (Account.Server is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _providers = await Account.GetProvidersAsync();
+        }
+        catch (AccountException)
+        {
+            _providers = null; // unreachable for now: the form still works and says so on submit
+        }
+    }
+
+    private void SetMode(bool register)
+    {
+        _register = register;
+        _error = null;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    /// <summary>A typed server address is checked and saved first (native apps).</summary>
+    private async Task<bool> ApplyServerAsync()
+    {
+        if (!Account.CanChangeServer || !_editServer)
+        {
+            return true;
+        }
+
+        var text = _server?.Trim() ?? "";
+        if (!text.Contains("://", StringComparison.Ordinal))
+        {
+            text = "https://" + text;
+        }
+
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(uri.Host))
+        {
+            _serverError = L["Account_ServerInvalid"];
+            return false;
+        }
+
+        if (Account.Server?.AbsoluteUri != AccountService.Normalize(uri)?.AbsoluteUri)
+        {
+            await Account.SetServerAsync(uri);
+            await LoadProvidersAsync();
+        }
+
+        return true;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!CanSubmit || !await ApplyServerAsync())
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Account.SignInAsync(_email!, _password!, _register);
+            await DoneAsync();
+        }
+        catch (AccountException e)
+        {
+            _error = AccountText.Error(e, L);
+            Haptics.Play(HapticKind.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task GoogleAsync()
+    {
+        if (!await ApplyServerAsync())
+        {
+            return;
+        }
+
+        _googleBusy = true;
+        _error = null;
+        try
+        {
+            if (await Account.SignInWithGoogleAsync())
+            {
+                await DoneAsync();
+            }
+        }
+        catch (AccountException e)
+        {
+            _error = AccountText.Error(e, L);
+            Haptics.Play(HapticKind.Error);
+        }
+        finally
+        {
+            _googleBusy = false;
+        }
+    }
+
+    /// <summary>Linked: back to where the person came from. Otherwise the Account page shows the choice or the problem.</summary>
+    private async Task DoneAsync()
+    {
+        if (Account.Phase != AccountPhase.Linked)
+        {
+            if (Account.IsSignedIn)
+            {
+                Nav.NavigateTo("settings/account");
+            }
+
+            return;
+        }
+
+        _password = null;
+        Haptics.Play(HapticKind.Success);
+        Toasts.Show(L["Account_Welcome"], ToastKind.Success);
+        if (!FromWelcome)
+        {
+            Nav.NavigateTo("settings/account");
+            return;
+        }
+
+        // From onboarding: an account that already has calendars or alarms needs no more setting up here.
+        if (!Store.Settings.OnboardingCompleted && (Store.Sources.Count > 0 || await Account.DeviceHasDataAsync()))
+        {
+            await Store.SaveSettingsAsync(Store.Settings with { OnboardingCompleted = true, UpdatedAt = Clock.GetUtcNow() });
+        }
+
+        Nav.NavigateTo(Store.Settings.OnboardingCompleted ? "" : "welcome");
+    }
+
+    public void Dispose() => Account.Changed -= OnChanged;
+}

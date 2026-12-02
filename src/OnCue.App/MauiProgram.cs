@@ -50,8 +50,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISystemChrome>(sp => sp.GetRequiredService<MauiSystemChrome>());
         builder.Services.AddSingleton<OnCue.Core.Abstractions.IClipboard, MauiClipboard>();
         builder.Services.AddSingleton<OnCue.Core.Abstractions.IFileExport, MauiFileExport>();
-        builder.Services.AddSingleton<IKeyValueStore, SqliteKeyValueStore>();
-        builder.Services.AddSingleton<ISecureStore, MauiSecureStore>();
+        builder.Services.AddSingleton<SqliteKeyValueStore>();
+        builder.Services.AddSingleton<MauiSecureStore>();
+        builder.Services.AddOnCueStorage(sp => sp.GetRequiredService<SqliteKeyValueStore>(), sp => sp.GetRequiredService<MauiSecureStore>());
+        builder.Services.AddSingleton<IAccountPlatform, MauiAccountPlatform>();
         builder.Services.AddSingleton<ILanguageStore, MauiLanguageStore>();
         builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
 #if ANDROID

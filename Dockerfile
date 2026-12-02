@@ -1,0 +1,25 @@
+# OnCue server (M15): the web app, the ICS proxy, and accounts + sync, in one container.
+# Data (accounts database, Data Protection keys) lives in /data: mount a volume there. See docs/deploy.md.
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/OnCue.Core/ src/OnCue.Core/
+COPY src/OnCue.UI/ src/OnCue.UI/
+COPY src/OnCue.Web.Client/ src/OnCue.Web.Client/
+COPY src/OnCue.Web/ src/OnCue.Web/
+RUN dotnet publish src/OnCue.Web/OnCue.Web.csproj -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+# The server runs as the image's non-root "app" user. The entrypoint starts as root only to give /data to "app"
+# (Fly.io mounts volumes owned by root), then drops privileges. CR stripped in case of a Windows checkout.
+COPY deploy/entrypoint.sh /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod 755 /entrypoint.sh && mkdir -p /data && chown app:app /data
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    OnCue__DataDirectory=/data \
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+VOLUME /data
+EXPOSE 8080
+ENTRYPOINT ["/entrypoint.sh"]

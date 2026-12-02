@@ -11,7 +11,8 @@
 
 - The app's icon set is OnCue's own (brand kit, `src/OnCue.UI/wwwroot/brand/icons/oncue-icons.svg`).
 - A handful of icons the kit doesn't cover come from **Lucide** (https://lucide.dev, `lucide-static` 1.84.0):
-  sparkles, palette, external-link, smartphone, monitor-smartphone, arrow-left, clipboard-paste, briefcase, keyboard
+  sparkles, palette, external-link, smartphone, monitor-smartphone, arrow-left, clipboard-paste, briefcase, keyboard,
+  user, log-out, cloud, mail, lock, server
   (`src/OnCue.UI/Components/Icons/IconData.cs`). Licence: ISC.
 
 > ISC License

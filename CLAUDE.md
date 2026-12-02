@@ -10,7 +10,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 4. `docs/test-checklists/`: per-milestone device checklists.
 
 ## Where things stand
-- Milestones 1–12 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit, Work schedule calendar, Polish, Phone feedback, Ringing like Alarmy, Dutch. Next in the spec (§11): M13 more missions (QR/barcode, typing, memory), M14 edit one occurrence, M15 accounts and sync, M16 web push, M17 calendar sharing, M18 write back to Google/Outlook. M15–M18 need a backend; ask the user about hosting and sign-in before starting them.
+- Milestones 1–12 and 15 are done: Foundation, Import & sync (+ brand kit), Events & notes, Reminders, Alarms, Wake-up rules, AlarmKit, Work schedule calendar, Polish, Phone feedback, Ringing like Alarmy, Dutch, Accounts and sync. Still open in the spec (§11): M13 more missions (QR/barcode, typing, memory), M14 edit one occurrence, M16 web push, M17 calendar sharing, M18 write back to Google/Outlook. The backend exists now (M15: `OnCue.Web` on the user's VPS, Docker + Caddy); M16–M18 build on it.
 - M10 (DECISIONS §20): swipe rows (`OcSwipeRow` + `initSwipe`; events via `EventActions.SwipeAwayAsync`), the + menu (`Layout/FabMenu.razor`, phones only) with quick alarms (`QuickAlarmSheet` → `AlarmService.AddQuickAsync`; `Alarm.Quick` alarms delete themselves once done), the alarm volume held at 100 % while ringing (Android `AlarmRingService`, iOS `MPVolumeView` in `IosAlarmScheduler`; AlarmKit can't), volume keys swallowed while ringing on Android.
 - M11 (DECISIONS §21): iOS rings alarms itself while OnCue runs in the background (`Platforms/iOS/IosAlarms.Background.cs`: silent mixable keep-alive loop, a takeover timer claims the ring 5 s ahead and cancels its AlarmKit alarm / notification, own sound with the volume held, "Tap to stop" nudges every 30 s, backup follow-ups kept ahead by a re-arm every minute, "OnCue was closed" on terminate). AlarmKit and chains stay the fallback when OnCue isn't running. Android brings the ringing screen back on top (`AlarmRingService.BringBackOnTop`, needs `AlarmPermission.AppearOnTop` = Display over other apps).
 - M12 (DECISIONS §22): Dutch. `Strings.nl.resx` mirrors `Strings.resx` (a test checks keys and placeholders: **every new string needs a Dutch value too**). `AppLanguage` sets the process culture at start-up from `ILanguageStore` (MAUI Preferences / web localStorage via `window.ocLang`) and the device language; `LanguageService` switches it from Settings (new Core texts via `LocalizedTexts.ApplyTo`, re-arm, reload).
@@ -21,7 +21,8 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 - Reminders: `ReminderPlanner` → `ReminderService` → `INotificationScheduler`. Alarms reserve iOS slots via `ReminderService.ReservedForAlarms`.
 - iPhone builds: GitHub Action `ios-sideload.yml` makes an unsigned `.ipa` (no Mac needed); `docs/ios-sideload.md`.
 - Desktop (≥ 900 px, DECISIONS §19): `ShellService` (`IsWide` from matchMedia, keyboard shortcuts with page handlers asked first) → Calendar week view (`OcWeekTimeline`), event details as a side panel (`OcSheet Side`), Today in two columns (container query). `AppShell` wraps pages in an `ErrorBoundary`.
-- Open: everything on real phones (M3–M12 checklists); iOS has only run in the CI simulator; the Swift bridge compiles in CI but is untested on a device.
+- M15 (DECISIONS §23): accounts and sync. Server: `OnCue.Web/Accounts` (Identity on SQLite via EF Core migrations, bearer tokens for apps, HttpOnly cookie for the web, Google finished server-side with a one-time code to `oncue://auth`, `/api/sync` pull/push with per-account versions and newest-`updatedAt`-wins). Client: `OnCue.Core/Accounts` (`SyncingKeyValueStore` / `SyncingSecureStore` wrap the platform stores and fill `_outbox`; `AccountService` signs in, does the lossless first merge and the push/pull loop, then reloads `CalendarStore`, `AlarmService`, `WakeUpService`). Heads register stores via `AddOnCueStorage` and an `IAccountPlatform`. **A new persisted collection must be added to `SyncCollections` (or deliberately left device-local).** Deploy: `Dockerfile`, `deploy/` (VPS + Caddy) or `fly.toml` (Fly.io, one machine only), `docs/deploy.md`. End-to-end tests: `tests/OnCue.Web.Tests`.
+- Open: everything on real phones (M3–M12 and M15 checklists); iOS has only run in the CI simulator; the Swift bridge compiles in CI but is untested on a device.
 
 ## Working rules (from the user)
 - **Stop after each milestone for review.** At the end of a milestone:
@@ -34,7 +35,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 
 ## Security (non-negotiable)
 - The user's HR feed URL contains a personal token. Read it only from the `HR_ICS_URL` environment variable when a live check is needed. **Never commit, log, hard-code, or put it in tests or docs.** Tests use `tests/fixtures/hr-sample.ics` (anonymised).
-- Subscription URLs live in the secure store only; the UI shows `host ••••` (`SafeUrl.Mask`). The web proxy logs the host only.
+- Subscription URLs live in the secure store only; the UI shows `host ••••` (`SafeUrl.Mask`). The web proxy logs the host only. M15: they also sync to the user's own server, encrypted with Data Protection before storage; never put one in the outbox, a log or an API error.
 
 ## Branding
 - The OnCue brand kit is the source of truth for colours, fonts, logo, icons and app icons. Its files are in `branding/` (guide, boards, store assets) and `src/OnCue.UI/wwwroot/brand/` (`brand.css`, sprite, logos).
@@ -53,6 +54,7 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
 ## Build, run, test
 ```powershell
 dotnet test --project tests/OnCue.Core.Tests
+dotnet test --project tests/OnCue.Web.Tests                      # accounts + sync, real server (TestServer)
 dotnet run --project src/OnCue.Web --launch-profile http        # web at http://localhost:5016
 dotnet build src/OnCue.App -t:Run -f net10.0-android -c Release  # deploy to emulator/phone (Debug -t:Run skips the deploy)
 dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check without a Mac (the .ipa comes from GitHub Actions)
@@ -75,4 +77,6 @@ dotnet build src/OnCue.App -f net10.0-ios -c Release             # compile check
 - Static JS modules are fingerprinted through the import map (`./js/notify.js` → `./js/notify.<hash>.js`); to poke a module from DevTools, import the mapped URL or you get a second instance.
 - Every Release `-t:Run` deploy reinstalls the Android app and wipes its data (onboarding again).
 - Over adb, the time wheel takes arrow keys (tap the column, then `input keyevent 20`); uiautomator can't see most WebView text, so tap by coordinates.
+- The status-code pages middleware re-executes empty 4xx answers as the not-found page; it's switched off under `/api` (Program.cs), or a 401 on a POST becomes a 400.
+- When Visual Studio runs OnCue.Web (Debug), `bin/Debug` is locked: build/test with `-c Release`. `dotnet ef migrations add <Name> --configuration Release -o Accounts/Migrations` from `src/OnCue.Web`.
 - The built-in preview browser auto-denies notification permission; to test web reminders there, stub `Notification.permission` and `ServiceWorkerRegistration.prototype.showNotification` in the page (a full reload drops the stub, so navigate in-app).

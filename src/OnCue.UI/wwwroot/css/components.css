@@ -1303,7 +1303,7 @@ html.has-keyboard .oc-shell-fab { visibility: hidden; }
 }
 
 .oc-sound + .oc-sound {
-  border-top: 1px solid var(--color-separator, var(--color-border));
+  border-top: 1px solid var(--color-separator);
 }
 
 .oc-sound-pick {
@@ -1645,3 +1645,32 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .oc-fab-items li, .oc-fab-scrim { animation: none; }
 }
+
+/* ---------------------------------------------------------------- Account (M15): Settings → Account and sign-in */
+.account { display: flex; flex-direction: column; gap: var(--space-4); }
+.account-hero, .account-choice, .account-progress { display: flex; flex-direction: column; gap: var(--space-3); }
+.account-hero, .account-progress { align-items: center; text-align: center; }
+.account-hero-icon {
+  display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-pill);
+  background: var(--tone-bg); color: var(--tone-fg);
+}
+.account-hero-title { font-family: var(--font-display); font-size: var(--text-title3); margin: 0; }
+.account-hero-lead { margin: 0; color: var(--color-text-secondary); }
+.account-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); text-align: start; width: 100%; }
+.account-points li { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--color-text-secondary); }
+.account-points li .oc-icon { flex: none; color: var(--color-primary-text); margin-top: 2px; }
+.account-actions, .account-confirm, .account-form { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
+.account-confirm p { margin: 0; color: var(--color-text-secondary); }
+.account-muted, .account-footnote { color: var(--color-text-secondary); font-size: var(--text-footnote); margin: 0; }
+.account-footnote { padding-inline: var(--space-4); display: flex; gap: var(--space-2); align-items: flex-start; }
+.account-footnote .oc-icon { flex: none; margin-top: 2px; }
+.account-error {
+  display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; padding: var(--space-3);
+  border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger-text); font-size: var(--text-footnote);
+}
+.account-error .oc-icon { flex: none; margin-top: 1px; }
+.account-server { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--text-footnote); }
+.account-server span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-or { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-tertiary); font-size: var(--text-footnote); }
+.account-or::before, .account-or::after { content: ""; flex: 1; height: 1px; background: var(--color-separator); }
+.account-google { flex: none; }

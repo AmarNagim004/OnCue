@@ -111,6 +111,20 @@ public sealed class WakeUpService : IDisposable
         _loaded = true;
     }
 
+    /// <summary>Reads the rules from storage again (account sync brought changes from another device) and regenerates.</summary>
+    public async Task ReloadAsync()
+    {
+        _loaded = false;
+        lock (_lock)
+        {
+            _settings = new WakeUpSettings();
+        }
+
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        Changed?.Invoke();
+        RequestRegenerate();
+    }
+
     /// <summary>Starts following data changes and generates now. Safe to call more than once.</summary>
     public void Start()
     {

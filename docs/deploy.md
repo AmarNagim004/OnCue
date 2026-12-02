@@ -1,0 +1,129 @@
+# Running the OnCue server (accounts and sync)
+
+From milestone 15 the web app and the sync API run as one container on a VPS, behind Caddy, which gets and renews
+the HTTPS certificate. The iPhone and Android apps and the web app all talk to it. Background: DECISIONS §23.
+Prefer a managed host? See [Fly.io](#flyio-instead-of-a-vps) below: same container, no server to look after.
+
+## What you need
+- A small Linux VPS with Docker and the Compose plugin. Running OnCue needs little, but building the image on the
+  server needs about 4 GB RAM (e.g. Hetzner CX23).
+- A domain or subdomain with an **A record** (and AAAA if the VPS has IPv6) pointing at the VPS, e.g. `oncue.example.com`.
+- Ports 80 and 443 open.
+
+## First start
+```sh
+git clone <this repository> oncue && cd oncue
+git checkout milestones-1-3          # the branch with the app (main is nearly empty)
+cd deploy
+cp .env.example .env
+nano .env                            # ONCUE_DOMAIN, and ONCUE_ALLOWED_EMAILS = your email address(es)
+docker compose up -d --build
+```
+The first build takes a few minutes. Then open `https://<your domain>`; Caddy fetches the certificate on the first request.
+
+**Set `ONCUE_ALLOWED_EMAILS`.** Without it anyone who finds the address can create an account on your server.
+
+## Fly.io (instead of a VPS)
+The same container on Fly.io: Fly provides HTTPS (no Caddy), builds the image on its own machines, and takes daily
+snapshots of the volume. `fly.toml` (repository root, on `main`) holds the settings: one always-on machine with
+512 MB RAM in Amsterdam, the `oncue_data` volume on `/data`, and a health check on `/healthz`. Cost at the time of
+writing: a few dollars a month; Fly asks for a credit card when you sign up.
+
+**OnCue must run on exactly one machine** (SQLite on one volume; a second machine would get its own, empty database).
+Fly's first deploy of an app with a volume creates only one machine; never scale it up.
+
+### From the dashboard (Launch from GitHub)
+1. <https://fly.io/dashboard> → **Launch an App** → **Launch an App from GitHub**. Connect GitHub when asked and
+   give Fly access to the `OnCue` repository (only that one is enough).
+2. Pick the **OnCue** repository. Fly reads `fly.toml` and the `Dockerfile` from the default branch (`main`).
+3. **Customize deploy** (the fields can differ a little as Fly changes its dashboard):
+
+   | Field | Value |
+   |---|---|
+   | App name | a name of your own, e.g. `oncue-<something>` (global on Fly; becomes `https://<name>.fly.dev`) |
+   | Organization | Personal |
+   | Region | Amsterdam, Netherlands (`ams`) |
+   | Internal port | `8080` |
+   | CPU / Machine size | shared-cpu-1x |
+   | Memory | 512 MB (not the 256 MB default: .NET needs more) |
+   | Environment variables | `OnCue__AllowedEmails` = your email address(es), comma-separated (two underscores) |
+   | Postgres, Redis, Tigris, Sentry (any add-ons) | none |
+
+4. **Deploy**. The first build takes a few minutes. When it's done, open `https://<name>.fly.dev`.
+5. Check: **Machines** shows exactly **one** machine, and **Volumes** one volume `oncue_data` attached to it.
+   (If you see two machines, destroy the one without a volume, or run `fly scale count 1 -a <name>`.)
+6. **Deployments → Settings → Auto Deploy**: on, so every push to `main` redeploys.
+7. Google (optional): **Secrets** → add `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`
+   (the app restarts), with redirect URI `https://<name>.fly.dev/signin-google` in Google Cloud Console.
+8. Your own domain (optional): **Certificates** → add `oncue.example.com` and create the DNS records shown. Then use
+   that address instead of `<name>.fly.dev` everywhere below.
+
+If Fly offers to open a pull request with changes to `fly.toml` (e.g. the app name), merge it: auto deploys use the
+`fly.toml` on `main`.
+
+### From the command line (flyctl)
+```sh
+fly auth login
+fly launch --no-deploy --copy-config --name <name> --region ams   # keeps this fly.toml, sets your app name
+fly secrets set OnCue__AllowedEmails=you@example.com
+fly deploy
+```
+Then `fly status` should show one machine.
+
+### Afterwards
+Your server URL is `https://<name>.fly.dev` (or your own domain): use it for `ONCUE_SERVER_URL` below.
+Logs: dashboard → **Monitoring**, or `fly logs`. Backups: Fly snapshots the volume daily (dashboard → Volumes, or
+`fly volumes snapshots list <volume id>`); for a copy of your own, `fly ssh sftp shell` and `get /data/oncue.db`,
+plus the files in `/data/keys` (without the keys the stored calendar links can't be read).
+
+## Moving your iPhone's data in (nothing is lost)
+1. In GitHub → the repository → **Settings → Secrets and variables → Actions → Variables**, add
+   `ONCUE_SERVER_URL` = `https://<your domain>`. Run the **iOS sideload build** (Actions → Run workflow).
+   Without the variable the app still works: type the address on the sign-in screen (Server → Change).
+2. Install the new `.ipa` **over the existing app**, with the same Apple ID in Sideloadly / AltStore.
+   **Don't delete OnCue first**: deleting an app deletes its data.
+3. On the iPhone: Settings → Account → **Create account**. Everything on the phone (calendars and their links,
+   events, notes, colours, reminders, alarms, wake-up rules, work schedules, settings) is uploaded. Nothing on the
+   phone changes.
+4. On the web: open `https://<your domain>` → "Already use OnCue? Sign in" (or Settings → Account) → sign in.
+   The browser gets exactly the same data.
+
+Do the phone first. If a device that already has its own data signs in to an account that has data too, OnCue asks
+whether to keep both (merge) or use the account's data only.
+
+## "Continue with Google" (optional)
+1. <https://console.cloud.google.com> → create a project.
+2. **APIs & Services → OAuth consent screen**: External, app name OnCue, your email. While it's in "Testing",
+   add your Google address under **Test users**.
+3. **Credentials → Create credentials → OAuth client ID → Web application**.
+   Authorized redirect URI: `https://<your domain>/signin-google`.
+4. Put the client ID and secret in `deploy/.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and run
+   `docker compose up -d`.
+
+The button appears in the apps once the server reports Google is set up. An existing email + password account can
+add Google under Settings → Account → Sign-in methods → Connect. A Google account whose email already has a
+password account is **not** connected automatically: sign in with the password, then connect.
+
+## Updating
+```sh
+cd oncue && git pull && cd deploy && docker compose up -d --build
+```
+Database changes are applied automatically at start-up.
+
+## Backups
+Everything is in the `oncue-data` volume: `oncue.db` (accounts and synced data) and `keys/` (the keys that keep
+everyone signed in and decrypt the stored calendar links; **without them the links can't be read**).
+```sh
+docker compose stop oncue
+docker run --rm -v deploy_oncue-data:/data -v "$PWD":/backup alpine tar czf /backup/oncue-$(date +%F).tgz -C /data .
+docker compose start oncue
+```
+(The volume name is `<folder>_oncue-data`; `docker volume ls` shows it.) The phones keep a full copy of their data
+too, so a lost server loses no data: sign in to a new one and the first device uploads everything again.
+
+## Logs
+`docker compose logs -f oncue`. The server never logs calendar links, tokens or passwords.
+
+## Running it locally
+`dotnet run --project src/OnCue.Web --launch-profile http` serves the web app and the API at http://localhost:5016,
+with its data in `src/OnCue.Web/App_Data` (git-ignored). Phones can't use a plain-http server; use the VPS.

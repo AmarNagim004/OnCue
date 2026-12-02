@@ -72,6 +72,9 @@
     <AssemblyMetadata Include="OnCue.BrandAccent" Value="$(BrandAccent)" />
     <!-- Text on Cue Orange (the AlarmKit snooze button). -->
     <AssemblyMetadata Include="OnCue.BrandInk" Value="$(BrandIconColor)" />
+    <!-- Accounts (M15): the server the sign-in screen starts with (`-p:OnCueServerUrl=https://…`, or the
+         ONCUE_SERVER_URL repository variable in CI). Empty: the person types it on the sign-in screen. -->
+    <AssemblyMetadata Include="OnCue.ServerUrl" Value="$(OnCueServerUrl)" />
   </ItemGroup>
 
   <ItemGroup>

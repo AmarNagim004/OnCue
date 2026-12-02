@@ -5,10 +5,17 @@
 @inject IPlatformInfo Platform
 @inject CalendarStore Store
 @inject OnCue.Core.WakeUp.WakeUpService WakeUp
+@inject OnCue.Core.Accounts.AccountService Account
 
 <PageTitle>@L["Settings_Title"] · @AppInfo.Name</PageTitle>
 
 <OcPageHeader Title="@L["Settings_Title"]" />
+
+<OcListGroup>
+    <OcListRow Icon="user" Title="@L["Settings_Account"]" Href="settings/account"
+               Subtitle="@(Account.IsSignedIn ? Account.State.Email : L["Settings_AccountHint"].Value)"
+               Value="@AccountValue" />
+</OcListGroup>
 
 <OcListGroup>
     <OcListRow Icon="calendar" Title="@L["Settings_Calendars"]" Subtitle="@L["Settings_CalendarsHint"]" Href="settings/calendars"
@@ -48,6 +55,13 @@
     private SegmentOption<ThemePreference>[] _themeOptions = [];
     private SegmentOption<LanguagePreference>[] _languageOptions = [];
 
+    /// <summary>Signed in: "Syncing…" or "Needs attention" when something's wrong; otherwise nothing.</summary>
+    private string? AccountValue =>
+        !Account.IsSignedIn ? null
+        : Account.Phase is OnCue.Core.Accounts.AccountPhase.NeedsChoice || Account.LastError is not null ? L["Account_Problem"].Value
+        : Account.IsSyncing ? L["Account_Syncing"].Value
+        : null;
+
     /// <summary>"Vacation", the number of rules that are on, or "Off".</summary>
     private string WakeUpValue
     {
@@ -81,11 +95,16 @@
             new(LanguagePreference.Dutch, L["Language_Dutch"]),
         ];
         Theme.Changed += OnThemeChanged;
+        Account.Changed += OnThemeChanged;
         _ = Store.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = WakeUp.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
     }
 
     private void OnThemeChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Theme.Changed -= OnThemeChanged;
+    public void Dispose()
+    {
+        Theme.Changed -= OnThemeChanged;
+        Account.Changed -= OnThemeChanged;
+    }
 }

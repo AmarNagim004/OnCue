@@ -51,6 +51,12 @@ export async function getAll(collection) {
   return rows.map((r) => r.json);
 }
 
+export async function getEntries(collection) {
+  const db = await open();
+  const rows = await done(db.transaction("docs", "readonly").objectStore("docs").index("c").getAll(IDBKeyRange.only(collection)));
+  return rows.map((r) => ({ id: r.id, json: r.json }));
+}
+
 export async function write(collection, puts, deletes) {
   const db = await open();
   const tx = db.transaction("docs", "readwrite");

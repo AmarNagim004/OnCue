@@ -39,9 +39,24 @@ internal static class IosIntegration
         // Not `using`: the work below outlives this method, so the source is disposed when it finishes.
         var cancel = new CancellationTokenSource();
         task.ExpirationHandler = cancel.Cancel;
+        var account = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Accounts.AccountService>();
         _ = Task.Run(async () =>
         {
             var ok = true;
+            try
+            {
+                // Account sync first (M15): alarms and events changed on another device arrive before re-arming.
+                if (account is not null)
+                {
+                    await account.StartAsync();
+                    await account.SyncNowAsync(cancel.Token, wait: true);
+                }
+            }
+            catch (Exception)
+            {
+                // Sync problems show on the Account page; the local refresh below still runs.
+            }
+
             try
             {
                 await sync.SyncDueAsync(cancellationToken: cancel.Token);

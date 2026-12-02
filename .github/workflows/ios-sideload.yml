@@ -51,6 +51,7 @@ jobs:
 
       - name: Build (Release, device, unsigned)
         # OnCueIosOnly limits the App project to net10.0-ios, so this runner doesn't need the Android workload.
+        # ONCUE_SERVER_URL (repository variable, M15): the account server the sign-in screen starts with.
         run: >
           dotnet build src/OnCue.App/OnCue.App.csproj
           -c Release
@@ -59,6 +60,7 @@ jobs:
           -p:RuntimeIdentifier=ios-arm64
           -p:EnableCodeSigning=false
           -p:CodesignRequireProvisioningProfile=false
+          -p:OnCueServerUrl=${{ vars.ONCUE_SERVER_URL }}
 
       - name: Package .ipa
         id: package

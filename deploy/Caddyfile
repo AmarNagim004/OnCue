@@ -1,0 +1,5 @@
+# HTTPS for OnCue (Let's Encrypt, automatic). ONCUE_DOMAIN comes from .env.
+{$ONCUE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy oncue:8080
+}

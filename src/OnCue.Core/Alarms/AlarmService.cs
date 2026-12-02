@@ -182,6 +182,41 @@ public sealed class AlarmService
         }
     }
 
+    /// <summary>
+    /// Reads the alarms from storage again (account sync brought changes from another device), then re-arms.
+    /// This device's runtime (what's armed, snoozed or ringing here) is kept.
+    /// </summary>
+    public async Task ReloadAsync()
+    {
+        if (!_loaded)
+        {
+            await EnsureLoadedAsync().ConfigureAwait(false);
+        }
+        else
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                var alarms = await LoadAsync(AlarmsCollection, CoreJson.Default.Alarm).ConfigureAwait(false);
+                lock (_sync)
+                {
+                    _alarms.Clear();
+                    foreach (var a in alarms)
+                    {
+                        _alarms[a.Id] = a;
+                    }
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        Changed?.Invoke();
+        await RearmAsync().ConfigureAwait(false);
+    }
+
     // ---------------------------------------------------------------- Editing
 
     public async Task SaveAsync(Alarm alarm)

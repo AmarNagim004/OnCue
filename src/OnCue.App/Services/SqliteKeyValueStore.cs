@@ -34,6 +34,20 @@ public sealed class SqliteKeyValueStore : IKeyValueStore
         return await connection.QueryScalarsAsync<string>("SELECT json FROM docs WHERE c = ?", collection);
     }
 
+    public async Task<IReadOnlyList<KeyValuePair<string, string>>> GetEntriesAsync(string collection)
+    {
+        var connection = await _connection.Value;
+        var rows = await connection.QueryAsync<DocRow>("SELECT id AS Id, json AS Json FROM docs WHERE c = ?", collection);
+        return rows.Select(r => new KeyValuePair<string, string>(r.Id, r.Json)).ToList();
+    }
+
+    private sealed class DocRow
+    {
+        public string Id { get; set; } = "";
+
+        public string Json { get; set; } = "";
+    }
+
     public async Task WriteAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes)
     {
         var connection = await _connection.Value;

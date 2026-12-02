@@ -30,6 +30,13 @@ internal sealed class IndexedDbKeyValueStore(StorageModule module) : IKeyValueSt
         return await js.InvokeAsync<string[]>("getAll", collection);
     }
 
+    public async Task<IReadOnlyList<KeyValuePair<string, string>>> GetEntriesAsync(string collection)
+    {
+        var js = await module.Get();
+        var rows = await js.InvokeAsync<PutItem[]>("getEntries", collection);
+        return rows.Select(r => new KeyValuePair<string, string>(r.Id, r.Json)).ToList();
+    }
+
     public async Task WriteAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes)
     {
         var js = await module.Get();

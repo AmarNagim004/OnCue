@@ -44,9 +44,24 @@ public sealed class SyncJobService : JobService
             return false;
         }
 
+        var account = IPlatformApplication.Current?.Services.GetService<OnCue.Core.Accounts.AccountService>();
         _ = Task.Run(async () =>
         {
             var retry = false;
+            try
+            {
+                // Account sync first (M15): alarms and events changed on another device arrive before re-arming.
+                if (account is not null)
+                {
+                    await account.StartAsync();
+                    await account.SyncNowAsync(wait: true);
+                }
+            }
+            catch (Exception)
+            {
+                // Sync problems show on the Account page; the local refresh below still runs.
+            }
+
             try
             {
                 await sync.SyncDueAsync();
@@ -176,3 +191,8 @@ internal static class AndroidIncoming
     /// <summary>Don't re-import the same file on rotation / activity recreation.</summary>
     private static void ClearIntent(Activity activity) => activity.Intent = new Intent(Intent.ActionMain);
 }
+
+/// <summary>Receives <c>oncue://auth</c> when a Google sign-in in the Custom Tab finishes (M15).</summary>
+[Activity(NoHistory = true, LaunchMode = Android.Content.PM.LaunchMode.SingleTop, Exported = true)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "oncue", DataHost = "auth")]
+public sealed class AuthCallbackActivity : Microsoft.Maui.Authentication.WebAuthenticatorCallbackActivity;

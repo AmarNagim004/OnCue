@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OnCue.Core.Tests/OnCue.Core.Tests.csproj" />
+    <Project Path="tests/OnCue.Web.Tests/OnCue.Web.Tests.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="BRANDING.md" />

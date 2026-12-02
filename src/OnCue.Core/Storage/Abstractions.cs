@@ -9,6 +9,9 @@ public interface IKeyValueStore
 {
     Task<IReadOnlyList<string>> GetAllAsync(string collection);
 
+    /// <summary>Every document in the collection with its id (account sync needs the ids).</summary>
+    Task<IReadOnlyList<KeyValuePair<string, string>>> GetEntriesAsync(string collection);
+
     /// <summary>Applies all puts and deletes atomically.</summary>
     Task WriteAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes);
 }
@@ -34,6 +37,15 @@ public sealed class InMemoryKeyValueStore : IKeyValueStore
         {
             IReadOnlyList<string> values = _data.TryGetValue(collection, out var c) ? c.Values.ToList() : [];
             return Task.FromResult(values);
+        }
+    }
+
+    public Task<IReadOnlyList<KeyValuePair<string, string>>> GetEntriesAsync(string collection)
+    {
+        lock (_gate)
+        {
+            IReadOnlyList<KeyValuePair<string, string>> entries = _data.TryGetValue(collection, out var c) ? c.ToList() : [];
+            return Task.FromResult(entries);
         }
     }
 

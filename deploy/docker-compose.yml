@@ -1,0 +1,38 @@
+# OnCue on a VPS (M15): the OnCue container behind Caddy, which gets and renews the HTTPS certificate.
+# Copy .env.example to .env, fill it in, then from this folder:  docker compose up -d --build
+# See docs/deploy.md.
+services:
+  oncue:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      OnCue__AllowedEmails: ${ONCUE_ALLOWED_EMAILS:-}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - oncue-data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - oncue
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ONCUE_DOMAIN: ${ONCUE_DOMAIN:?Set ONCUE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  oncue-data:
+  caddy-data:
+  caddy-config:
