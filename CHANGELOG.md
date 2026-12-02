@@ -1,5 +1,19 @@
 # Changelog
 
+## Calendar: Day, Week, Month and Year views (2026-12-03)
+- **Why the Calendar opened in the day view:** the view wasn't a choice. A phone, or a window narrower than 900 px, always got the day; the month view wasn't remembered; and tapping a day in the month opened that day.
+- The Calendar now has a **Day · Week · Month · Year** switcher (in the header on a computer, under the title on a phone). The choice is remembered on the device; until then a computer opens the week and a phone the day. Keys `D`, `W`, `M`, `Y`; the arrows move by a day, week, month or year.
+- **Year view:** twelve small months with a dot on busy days; a month's name opens the month, a day opens the day. The Calendar tab comes back in the view you picked.
+- **Week view on a phone:** seven narrow columns with titles only.
+
+### Tests
+- 18 new Core tests (`CalendarViewTests`: moving by the period, stored names, defaults, keys), 485 in total.
+
+### Verified
+- Core tests, the web and Android Release builds.
+- Web, in the browser, dark, at desktop and phone size: switching all four views by click and key, the choice surviving a reload, year → month → day drill-down, the arrows per view, Today, the compact week and the year at 375 px without sideways scrolling.
+- **Not verified:** on real phones (iOS and Android), light theme, Dutch on screen, iOS compile.
+
 ## Fix: sync on devices signed in since milestone 15 (2026-12-03)
 - **Sync now** said "Something went wrong on the server" on a device that signed in before the Plan tab existed: its saved account state had no list of synced collections, which loaded as null and broke off every sync after sending, before fetching. The state now loads, and the device fetches the Plan data it missed.
 - The existing test simulated that device with an empty list; it now leaves the property out, as milestone 15 did. 33 Web and 467 Core tests pass. **Not verified:** on the iPhone itself.

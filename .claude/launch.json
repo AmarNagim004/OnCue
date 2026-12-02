@@ -6,6 +6,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "src/OnCue.Web", "--launch-profile", "http"],
       "port": 5016
+    },
+    {
+      "name": "web-release",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/OnCue.Web", "-c", "Release", "--launch-profile", "http", "--", "--urls", "http://localhost:5017"],
+      "port": 5017
     }
   ]
 }

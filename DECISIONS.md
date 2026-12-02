@@ -503,3 +503,14 @@ The user's icon pack v2 (`branding/icon-pack-v2`, its `AGENT-INSTRUCTIONS.md`) a
 - **Notification target** `task:{id}` travels in the existing event-id field, so the platform code and the service worker didn't change.
 - **`OcDatePicker` instead of `<input type="date">`** in the task sheet: desktop browsers only open that from its icon. The other date fields show their own icon and stay native.
 - **An older app version** that saves a task drops its reminder (it doesn't know the field), as with earlier additions: update all devices.
+
+## 30. Calendar views: Day, Week, Month, Year
+
+The user asked why the Calendar "went into day view" and wanted to switch between day, week, month and year. Until now the view wasn't a choice: a phone always got the day, a window of 900 px or more always the week (§19), the month was a toggle that wasn't remembered, and tapping a day in the month opened that day. So a narrower window, a reopened tab or a tapped day all landed in the day view.
+
+- **A switcher with four views** (`OcSegmented`): in the header on a computer, under the title on a phone. `d` / `w` / `m` / `y` switch too; the arrows go back and forward by the view's period (`CalendarViews.Shift`, Core, tested).
+- **The pick is remembered per device** (`CalendarViewState`, localStorage `oncue.calendarView`), not synced: a phone and a computer want different views. Until something is picked, the old defaults stay: the week on a computer, the day on a phone.
+- **Drilling down doesn't change the pick.** A day in the month or year opens that day, a month's name in the year opens the month; the Calendar tab comes back in the picked view. A link can ask for a view with `?view=`.
+- **The week on a phone after all** (reverses §19's "week view only on the desktop" as a default, not as an option): `OcWeekTimeline Compact` has a 38 px hour gutter, titles only (no time, no task mark) at 11 px, about 45 px per day. Readable enough when someone chooses it; still not the default.
+- **Year view** (`OcYearGrid`): twelve small months, two columns on a phone, more on a computer, a dot under days with something on them. Only the month names are tab stops, so the keyboard isn't walked through 365 days.
+- **Only what the view shows is loaded** (`Compute`): the year asks `BusyDays` for twelve months, the other views no longer also fetch the week strip, month and week.

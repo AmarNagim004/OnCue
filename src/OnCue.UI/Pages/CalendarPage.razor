@@ -1,4 +1,5 @@
 @page "/calendar"
+@using OnCue.Core.Time
 @implements IDisposable
 @inject TimeProvider Clock
 @inject CalendarStore Store
@@ -6,29 +7,39 @@
 @inject UiInterop Ui
 @inject NavigationManager Nav
 @inject ShellService Shell
+@inject CalendarViewState ViewState
 
 <PageTitle>@L["Nav_Calendar"] · @AppInfo.Name</PageTitle>
 
 <OcPullToRefresh OnRefresh="RefreshAsync" />
 
-<OcPageHeader Title="@MonthTitle">
+<OcPageHeader Title="@HeaderTitle">
     <Actions>
         <OcIconButton Icon="search" Label="@L["Search_Title"]" OnClick="@(() => Nav.NavigateTo("search"))" />
-        @if (_selected != Today)
+        @if (!ShowsToday)
         {
             <OcButton Variant="ButtonVariant.Tonal" Size="ButtonSize.Sm" OnClick="GoToToday">@L["Day_Today"]</OcButton>
         }
-        <OcIconButton Icon="@(_monthView ? "calendar-day" : "calendar-month")" Label="@(_monthView ? L["Calendar_DayView"] : L["Calendar_MonthView"])"
-                      Variant="IconButtonVariant.Tonal" OnClick="ToggleView" />
+        @if (Shell.IsWide && HasCalendars)
+        {
+            <OcSegmented TValue="CalendarView" Options="ViewOptions" Value="View" ValueChanged="SetViewAsync" Label="@L["Calendar_View"]" />
+        }
     </Actions>
 </OcPageHeader>
+
+@if (!Shell.IsWide && HasCalendars)
+{
+    <div class="cal-views">
+        <OcSegmented TValue="CalendarView" Options="ViewOptions" Value="View" ValueChanged="SetViewAsync" Label="@L["Calendar_View"]" Block />
+    </div>
+}
 
 @if (!Store.IsLoaded)
 {
     <OcSkeleton Shape="SkeletonShape.Block" Height="72px" />
     <OcSkeleton Shape="SkeletonShape.Block" Height="420px" Class="cal-skeleton" />
 }
-else if (Store.Sources.Count == 0)
+else if (!HasCalendars)
 {
     <OcCard>
         <OcEmptyState Icon="calendar" Title="@L["Calendar_EmptyTitle"]" Body="@L["Calendar_EmptyBody"]">
@@ -38,18 +49,30 @@ else if (Store.Sources.Count == 0)
         </OcEmptyState>
     </OcCard>
 }
-else if (_monthView)
+else if (View == CalendarView.Year)
 {
     <div class="cal-month-nav">
-        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevMonth"]" OnClick="() => ShiftMonth(-1)" />
-        <span class="cal-month-name">@UiFormat.Capitalize(_month.ToString("MMMM yyyy", CultureInfo.CurrentCulture))</span>
-        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextMonth"]" OnClick="() => ShiftMonth(1)" />
+        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevYear"]" OnClick="() => Shift(-1)" />
+        <span class="cal-month-name tabular">@_selected.Year</span>
+        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextYear"]" OnClick="() => Shift(1)" />
+    </div>
+    <div class="cal-slide @_slide" @key="_selected.Year">
+        <OcYearGrid Year="_selected.Year" SelectedDate="_selected" Today="Today" BusyDays="_busy"
+                    OnPickDay="date => OpenAsync(CalendarView.Day, date)" OnPickMonth="date => OpenAsync(CalendarView.Month, date)" />
+    </div>
+}
+else if (View == CalendarView.Month)
+{
+    <div class="cal-month-nav">
+        <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevMonth"]" OnClick="() => Shift(-1)" />
+        <span class="cal-month-name">@UiFormat.Capitalize(_selected.ToString("MMMM yyyy", CultureInfo.CurrentCulture))</span>
+        <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextMonth"]" OnClick="() => Shift(1)" />
     </div>
     <OcCard Padded="false">
-        <OcMonthGrid Month="_month" SelectedDate="_selected" Today="Today" BusyDays="_monthBusy" OnPick="OpenDay" />
+        <OcMonthGrid Month="_selected" SelectedDate="_selected" Today="Today" BusyDays="_busy" OnPick="date => OpenAsync(CalendarView.Day, date)" />
     </OcCard>
 }
-else if (Shell.IsWide)
+else if (View == CalendarView.Week)
 {
     <div class="cal-month-nav cal-week-nav">
         <OcIconButton Icon="chevron-left" Label="@L["Calendar_PrevWeek"]" OnClick="() => Shift(-1)" />
@@ -57,13 +80,13 @@ else if (Shell.IsWide)
         <OcIconButton Icon="chevron-right" Label="@L["Calendar_NextWeek"]" OnClick="() => Shift(1)" />
     </div>
     <div class="cal-slide @_slide" @key="WeekStart">
-        <OcWeekTimeline WeekStart="WeekStart" Events="_week" SelectedDate="_selected" OnPickDay="PickWeekDay" />
+        <OcWeekTimeline WeekStart="WeekStart" Events="_week" SelectedDate="_selected" OnPickDay="PickWeekDay" Compact="!Shell.IsWide" />
     </div>
 }
 else
 {
     <div class="cal-strip">
-        <OcWeekStrip SelectedDate="_selected" SelectedDateChanged="SelectDay" Today="Today" BusyDays="_stripBusy" Label="@L["Calendar_Week"]" />
+        <OcWeekStrip SelectedDate="_selected" SelectedDateChanged="SelectDay" Today="Today" BusyDays="_busy" Label="@L["Calendar_Week"]" />
     </div>
 
     <div class="cal-slide @_slide" @key="_selected">
@@ -92,21 +115,44 @@ else
 
 @code {
     private DateOnly _selected;
-    private DateOnly _month;
-    private bool _monthView;
+    private CalendarView? _linked;
     private List<CalendarEvent> _timed = [];
     private List<CalendarEvent> _allDay = [];
     private List<CalendarEvent> _week = [];
     private string? _slide;
     private IDisposable? _shortcuts;
-    private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _stripBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
-    private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _monthBusy = new Dictionary<DateOnly, IReadOnlyList<string>>();
+    private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _busy = new Dictionary<DateOnly, IReadOnlyList<string>>();
 
     [SupplyParameterFromQuery(Name = "date")] public string? DateQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
-    private string MonthTitle => UiFormat.Capitalize((_monthView ? _month : _selected).ToString("MMMM", CultureInfo.CurrentCulture));
+    private bool HasCalendars => Store.IsLoaded && Store.Sources.Count > 0;
+
+    /// <summary>A link's view, else the one picked on this device, else the week on a computer and the day on a phone.</summary>
+    private CalendarView View => _linked ?? ViewState.Chosen ?? CalendarViews.Default(Shell.IsWide);
+
+    private IReadOnlyList<SegmentOption<CalendarView>> ViewOptions =>
+    [
+        new(CalendarView.Day, L["Calendar_ViewDay"]),
+        new(CalendarView.Week, L["Calendar_ViewWeek"]),
+        new(CalendarView.Month, L["Calendar_ViewMonth"]),
+        new(CalendarView.Year, L["Calendar_ViewYear"]),
+    ];
+
+    private string HeaderTitle => View == CalendarView.Year
+        ? _selected.Year.ToString(CultureInfo.CurrentCulture)
+        : UiFormat.Capitalize(_selected.ToString("MMMM", CultureInfo.CurrentCulture));
+
+    /// <summary>Whether today is already in sight, so the Today button would do nothing.</summary>
+    private bool ShowsToday => View switch
+    {
+        CalendarView.Week => WeekStart == OcWeekStrip.WeekStart(Today),
+        CalendarView.Month => _selected.Year == Today.Year && _selected.Month == Today.Month,
+        CalendarView.Year => _selected.Year == Today.Year,
+        _ => _selected == Today,
+    };
 
     private DateOnly WeekStart => OcWeekStrip.WeekStart(_selected);
 
@@ -115,14 +161,16 @@ else
     protected override async Task OnInitializedAsync()
     {
         _selected = DateOnly.TryParseExact(DateQuery, "yyyy-MM-dd", out var d) ? d : Today;
-        _month = _selected;
+        _linked = CalendarViews.Parse(ViewQuery);
         Store.Changed += OnDataChanged;
         Shell.WideChanged += OnDataChanged;
         _shortcuts = Shell.OnShortcut(OnShortcut);
+        await ViewState.EnsureLoadedAsync();
         await Coordinator.StartAsync();
         Compute();
     }
 
+    /// <summary>Loads only what the current view shows.</summary>
     private void Compute()
     {
         if (!Store.IsLoaded)
@@ -131,42 +179,42 @@ else
         }
 
         var zone = Clock.LocalTimeZone;
-        var events = Store.EventsBetween(CalendarStore.ToInstant(_selected, zone), CalendarStore.ToInstant(_selected.AddDays(1), zone), zone);
-        _allDay = events.Where(e => e.IsAllDay).ToList();
-        _timed = events.Where(e => !e.IsAllDay).ToList();
-
-        var week = OcWeekStrip.WeekStart(_selected);
-        _stripBusy = Store.BusyDays(week.AddDays(-35), week.AddDays(42), zone);
-        var gridStart = OcMonthGrid.GridStart(_month);
-        _monthBusy = Store.BusyDays(gridStart, gridStart.AddDays(41), zone);
-        _week = Shell.IsWide
-            ? Store.EventsBetween(CalendarStore.ToInstant(week, zone), CalendarStore.ToInstant(week.AddDays(7), zone), zone).ToList()
-            : [];
+        _timed = [];
+        _allDay = [];
+        _week = [];
+        switch (View)
+        {
+            case CalendarView.Year:
+                _busy = Store.BusyDays(new DateOnly(_selected.Year, 1, 1), new DateOnly(_selected.Year, 12, 31), zone);
+                break;
+            case CalendarView.Month:
+                var gridStart = OcMonthGrid.GridStart(_selected);
+                _busy = Store.BusyDays(gridStart, gridStart.AddDays(41), zone);
+                break;
+            case CalendarView.Week:
+                _week = Store.EventsBetween(CalendarStore.ToInstant(WeekStart, zone), CalendarStore.ToInstant(WeekStart.AddDays(7), zone), zone).ToList();
+                break;
+            default:
+                var events = Store.EventsBetween(CalendarStore.ToInstant(_selected, zone), CalendarStore.ToInstant(_selected.AddDays(1), zone), zone);
+                _allDay = events.Where(e => e.IsAllDay).ToList();
+                _timed = events.Where(e => !e.IsAllDay).ToList();
+                _busy = Store.BusyDays(WeekStart.AddDays(-35), WeekStart.AddDays(42), zone);
+                break;
+        }
     }
 
     private void SelectDay(DateOnly date)
     {
-        // Content slides in from the side the new day (or week) is on.
+        // Content slides in from the side the new day (or week, or year) is on.
         _slide = date > _selected ? "from-right" : date < _selected ? "from-left" : null;
         _selected = date;
-        _month = date;
         Compute();
     }
 
     private void GoToToday() => SelectDay(Today);
 
-    /// <summary>Previous/next: a month in the month view, a week in the desktop week view, else a day.</summary>
-    private void Shift(int delta)
-    {
-        if (_monthView)
-        {
-            ShiftMonth(delta);
-        }
-        else
-        {
-            SelectDay(_selected.AddDays(Shell.IsWide ? 7 * delta : delta));
-        }
-    }
+    /// <summary>Previous/next: a day, a week, a month or a year, whichever the view shows.</summary>
+    private void Shift(int delta) => SelectDay(CalendarViews.Shift(View, _selected, delta));
 
     /// <summary>In the week view a day header only moves the selection (no slide: the week stays put).</summary>
     private void PickWeekDay(DateOnly date)
@@ -177,16 +225,17 @@ else
 
     private bool OnShortcut(string key)
     {
-        if (!Store.IsLoaded || Store.Sources.Count == 0)
+        if (!HasCalendars)
         {
             return false;
         }
 
-        Action? action = key switch
+        Func<Task>? action = key switch
         {
-            "t" => () => { if (_monthView) { _month = Today; } GoToToday(); },
-            "ArrowLeft" => () => Shift(-1),
-            "ArrowRight" => () => Shift(1),
+            "t" => () => { GoToToday(); return Task.CompletedTask; },
+            "ArrowLeft" => () => { Shift(-1); return Task.CompletedTask; },
+            "ArrowRight" => () => { Shift(1); return Task.CompletedTask; },
+            _ when CalendarViews.FromShortcut(key) is { } view => () => SetViewAsync(view),
             _ => null,
         };
         if (action is null)
@@ -194,40 +243,40 @@ else
             return false;
         }
 
-        _ = InvokeAsync(() => { action(); StateHasChanged(); });
+        _ = InvokeAsync(async () => { await action(); StateHasChanged(); });
         return true;
     }
 
-    private void ShiftMonth(int delta)
-    {
-        _month = _month.AddMonths(delta);
-        Compute();
-    }
+    /// <summary>The switcher (or d / w / m / y): remembered on this device.</summary>
+    private Task SetViewAsync(CalendarView view) => OpenAsync(view, _selected, remember: true);
 
-    private async Task ToggleView()
+    /// <summary>
+    /// Shows <paramref name="date"/> in <paramref name="view"/> with a view transition (a day in the month or year
+    /// opens that day; a month's name opens the month). Drilling down like that doesn't change the remembered view, so
+    /// the Calendar tab comes back in the view that was picked.
+    /// </summary>
+    private async Task OpenAsync(CalendarView view, DateOnly date, bool remember = false)
     {
-        var animated = await Ui.InvokeAsync<bool>("beginViewTransition");
-        _monthView = !_monthView;
-        _month = _selected;
-        Compute();
-        StateHasChanged();
-        if (animated)
+        var animated = View != view && await Ui.InvokeAsync<bool>("beginViewTransition");
+        if (remember)
         {
-            await Task.Yield();
-            await Ui.InvokeVoidAsync("endViewTransition");
+            await ViewState.SetAsync(view);
         }
-    }
 
-    /// <summary>Tapping a day in the month view animates into that day's timeline.</summary>
-    private async Task OpenDay(DateOnly date)
-    {
-        var animated = await Ui.InvokeAsync<bool>("beginViewTransition");
-        _monthView = false;
-        SelectDay(date);
+        _linked = view == (ViewState.Chosen ?? CalendarViews.Default(Shell.IsWide)) ? null : view;
+        _slide = null;
+        _selected = date;
+        Compute();
         StateHasChanged();
+        await Task.Yield();
+        if (view is CalendarView.Month or CalendarView.Year)
+        {
+            // The day and week timelines scroll to the time themselves; the grids start at the top.
+            await Ui.InvokeVoidAsync("scrollPageTop");
+        }
+
         if (animated)
         {
-            await Task.Yield();
             await Ui.InvokeVoidAsync("endViewTransition");
         }
     }

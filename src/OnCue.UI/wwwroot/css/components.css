@@ -1642,6 +1642,71 @@ kbd {
 .oc-week-now { position: absolute; left: -4px; right: 0; height: 2px; background: var(--color-now-line); pointer-events: none; z-index: 4; }
 .oc-week-now::before { content: ""; position: absolute; left: -1px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-now-line); }
 
+/* Phone week: seven columns of about 45 px, so a narrow gutter, smaller day headers and titles only. */
+.oc-week--compact { --gutter: 38px; }
+.oc-week--compact .oc-week-dow { font-size: 10px; letter-spacing: 0; }
+.oc-week--compact .oc-week-num { width: 28px; height: 28px; font-size: var(--text-callout); }
+.oc-week--compact .oc-week-label { width: calc(var(--gutter) - 4px); font-size: 10px; }
+.oc-week--compact .oc-week-allday-label { font-size: 0; }
+.oc-week--compact .oc-week-chip { padding: 2px 3px; font-size: 10px; }
+.oc-week--compact .oc-week-col .oc-timeline-event { padding: 2px 3px; }
+.oc-week--compact .oc-timeline-title { font-size: 11px; line-height: 1.2; hyphens: auto; }
+.oc-week--compact .oc-timeline-meta,
+.oc-week--compact .oc-taskmark { display: none; }
+.oc-week--compact .oc-timeline-event.has-tasks .oc-timeline-text { padding-right: 0; }
+
+/* ======================= Year grid ======================= */
+.oc-year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+@media (min-width: 900px) { .oc-year { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-6) var(--space-5); } }
+.oc-year-name {
+  display: block;
+  margin-bottom: var(--space-2);
+  padding: 2px 6px;
+  margin-inline-start: -6px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-callout);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.oc-year-month.is-current .oc-year-name { color: var(--color-accent-text); }
+@media (hover: hover) { .oc-year-name:hover { background: var(--color-fill); } }
+.oc-year-days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.oc-year-dow { padding-bottom: 2px; text-align: center; font-size: 10px; font-weight: var(--weight-semibold); color: var(--color-text-tertiary); }
+.oc-year-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 30px;
+  width: 100%;
+  justify-self: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+}
+.oc-year-day.has-events { color: var(--color-text); }
+.oc-year-day.has-events::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.oc-year-day.is-today { color: var(--color-accent-text); font-weight: var(--weight-bold); }
+.oc-year-day.is-selected { background: var(--color-inverse); color: var(--color-text-inverse); }
+.oc-year-day.is-selected::after { background: var(--color-text-inverse); }
+@media (hover: hover) { .oc-year-day:not(.is-selected):hover { background: var(--color-fill); } }
+
 /* ======================= Swipe rows (swipe left to delete / hide) ======================= */
 .oc-swipe {
   --swipe-bg: var(--oc-n-600);

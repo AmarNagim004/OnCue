@@ -99,14 +99,19 @@
   <data name="Ago_Minutes" xml:space="preserve"><value>{0} min geleden</value></data>
   <data name="Ago_Yesterday" xml:space="preserve"><value>gisteren</value></data>
   <data name="Calendar_DayFree" xml:space="preserve"><value>Niets gepland. Geniet van je vrije dag.</value></data>
-  <data name="Calendar_DayView" xml:space="preserve"><value>Dag tonen</value></data>
-  <data name="Calendar_MonthView" xml:space="preserve"><value>Maand tonen</value></data>
   <data name="Calendar_NextMonth" xml:space="preserve"><value>Volgende maand</value></data>
   <data name="Calendar_PrevMonth" xml:space="preserve"><value>Vorige maand</value></data>
   <data name="Calendar_Week" xml:space="preserve"><value>Week</value></data>
   <data name="Calendar_AllDay" xml:space="preserve"><value>Hele dag</value></data>
   <data name="Calendar_PrevWeek" xml:space="preserve"><value>Vorige week</value></data>
   <data name="Calendar_NextWeek" xml:space="preserve"><value>Volgende week</value></data>
+  <data name="Calendar_View" xml:space="preserve"><value>Agendaweergave</value></data>
+  <data name="Calendar_ViewDay" xml:space="preserve"><value>Dag</value></data>
+  <data name="Calendar_ViewWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="Calendar_ViewMonth" xml:space="preserve"><value>Maand</value></data>
+  <data name="Calendar_ViewYear" xml:space="preserve"><value>Jaar</value></data>
+  <data name="Calendar_PrevYear" xml:space="preserve"><value>Vorig jaar</value></data>
+  <data name="Calendar_NextYear" xml:space="preserve"><value>Volgend jaar</value></data>
   <data name="Calendars_Add" xml:space="preserve"><value>Agenda toevoegen</value></data>
   <data name="Calendars_Color" xml:space="preserve"><value>Kleur</value></data>
   <data name="Calendars_Delete" xml:space="preserve"><value>Agenda verwijderen</value></data>
@@ -646,7 +651,8 @@
   <data name="Shortcuts_Title" xml:space="preserve"><value>Sneltoetsen</value></data>
   <data name="Shortcuts_Today" xml:space="preserve"><value>Naar vandaag</value></data>
   <data name="Shortcuts_New" xml:space="preserve"><value>Nieuwe afspraak</value></data>
-  <data name="Shortcuts_Arrows" xml:space="preserve"><value>Vorige / volgende dag, week of maand (Agenda)</value></data>
+  <data name="Shortcuts_Arrows" xml:space="preserve"><value>Vorige / volgende dag, week, maand of jaar (Agenda)</value></data>
+  <data name="Shortcuts_Views" xml:space="preserve"><value>Dag-, week-, maand- of jaarweergave (Agenda)</value></data>
   <data name="Shortcuts_Search" xml:space="preserve"><value>Zoeken</value></data>
   <data name="Shortcuts_Help" xml:space="preserve"><value>Deze sneltoetsen tonen</value></data>
   <data name="Shortcuts_Close" xml:space="preserve"><value>Het open paneel of venster sluiten</value></data>

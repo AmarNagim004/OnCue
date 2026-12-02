@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<EventSheetService>();
         services.TryAddScoped<PlanSheetService>();
         services.TryAddScoped<PlanFilterState>();
+        services.TryAddScoped<CalendarViewState>();
         services.TryAddScoped<ShellService>();
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();
