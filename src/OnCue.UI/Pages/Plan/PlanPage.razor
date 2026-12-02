@@ -6,10 +6,11 @@
 @inject TimeProvider Clock
 @inject NavigationManager Nav
 @inject PlanSheetService Sheets
+@inject PlanFilterState Filters
 @using OnCue.Core.Planner
 @*
     The Plan tab: quick add on top; today's progress (to-dos and routines) as a hero ring; what's due today,
-    the coming week and anytime; projects with their progress; notes; routines. On desktop the to-dos sit on the
+    the coming week and anytime; projects with their progress (filtered by tag or calendar); notes; routines. On desktop the to-dos sit on the
     left and projects, notes and routines on the right.
 *@
 <PageTitle>@L["Nav_Plan"] · @AppInfo.Name</PageTitle>
@@ -165,6 +166,43 @@ else
                     <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="() => _newProject = true">@L["Common_New"]</OcButton>
                 </Action>
             </OcSectionHeader>
+            @if (_tagChoices.Count > 0 || _calendarChoices.Count > 0)
+            {
+                var f = Filters.Projects;
+                <div class="plan-filter" role="toolbar" aria-label="@L["Plan_FilterProjects"]">
+                    <button type="button" class="plan-filter-chip @(f.IsEmpty ? "is-selected" : null)" aria-pressed="@(f.IsEmpty ? "true" : "false")"
+                            @onclick="() => SetFilter(ProjectFilter.None)">@L["Plan_FilterAll"]</button>
+                    @foreach (var tag in _tagChoices)
+                    {
+                        var t = tag;
+                        var on = f.Tag is not null && PlanTags.Comparer.Equals(f.Tag, t);
+                        <button type="button" class="plan-filter-chip @(on ? "is-selected" : null)" aria-pressed="@(on ? "true" : "false")"
+                                @onclick="() => SetFilter(f with { Tag = on ? null : t })">
+                            <OcIcon Name="tag" Size="13" /> @t
+                        </button>
+                    }
+                    @if (_tagChoices.Count > 0 && _calendarChoices.Count > 0)
+                    {
+                        <span class="plan-filter-sep" aria-hidden="true"></span>
+                    }
+                    @foreach (var cal in _calendarChoices)
+                    {
+                        var id = cal.Id;
+                        var on = f.CalendarId == id;
+                        <button type="button" class="plan-filter-chip @(on ? "is-selected" : null)" aria-pressed="@(on ? "true" : "false")"
+                                style="--pc: var(--event-@cal.Color)" title="@L["Plan_FilterCalendar", cal.Name]"
+                                @onclick="() => SetFilter(f with { CalendarId = on ? null : id })">
+                            <i class="plan-filter-dot" aria-hidden="true"></i> @cal.Name
+                        </button>
+                    }
+                </div>
+            }
+            @if (_projects.Count == 0 && !Filters.Projects.IsEmpty)
+            {
+                <button type="button" class="plan-empty-line" @onclick="() => SetFilter(ProjectFilter.None)">
+                    <OcIcon Name="filter" Size="16" /> @L["Plan_FilterNone"]
+                </button>
+            }
             <div class="plan-projects oc-stagger">
                 @for (var i = 0; i < _projects.Count; i++)
                 {
@@ -244,7 +282,7 @@ else
     }
 }
 
-<ProjectEditorSheet @bind-IsOpen="_newProject" OnSaved="OnProjectSaved" />
+<ProjectEditorSheet @bind-IsOpen="_newProject" OnSaved="OnProjectSaved" DefaultTag="@Filters.Projects.Tag" DefaultCalendar="@Filters.Projects.CalendarId" />
 
 @code {
     private IReadOnlyList<PlanTask> _today = [];
@@ -255,6 +293,8 @@ else
     private IReadOnlyList<PlanProject> _finished = [];
     private IReadOnlyList<PlanNote> _notes = [];
     private IReadOnlyList<Routine> _routines = [];
+    private IReadOnlyList<string> _tagChoices = [];
+    private IReadOnlyList<CalendarSource> _calendarChoices = [];
     private int _todayDone;
     private int _todayTotal;
     private int _overdue;
@@ -299,11 +339,31 @@ else
         _upcoming = Planner.Upcoming(today, week);
         _later = Planner.Tasks.Count(t => !t.IsDone && t.Date > week);
         _anytime = Planner.Anytime();
-        _projects = Planner.ActiveProjects
+        // Filter choices: the tags in use and the calendars projects are linked to. A choice that's gone is dropped.
+        var all = Planner.Projects;
+        var calendars = Store.IsLoaded
+            ? ProjectFilter.CalendarsOf(all, Store, Clock.GetUtcNow(), zone)
+            : all.ToDictionary(p => p.Id, IReadOnlySet<Guid> (p) => p.CalendarId is { } c ? new HashSet<Guid> { c } : new HashSet<Guid>());
+        _tagChoices = Planner.Tags;
+        var used = calendars.Values.SelectMany(s => s).ToHashSet();
+        _calendarChoices = Store.IsLoaded ? Store.Sources.Where(s => used.Contains(s.Id)).ToList() : [];
+        var filter = Filters.Projects;
+        if (filter.Tag is { } tag && !_tagChoices.Contains(tag, PlanTags.Comparer))
+        {
+            filter = filter with { Tag = null };
+        }
+
+        if (filter.CalendarId is { } cal && Store.IsLoaded && _calendarChoices.All(s => s.Id != cal))
+        {
+            filter = filter with { CalendarId = null };
+        }
+
+        Filters.Projects = filter;
+        _projects = all.Where(p => !p.Archived && filter.Matches(p, calendars[p.Id]))
             .OrderBy(p => p.Deadline ?? DateOnly.MaxValue)
             .ThenBy(p => p.CreatedAt)
             .ToList();
-        _finished = Planner.Projects.Where(p => p.Archived).ToList();
+        _finished = all.Where(p => p.Archived && filter.Matches(p, calendars[p.Id])).ToList();
         _notes = Planner.NotesIn(null);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(today, Planner, Store, zone) : [];
 
@@ -336,6 +396,12 @@ else
     }
 
     private void OnProjectSaved(PlanProject project) => Nav.NavigateTo($"plan/projects/{project.Id}");
+
+    private void SetFilter(ProjectFilter filter)
+    {
+        Filters.Projects = filter;
+        Compute();
+    }
 
     private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
 

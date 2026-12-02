@@ -5,9 +5,9 @@
 @inject NavigationManager Nav
 @using OnCue.Core.Planner
 @*
-    New / edit project: name, mark (emoji), colour, deadline, and its link to the calendar (a calendar, optionally
+    New / edit project: name, tags (School, Work, own ones), mark (emoji), colour, deadline, and its link to the calendar (a calendar, optionally
     only events whose title or course contains some text, e.g. a course code). Shows how many events match, so the
-    link can be checked before saving. Existing projects can be finished (archived) or deleted (with undo).
+    link can be checked before saving; then whether unfinished to-dos go back to the project after their day. Existing projects can be finished (archived) or deleted (with undo).
 *@
 <OcSheet IsOpen="IsOpen" IsOpenChanged="OnOpenChanged" Title="@(Project is null ? L["Project_New"] : L["Project_Edit"])" Snaps="[1.0]">
     <HeaderEnd>
@@ -34,6 +34,27 @@
                     <input class="project-emoji-own" type="text" maxlength="8" placeholder="@L["Project_MarkOwn"]" aria-label="@L["Project_MarkOwn"]"
                            @onchange="e => _emoji = PlanFormat.OneEmoji(e.Value?.ToString()) ?? _emoji" />
                 </div>
+            </div>
+
+            <div class="project-editor-group">
+                <span class="oc-field-label" id="project-tags-h"><OcIcon Name="tag" Size="14" /> @L["Project_Tags"]</span>
+                <div class="project-tags" role="group" aria-labelledby="project-tags-h">
+                    @foreach (var tag in TagChoices)
+                    {
+                        var t = tag;
+                        var on = _tags.Contains(t, PlanTags.Comparer);
+                        <button type="button" class="project-tag @(on ? "is-selected" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleTag(t)">
+                            <OcIcon Name="@(on ? "check" : "plus")" Size="14" /> @t
+                        </button>
+                    }
+                    @if (_tags.Count < PlanTags.MaxPerProject)
+                    {
+                        <input class="project-tag-new" type="text" maxlength="@PlanTags.MaxLength" enterkeyhint="done" autocomplete="off"
+                               placeholder="@L["Project_TagNew"]" aria-label="@L["Project_TagNew"]"
+                               @bind="_newTag" @bind:event="oninput" @onkeydown="OnTagKey" @onblur="AddTypedTag" />
+                    }
+                </div>
+                <p class="project-link-hint">@L["Project_TagsHint"]</p>
             </div>
 
             <div class="project-editor-group">
@@ -86,6 +107,9 @@
                 }
             </div>
 
+            <OcToggle Label="@L["Project_CarryOver"]" Description="@L[_calendar is not null || _match.Trim().Length > 0 ? "Project_CarryOverLinked" : "Project_CarryOverUnlinked"]"
+                      Checked="!_stayOverdue" CheckedChanged="on => _stayOverdue = !on" Class="project-carry" />
+
             @if (Project is { } existing)
             {
                 <div class="project-editor-danger">
@@ -106,6 +130,9 @@
     private DateOnly? _deadline;
     private Guid? _calendar;
     private string _match = "";
+    private List<string> _tags = [];
+    private string _newTag = "";
+    private bool _stayOverdue;
     private bool _wasOpen;
 
     [Parameter] public bool IsOpen { get; set; }
@@ -113,6 +140,10 @@
     /// <summary>Null: a new project.</summary>
     [Parameter] public PlanProject? Project { get; set; }
     [Parameter] public EventCallback<PlanProject> OnSaved { get; set; }
+    /// <summary>A new project starts with this tag (the Plan tab is filtered on it).</summary>
+    [Parameter] public string? DefaultTag { get; set; }
+    /// <summary>A new project starts linked to this calendar (the Plan tab is filtered on it).</summary>
+    [Parameter] public Guid? DefaultCalendar { get; set; }
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
@@ -125,11 +156,51 @@
             _emoji = p?.Emoji ?? (p is null ? PlanFormat.ProjectEmoji[0] : null);
             _color = p?.Color ?? EventColors.NextUnused(Planner.ActiveProjects.Select(x => x.Color));
             _deadline = p?.Deadline;
-            _calendar = p?.CalendarId;
+            _calendar = p is null ? DefaultCalendar : p.CalendarId;
             _match = p?.Match ?? "";
+            _tags = p?.Tags.ToList() ?? (DefaultTag is { } dt ? [dt] : []);
+            _newTag = "";
+            _stayOverdue = p?.StayOverdue ?? false;
         }
 
         _wasOpen = IsOpen;
+    }
+
+    /// <summary>This project's tags, then the other tags in use, then School and Work as starters.</summary>
+    private IReadOnlyList<string> TagChoices =>
+        _tags.Concat(Planner.Tags).Concat([L["Project_TagSchool"].Value, L["Project_TagWork"].Value])
+            .Select(PlanTags.Clean).OfType<string>().Distinct(PlanTags.Comparer)
+            .Where(t => _tags.Contains(t, PlanTags.Comparer) || _tags.Count < PlanTags.MaxPerProject)
+            .ToList();
+
+    private void ToggleTag(string tag)
+    {
+        if (_tags.FindIndex(t => PlanTags.Comparer.Equals(t, tag)) is var i and >= 0)
+        {
+            _tags.RemoveAt(i);
+        }
+        else if (_tags.Count < PlanTags.MaxPerProject)
+        {
+            _tags.Add(tag);
+        }
+    }
+
+    private void AddTypedTag()
+    {
+        if (PlanTags.Clean(_newTag) is { } tag && !_tags.Contains(tag, PlanTags.Comparer) && _tags.Count < PlanTags.MaxPerProject)
+        {
+            _tags.Add(tag);
+        }
+
+        _newTag = "";
+    }
+
+    private void OnTagKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or ",")
+        {
+            AddTypedTag();
+        }
     }
 
     private (int Count, CalendarEvent? Next) Preview()
@@ -153,6 +224,7 @@
             return;
         }
 
+        AddTypedTag();
         var saved = await Planner.SaveProjectAsync((Project ?? new PlanProject()) with
         {
             Name = _name,
@@ -161,6 +233,8 @@
             Deadline = _deadline,
             CalendarId = _calendar,
             Match = _match,
+            Tags = _tags,
+            StayOverdue = _stayOverdue,
         });
         await IsOpenChanged.InvokeAsync(false);
         await OnSaved.InvokeAsync(saved);

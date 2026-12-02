@@ -67,6 +67,7 @@ public static class ServiceCollectionExtensions
 
         // Plan: to-dos, projects, notes, routines
         services.TryAddSingleton<OnCue.Core.Planner.PlannerStore>();
+        services.TryAddSingleton<OnCue.Core.Planner.PlanRolloverService>();
 
         // Accounts and sync (M15)
         services.TryAddSingleton(_ => new OnCue.Core.Accounts.AccountApi(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }));
@@ -79,6 +80,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<ToastService>();
         services.TryAddScoped<EventSheetService>();
         services.TryAddScoped<PlanSheetService>();
+        services.TryAddScoped<PlanFilterState>();
         services.TryAddScoped<ShellService>();
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();

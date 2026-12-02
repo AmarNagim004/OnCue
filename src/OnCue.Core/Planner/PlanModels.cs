@@ -27,6 +27,12 @@ public sealed record PlanTask
 
     public DateTimeOffset? CompletedAt { get; init; }
 
+    /// <summary>
+    /// Set when the to-do wasn't finished on its day and went back to its project (<see cref="PlanRollover"/>): the
+    /// day it was planned for. Cleared when it gets a day again.
+    /// </summary>
+    public DateOnly? CarriedOverFrom { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
@@ -62,6 +68,26 @@ public sealed record PlanProject
 
     /// <summary>Finished: kept, but out of the way (under "Finished projects").</summary>
     public bool Archived { get; init; }
+
+    /// <summary>Free labels to group and filter projects by ("School", "Work"); see <see cref="PlanTags"/>.</summary>
+    /// <remarks>Never null: source-generated JSON sets a missing init property to null (projects from before tags).</remarks>
+    public IReadOnlyList<string> Tags
+    {
+        get => _tags ?? [];
+        init => _tags = value;
+    }
+
+    private readonly IReadOnlyList<string>? _tags;
+
+    /// <summary>
+    /// Off (the default): to-dos of this project planned for a day that aren't done when that (work/school) day is
+    /// over lose their day and go back to the project's list (<see cref="PlanRollover"/>). On: they stay on Today as
+    /// overdue, as before. A "keep" switch rather than a "carry over" one, because a missing property reads as false.
+    /// </summary>
+    public bool StayOverdue { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CarriesOver => !StayOverdue;
 
     public DateTimeOffset CreatedAt { get; init; }
 

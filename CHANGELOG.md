@@ -1,5 +1,30 @@
 # Changelog
 
+## Milestone 19 addition: tags, project filter, to-dos back to their project (2026-12-02)
+
+Projects can be grouped with tags like School and Work and filtered by tag or calendar. A to-do gets its project right when you add it, and if it isn't done when your school or work day is over it goes back to that project instead of piling up as overdue on Today.
+
+### Tags and filter
+- **Tags on projects:** in the project editor, tap School or Work (Dutch: School, Werk), a tag you already use, or type your own (Enter adds it). Tags show on the project tile and the project page.
+- **Filter on Plan:** a row of chips above Projects: All, each tag, and each calendar your projects are linked to (including projects linked by a course code only). One tag and one calendar can be combined. The filter stays while the app is open, and a new project made while filtering starts with that tag or calendar.
+
+### To-dos and their project
+- **Quick add has a folder button** to pick the to-do's project (on Plan, Today and Calendar; on a project page it's that project). The pick stays for the next to-do until you clear it, so you can add several for one course in a row. Typing `#project` still works and wins.
+- **Back to the project after the day:** a to-do in a project that's planned for a day and not done when that day is over leaves Today and stays in its project, marked "↩ Yesterday" (the day it was planned for). "Over" means the end of your school or work day: when the last event of the project's calendar that day ends (a night shift: the next morning), or midnight without events. It no longer counts as overdue; give it a day to plan it again. A toast tells you how many went back.
+- Per project, **"Unfinished to-dos go back to the project"** can be switched off (they then stay on Today as overdue, as before). To-dos without a project stay overdue as before.
+- The to-do sheet says where an unfinished to-do will go, and why it has no day after going back.
+
+### Sync
+- Tags, the switch and the "back from" day are new fields in the existing `projects` and `tasks` documents; no new collections, so no server update is needed first. Older app versions ignore the new fields (and an edit made there drops them).
+
+### Tests
+- 405 Core unit tests (+8): tags cleaned and listed by use, filtering by tag and by calendar (also for course-code links), older projects read with carry-over on and no tags, the day end of a calendar-linked and a text-linked project, midnight without events, the switch, to-dos without a project, a night shift ending the next morning, a to-do ticked off meanwhile not moved, and the service moving to-dos at start and when a shift ends.
+
+### Verified
+- Core and end-to-end tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser (desktop and phone size, Dutch): tags in the editor (starter, own tag), tags on tiles and the project hero, the filter chips (Werk shows only Winkel), the quick-add folder button with its sticky project chip, the to-do sheet hint, a to-do moved to yesterday going back to its project within a second with the toast, and the "↩ Gisteren" mark in the project.
+- **Not verified:** on phones (`docs/test-checklists/m19-plan-tags-carry-over.md`), with the real HR timetable and work schedule (the end-of-day timing), and across synced devices.
+
 ## Milestone 19: Plan (2026-12-02)
 
 A new **Plan** tab for work and school: projects with their to-dos, notes and progress, general notes, and routines that come back on your workdays. It's linked to your calendar and syncs with your account.

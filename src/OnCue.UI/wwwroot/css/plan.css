@@ -902,3 +902,123 @@
   .oc-task-wrap.is-leaving .oc-task { transform: none; }
   .oc-note-card:hover, .oc-note-card:active { transform: none; }
 }
+
+/* ---------------------------------------------------------------- Tags, project filter, carry over */
+.oc-project-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  color: color-mix(in srgb, var(--pc) 55%, var(--color-text-secondary));
+}
+.oc-project-tags .oc-icon { flex: none; }
+.project-chip.is-tag { color: color-mix(in srgb, var(--pc) 60%, var(--color-text)); }
+
+.plan-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: var(--space-3); }
+.plan-filter-chip {
+  --pc: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.plan-filter-chip:active { transform: scale(0.94); }
+.plan-filter-chip.is-selected {
+  background: color-mix(in srgb, var(--pc) 18%, var(--color-surface));
+  box-shadow: inset 0 0 0 1.5px var(--pc);
+  color: var(--color-text);
+}
+.plan-filter-dot { width: 8px; height: 8px; border-radius: 3px; background: var(--pc); flex: none; }
+.plan-filter-sep { width: 1px; height: 18px; margin-inline: 2px; background: var(--color-border); }
+
+.project-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.project-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-subhead);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.project-tag:active { transform: scale(0.94); }
+.project-tag.is-selected {
+  background: color-mix(in srgb, var(--pc) 18%, var(--color-surface));
+  box-shadow: inset 0 0 0 2px var(--pc);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+.project-tag-new {
+  width: 120px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+.project-tag-new:focus { outline: none; border-style: solid; border-color: var(--color-primary); }
+.project-carry { margin-top: calc(var(--space-2) * -1); }
+
+.oc-capture-proj {
+  --pc: var(--color-text-tertiary);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-spring-bouncy), background var(--dur-fast) var(--ease-out);
+}
+.oc-capture-proj:active { transform: scale(0.88); }
+.oc-capture-proj[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--color-primary); }
+.oc-capture-proj.is-set { background: color-mix(in srgb, var(--pc) 22%, var(--color-surface)); color: color-mix(in srgb, var(--pc) 70%, var(--color-text)); font-weight: var(--weight-bold); }
+.oc-capture-proj-mark { font-size: 15px; line-height: 1; }
+.oc-capture-projects { margin-inline: 0; padding-inline: 2px; animation: oc-chip-in var(--dur-slow) var(--ease-spring-bouncy) both; }
+.oc-capture-chip-x {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--chip) 20%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.oc-task-tag.is-carried { color: color-mix(in srgb, var(--task-color, var(--color-primary)) 60%, var(--color-text-secondary)); font-weight: var(--weight-semibold); }
+.task-carried { display: flex; align-items: center; gap: 6px; font-size: var(--text-footnote); color: var(--color-text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-capture-projects { animation: none; }
+}

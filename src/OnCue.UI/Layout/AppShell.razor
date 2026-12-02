@@ -13,6 +13,8 @@
 @inject OnCue.Core.Alarms.AlarmService AlarmRings
 @inject ShellService Shell
 @inject IPlatformInfo Platform
+@inject OnCue.Core.Planner.PlanRolloverService Rollover
+@inject ToastService PlanToasts
 @*
     App frame: sidebar (≥900px) or tab bar (phone), the page, the floating + (new event; on phones a menu with
     event, alarm and quick alarm), quick-add, quick-alarm and event-detail sheets and toasts. Page changes run as a View Transition where supported.
@@ -113,6 +115,7 @@
         Incoming.Arrived += OnIncoming;
         Reminders.OpenRequested += OnReminderOpen;
         AlarmRings.RingRequested += OnRing;
+        Rollover.CarriedOver += OnCarriedOver;
         _locationChanging = Nav.RegisterLocationChangingHandler(async _ =>
         {
             // Capture the old page before the router swaps it (no-op without View Transitions).
@@ -244,6 +247,9 @@
 
     private async Task FocusMain() => await _main.FocusAsync();
 
+    /// <summary>Unfinished to-dos went back to their projects (their work/school day ended).</summary>
+    private void OnCarriedOver(int count) => InvokeAsync(() => PlanToasts.Show(L["Plan_CarriedToast", count]));
+
     public void Dispose()
     {
         Nav.LocationChanged -= OnLocationChanged;
@@ -251,6 +257,7 @@
         Incoming.Arrived -= OnIncoming;
         Reminders.OpenRequested -= OnReminderOpen;
         AlarmRings.RingRequested -= OnRing;
+        Rollover.CarriedOver -= OnCarriedOver;
         _locationChanging?.Dispose();
         _shortcuts?.Dispose();
     }

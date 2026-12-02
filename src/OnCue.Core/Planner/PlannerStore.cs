@@ -163,6 +163,9 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public IReadOnlyList<PlanProject> ActiveProjects => Projects.Where(p => !p.Archived).ToList();
 
+    /// <summary>Every project tag in use, the most used first.</summary>
+    public IReadOnlyList<string> Tags => PlanTags.InUse(Projects);
+
     /// <summary>Pinned first, then the most recently edited.</summary>
     public IReadOnlyList<PlanNote> Notes
     {
@@ -266,15 +269,55 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public async Task<PlanTask> SaveTaskAsync(PlanTask task)
     {
         var now = clock.GetUtcNow();
-        var saved = task with
-        {
-            Title = task.Title.Trim(),
-            Notes = string.IsNullOrWhiteSpace(task.Notes) ? null : task.Notes,
-            CreatedAt = task.CreatedAt == default ? now : task.CreatedAt,
-            UpdatedAt = now,
-        };
+        var saved = Stamp(task, now);
         await PutAsync(TasksCollection, saved.Id.ToString(), JsonSerializer.Serialize(saved, CoreJson.Default.PlanTask), () => _tasks[saved.Id] = saved)
             .ConfigureAwait(false);
+        return saved;
+    }
+
+    private static PlanTask Stamp(PlanTask task, DateTimeOffset now) => task with
+    {
+        Title = task.Title.Trim(),
+        Notes = string.IsNullOrWhiteSpace(task.Notes) ? null : task.Notes,
+        // Planned for a day again: it's no longer "back from" an earlier one.
+        CarriedOverFrom = task.Date is null ? task.CarriedOverFrom : null,
+        CreatedAt = task.CreatedAt == default ? now : task.CreatedAt,
+        UpdatedAt = now,
+    };
+
+    /// <summary>
+    /// Saves to-dos that went back to their project (<see cref="PlanRollover"/>) in one write, skipping any that were
+    /// ticked off or re-planned in the meantime. Returns those saved.
+    /// </summary>
+    public async Task<IReadOnlyList<PlanTask>> CarryOverAsync(IReadOnlyList<PlanTask> carried)
+    {
+        var now = clock.GetUtcNow();
+        List<PlanTask> saved;
+        lock (_gate)
+        {
+            saved = carried
+                .Where(c => _tasks.GetValueOrDefault(c.Id) is { IsDone: false, Date: not null } current && current.Date == c.CarriedOverFrom)
+                .Select(c => Stamp(PlanRollover.Carry(_tasks[c.Id]), now))
+                .ToList();
+        }
+
+        if (saved.Count == 0)
+        {
+            return saved;
+        }
+
+        await storage.WriteAsync(TasksCollection,
+            saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
+            .ConfigureAwait(false);
+        lock (_gate)
+        {
+            foreach (var t in saved)
+            {
+                _tasks[t.Id] = t;
+            }
+        }
+
+        Changed?.Invoke();
         return saved;
     }
 
@@ -370,6 +413,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             Emoji = string.IsNullOrWhiteSpace(project.Emoji) ? null : project.Emoji.Trim(),
             Match = string.IsNullOrWhiteSpace(project.Match) ? null : project.Match.Trim(),
             Color = Calendars.EventColors.Normalize(project.Color),
+            Tags = PlanTags.Normalize(project.Tags),
             CreatedAt = project.CreatedAt == default ? now : project.CreatedAt,
             UpdatedAt = now,
         };
@@ -548,12 +592,12 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     }
 }
 
-/// <summary>How open to-dos are listed everywhere: starred first, then by day (no day last), then oldest first.</summary>
+/// <summary>How open to-dos are listed everywhere: starred first, then by day (a carried-over one by the day it came from; no day last), then oldest first.</summary>
 public static class PlanOrder
 {
     public static IReadOnlyList<PlanTask> Sort(IEnumerable<PlanTask> tasks) =>
         tasks.OrderByDescending(t => t.Starred)
-            .ThenBy(t => t.Date ?? DateOnly.MaxValue)
+            .ThenBy(t => t.Date ?? t.CarriedOverFrom ?? DateOnly.MaxValue)
             .ThenBy(t => t.CreatedAt)
             .ToList();
 }

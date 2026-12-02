@@ -904,4 +904,25 @@
   <data name="Task_CreatedAt" xml:space="preserve"><value>Toegevoegd {0}</value></data>
   <data name="Task_CompletedAt" xml:space="preserve"><value>Klaar {0}</value></data>
   <data name="Task_Deleted" xml:space="preserve"><value>To-do verwijderd</value></data>
+  <data name="Project_Tags" xml:space="preserve"><value>Labels</value></data>
+  <data name="Project_TagNew" xml:space="preserve"><value>Nieuw label</value></data>
+  <data name="Project_TagsHint" xml:space="preserve"><value>Groepeer projecten, bijv. School of Werk, en filter erop in Plan.</value></data>
+  <data name="Project_TagSchool" xml:space="preserve"><value>School</value></data>
+  <data name="Project_TagWork" xml:space="preserve"><value>Werk</value></data>
+  <data name="Project_CarryOver" xml:space="preserve"><value>Onafgemaakte to-do's gaan terug naar het project</value></data>
+  <data name="Project_CarryOverLinked" xml:space="preserve"><value>Een to-do voor een dag die niet af is als de lessen of de dienst van die dag voorbij zijn, verdwijnt van Vandaag en gaat terug naar dit project.</value></data>
+  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>Een to-do voor een dag die aan het eind van die dag niet af is, verdwijnt van Vandaag en gaat terug naar dit project. Koppel een agenda om het eind van je school- of werkdag te gebruiken.</value></data>
+  <data name="Plan_FilterProjects" xml:space="preserve"><value>Projecten filteren</value></data>
+  <data name="Plan_FilterAll" xml:space="preserve"><value>Alle</value></data>
+  <data name="Plan_FilterCalendar" xml:space="preserve"><value>Projecten gekoppeld aan {0}</value></data>
+  <data name="Plan_FilterNone" xml:space="preserve"><value>Geen projecten met dit filter. Alles tonen</value></data>
+  <data name="Plan_CaptureProject" xml:space="preserve"><value>Project</value></data>
+  <data name="Plan_CaptureProjectSet" xml:space="preserve"><value>Project: {0}</value></data>
+  <data name="Plan_CaptureNoProject" xml:space="preserve"><value>Geen project</value></data>
+  <data name="Plan_CarriedToast" xml:space="preserve"><value>Niet af, terug in hun project: {0}</value></data>
+  <data name="Task_CarriedFrom" xml:space="preserve"><value>Niet af: {0}</value></data>
+  <data name="Task_CarriedBack" xml:space="preserve"><value>Gepland: {0}. Niet af, dus terug naar het project; kies een dag om hem opnieuw te plannen.</value></data>
+  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In een project gaat een to-do die aan het eind van zijn dag niet af is terug naar dat project.</value></data>
+  <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Niet af als de dag voorbij is? Dan gaat hij terug naar {0}.</value></data>
+  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} houdt onafgemaakte to-do's op Vandaag, als te laat.</value></data>
 </root>

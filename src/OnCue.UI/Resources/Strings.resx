@@ -904,4 +904,25 @@
   <data name="Task_CreatedAt" xml:space="preserve"><value>Added {0}</value></data>
   <data name="Task_CompletedAt" xml:space="preserve"><value>Done {0}</value></data>
   <data name="Task_Deleted" xml:space="preserve"><value>To-do deleted</value></data>
+  <data name="Project_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Project_TagNew" xml:space="preserve"><value>New tag</value></data>
+  <data name="Project_TagsHint" xml:space="preserve"><value>Group projects, e.g. School or Work, and filter on them in Plan.</value></data>
+  <data name="Project_TagSchool" xml:space="preserve"><value>School</value></data>
+  <data name="Project_TagWork" xml:space="preserve"><value>Work</value></data>
+  <data name="Project_CarryOver" xml:space="preserve"><value>Unfinished to-dos go back to the project</value></data>
+  <data name="Project_CarryOverLinked" xml:space="preserve"><value>A to-do planned for a day that isn't done when that day's classes or shift are over leaves Today and moves back here.</value></data>
+  <data name="Project_CarryOverUnlinked" xml:space="preserve"><value>A to-do planned for a day that isn't done by the end of that day leaves Today and moves back here. Link a calendar to use the end of your school or work day instead.</value></data>
+  <data name="Plan_FilterProjects" xml:space="preserve"><value>Filter projects</value></data>
+  <data name="Plan_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Plan_FilterCalendar" xml:space="preserve"><value>Projects linked to {0}</value></data>
+  <data name="Plan_FilterNone" xml:space="preserve"><value>No projects match this filter. Show all</value></data>
+  <data name="Plan_CaptureProject" xml:space="preserve"><value>Project</value></data>
+  <data name="Plan_CaptureProjectSet" xml:space="preserve"><value>Project: {0}</value></data>
+  <data name="Plan_CaptureNoProject" xml:space="preserve"><value>No project</value></data>
+  <data name="Plan_CarriedToast" xml:space="preserve"><value>Not finished, back in their project: {0}</value></data>
+  <data name="Task_CarriedFrom" xml:space="preserve"><value>Not finished: {0}</value></data>
+  <data name="Task_CarriedBack" xml:space="preserve"><value>Planned: {0}. Not finished, so it went back to the project; pick a day to plan it again.</value></data>
+  <data name="Task_ProjectHintNone" xml:space="preserve"><value>In a project, a to-do that isn't done when its day is over goes back to that project.</value></data>
+  <data name="Task_ProjectHintCarry" xml:space="preserve"><value>Not done when its day is over? It goes back to {0}.</value></data>
+  <data name="Task_ProjectHintStay" xml:space="preserve"><value>{0} keeps unfinished to-dos on Today as overdue.</value></data>
 </root>
