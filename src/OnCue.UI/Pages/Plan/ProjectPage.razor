@@ -50,9 +50,13 @@
             </div>
             <span class="project-week-label">@L["Project_WeekDone", _progress.DoneThisWeek]</span>
         </div>
-        @if (p.Deadline is { } deadline || _next is not null)
+        @if (p.Deadline is not null || _next is not null || p.Tags.Count > 0)
         {
             <div class="project-hero-chips">
+                @foreach (var tag in p.Tags)
+                {
+                    <span class="project-chip is-tag"><OcIcon Name="tag" Size="13" /> @tag</span>
+                }
                 @if (p.Deadline is { } d)
                 {
                     <span class="project-chip @(d < Today ? "is-late" : d.DayNumber - Today.DayNumber <= 3 ? "is-soon" : null)">

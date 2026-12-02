@@ -10,6 +10,10 @@
         </OcProgressRing>
     </span>
     <span class="oc-project-name">@Project.Name</span>
+    @if (Project.Tags.Count > 0)
+    {
+        <span class="oc-project-tags"><OcIcon Name="tag" Size="11" /> @string.Join(" · ", Project.Tags)</span>
+    }
     <span class="oc-project-sub">
         @if (Project.Deadline is { } deadline && !Project.Archived)
         {

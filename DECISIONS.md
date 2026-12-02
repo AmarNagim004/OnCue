@@ -3,7 +3,7 @@
 Running log of technical and product decisions for OnCue v1. Each entry says what we chose and why.
 Everything here is decided and can be revisited. Entries marked **(M1)**–**(M19)** were added or changed while building that milestone.
 
-Last updated: 2026-12-02 (Milestone 19: Plan)
+Last updated: 2026-12-02 (Milestone 19 addition: tags, project filter, carry-over)
 
 ---
 
@@ -423,3 +423,17 @@ The user asked for "a cool, intuitive to-do list" that can be linked to calendar
 - **Deploy order:** update the server (push `main`) before installing the new app; an M15 server refuses the new collections and the phone's pushes would fail until it's updated (nothing is lost: the changes wait in the outbox).
 - **Look:** projects and routines carry their colour as `--pc`; tiles have a soft colour glow, notes are paper cards with a folded corner, and the Today ring is the Midnight hero tile. Motion: the check pops with the bouncy spring and throws sparks in the project colour, titles strike through with a drawn line, rings and week bars fill with the brand spring, routine segments fill one by one, and finishing everything for today (or a routine) throws confetti. All of it respects reduced motion. Styles are in their own sheet, `css/plan.css`.
 - **Not done (later):** reminders or alarms for to-dos, repeating to-dos (routines cover the daily case), drag to reorder, sections inside projects, attachments, sharing a project (M17).
+
+## 25. Plan: project tags, filter, and to-dos going back to their project (M19, addition)
+
+The user asked to "categorize projects with tags (School, Work)", to link a to-do to the project it belongs to when adding it, "so if they're not finished after my work/school day they move to the project", and to filter projects by tags and calendars.
+
+- **Tags** (`PlanProject.Tags`, `PlanTags`): free text, compared without case, stored as typed (trimmed, no leading `#`, ≤ 24 characters, ≤ 8 per project). The editor offers this project's tags, every tag already in use (most used first) and "School" / "Work" (localized) as starters, plus a field for a new one (Enter or comma adds it). Tags show on the tile and in the project hero. *Why free tags, not a fixed School/Work field:* the user said "for example"; a side job, a hobby or "Year 2" fit the same way.
+- **Filter** (`ProjectFilter`): a chip row above Projects on Plan: All, each tag, and each calendar a project is linked to. One tag and/or one calendar at a time (tapping a chosen chip clears it). A project is "in" a calendar when it's linked to it, or, when it's linked by text only, when events of that calendar match it (looked up once, ±60 days). The filter also applies to finished projects, stays while the app is open (`PlanFilterState`), and a new project made while filtering starts with that tag / calendar.
+- **The to-do's project when adding it:** the to-do sheet already had a project picker; quick add now has a **folder button** that picks the project (hidden where the field already belongs to one, e.g. on a project page). The pick stays for the next to-do until cleared (× on its chip), so several to-dos for one course go in a row; a typed `#project` still wins.
+- **Going back to the project** (`PlanRollover`, run by `PlanRolloverService`): an open to-do with a day, in a project, whose day is over **loses its day (and event link) and stays in its project**, marked `CarriedOverFrom` = the day it was planned for ("↩ Yesterday" on the row; a line in its sheet). It no longer counts as overdue. Planning it for a day again clears the mark.
+  - **When is the day over?** The end of the work/school day: the latest end of the to-do's own event and of the project's events that day that *start* that day (all events of its linked calendar; for a text-only link, the matching events). No such events: midnight. So a to-do for a school day leaves Today when the last lesson ends, and a night shift keeps its to-dos until the shift ends the next morning. *Why the whole calendar and not only the matching course:* the user said "after my work/school day", not "after this class".
+  - **Which to-dos:** only those in a project (to-dos without one have nowhere to go back to and stay overdue as before). Per project, **"Unfinished to-dos go back to the project"** can be switched off (`StayOverdue`), e.g. for hand-in dates that should stay visibly late.
+  - **When it runs:** at start, ~1 s after any Plan or calendar change (debounced), on resume, and by a timer at the next day end it knows of (at least every midnight). A toast says how many went back. Writes are one batch and skip to-dos ticked off or re-planned in the meantime. Two devices doing the same move write the same result, so newest-wins sync is fine.
+  - *Why move it rather than only hide it from Today:* the user asked for it to "move to the project"; keeping the old day would keep it overdue in the project's numbers and in every list.
+- **JSON gotcha:** source-generated JSON sets a missing `init` property to its type's default, ignoring initialisers. So the switch is a "stay" flag (missing = false = carry over, the wanted default for existing projects), and `Tags` has a null-safe getter (projects saved before tags read as no tags). Tested.

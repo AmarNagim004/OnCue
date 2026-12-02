@@ -9,7 +9,7 @@ namespace OnCue.UI.Services;
 /// </summary>
 public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
     OnCue.Core.Calendars.Manual.WorkScheduleService schedules, OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
-    OnCue.Core.Accounts.AccountService account, TimeProvider clock) : IDisposable
+    OnCue.Core.Accounts.AccountService account, OnCue.Core.Planner.PlanRolloverService rollover, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
     private ITimer? _timer;
@@ -33,6 +33,8 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         reminders.Start();
         // Wake-up alarms follow data changes too (debounced) and are generated for the coming week now.
         wakeUp.Start();
+        // Unfinished to-dos go back to their project when their work/school day is over.
+        rollover.Start();
         _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
     }
 
@@ -44,6 +46,7 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         reminders.RequestReschedule(); // time moved on: roll the reminder window forward
         _ = RearmAlarmsAsync();         // settles rings that happened while away (iOS chains)
         wakeUp.RequestRegenerate();     // a new day: roll the wake-up week forward
+        rollover.RequestRun();          // days ended while away: unfinished to-dos go back to their projects
     }
 
     /// <summary>Account sync (M15): loads the link, then pushes and pulls once.</summary>

@@ -62,6 +62,10 @@
                     {
                         <p class="task-overdue"><OcIcon Name="warning" Size="14" /> @L["Task_OverdueSince", PlanFormat.Due(due, Today, L)]</p>
                     }
+                    else if (t.Date is null && !t.IsDone && t.CarriedOverFrom is { } from)
+                    {
+                        <p class="task-carried"><OcIcon Name="undo" Size="14" /> @L["Task_CarriedBack", PlanFormat.Due(from, Today, L)]</p>
+                    }
                     @if (linked is not null)
                     {
                         <div class="task-event" style="--event-color: var(--event-@Store.ColorFor(linked))">
@@ -95,6 +99,11 @@
                             </button>
                         }
                     </div>
+                    <p class="task-hint">
+                        @(project is null ? L["Task_ProjectHintNone"]
+                          : project.CarriesOver ? L["Task_ProjectHintCarry", project.Name]
+                          : L["Task_ProjectHintStay", project.Name])
+                    </p>
                 </section>
 
                 @* ---- Notes / steps ---- *@

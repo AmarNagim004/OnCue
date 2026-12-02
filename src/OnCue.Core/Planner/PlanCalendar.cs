@@ -96,7 +96,8 @@ public static class PlanCalendar
             .FirstOrDefault();
     }
 
-    private static IReadOnlyList<CalendarEvent> EventsOn(DateOnly day, CalendarStore calendar, TimeZoneInfo zone) =>
+    /// <summary>All events on a day (local midnight to midnight).</summary>
+    public static IReadOnlyList<CalendarEvent> EventsOn(DateOnly day, CalendarStore calendar, TimeZoneInfo zone) =>
         calendar.EventsBetween(CalendarStore.ToInstant(day, zone), CalendarStore.ToInstant(day.AddDays(1), zone), zone);
 
     private static bool Contains(string? text, string match) =>

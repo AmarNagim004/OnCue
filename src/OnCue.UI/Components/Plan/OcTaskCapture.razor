@@ -4,35 +4,88 @@
 @*
     Quick add: type a to-do and press Enter. It understands a day ("friday", "tomorrow", "next week"), a
     #project and "!" for starred, and shows what it understood as chips while you type (× keeps the text as
-    typed). Defaults (a project, a day, an event) come from where the field sits.
+    typed). Defaults (a project, a day, an event) come from where the field sits. Without a default project, the
+    folder button picks the project the to-do belongs to (it stays picked for the next one, until cleared); an
+    unfinished to-do goes back to that project once its day is over.
 *@
 <form class="oc-capture @(_flash ? "is-sent" : null) @(Compact ? "oc-capture--compact" : null) @Class" @onsubmit="AddAsync" autocomplete="off">
     <div class="oc-capture-field">
         <span class="oc-capture-plus" aria-hidden="true"><OcIcon Name="plus" Size="18" /></span>
         <input class="oc-capture-input" type="text" value="@_text" @oninput="OnInput" placeholder="@(Placeholder ?? L["Plan_CapturePlaceholder"])"
                aria-label="@L["Plan_CaptureLabel"]" enterkeyhint="done" maxlength="300" />
+        @if (CanPick)
+        {
+            var current = PickedProject;
+            <button type="button" class="oc-capture-proj @(current is not null ? "is-set" : null)" aria-expanded="@(_picking ? "true" : "false")"
+                    style="@(current is not null ? $"--pc: var(--event-{current.Color})" : null)"
+                    aria-label="@(current is null ? L["Plan_CaptureProject"] : L["Plan_CaptureProjectSet", current.Name])" title="@L["Plan_CaptureProject"]"
+                    @onclick="() => _picking = !_picking">
+                @if (current is null)
+                {
+                    <OcIcon Name="folder" Size="17" />
+                }
+                else
+                {
+                    <span class="oc-capture-proj-mark">@PlanFormat.Mark(current)</span>
+                }
+            </button>
+        }
         <button type="submit" class="oc-capture-go" disabled="@(Parsed.Title.Length == 0)" aria-label="@L["Plan_CaptureAdd"]">
             <OcIcon Name="check" Size="18" />
         </button>
     </div>
-    @if (!_literal && Parsed.Understood && _text.Trim().Length > 0)
+    @if (CanPick && _picking)
+    {
+        <div class="oc-capture-projects task-projects" role="radiogroup" aria-label="@L["Plan_CaptureProject"]">
+            <button type="button" role="radio" aria-checked="@(_picked is null ? "true" : "false")"
+                    class="task-project @(_picked is null ? "is-selected" : null)" @onclick="() => Pick(null)">
+                <span class="task-project-mark"><OcIcon Name="inbox" Size="15" /></span> @L["Plan_CaptureNoProject"]
+            </button>
+            @foreach (var p in Planner.ActiveProjects)
+            {
+                var id = p.Id;
+                <button type="button" role="radio" aria-checked="@(_picked == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
+                        class="task-project @(_picked == id ? "is-selected" : null)" @onclick="() => Pick(id)">
+                    <span class="task-project-mark">@PlanFormat.Mark(p)</span> @p.Name
+                </button>
+            }
+        </div>
+    }
+    @{
+        var parsed = Parsed;
+        var understood = !_literal && parsed.Understood && _text.Trim().Length > 0;
+        var picked = parsed.ProjectId is null ? PickedProject : null;
+    }
+    @if (understood || picked is not null)
     {
         <div class="oc-capture-chips" aria-live="polite">
-            @if (Parsed.Date is { } date)
+            @if (understood && parsed.Date is { } date)
             {
                 <span class="oc-capture-chip"><OcIcon Name="calendar-day" Size="14" /> @PlanFormat.Due(date, Today, L)</span>
             }
-            @if (Parsed.ProjectId is { } pid && Planner.GetProject(pid) is { } p)
+            @if (understood && parsed.ProjectId is { } pid && Planner.GetProject(pid) is { } p)
             {
                 <span class="oc-capture-chip" style="--chip: var(--event-@p.Color)"><span class="oc-capture-chip-mark">@PlanFormat.Mark(p)</span> @p.Name</span>
             }
-            @if (Parsed.Starred)
+            @if (picked is not null)
+            {
+                <span class="oc-capture-chip" style="--chip: var(--event-@picked.Color)">
+                    <span class="oc-capture-chip-mark">@PlanFormat.Mark(picked)</span> @picked.Name
+                    <button type="button" class="oc-capture-chip-x" aria-label="@L["Plan_CaptureNoProject"]" @onclick="() => Pick(null)">
+                        <OcIcon Name="close" Size="12" />
+                    </button>
+                </span>
+            }
+            @if (understood && parsed.Starred)
             {
                 <span class="oc-capture-chip is-star"><OcIcon Name="star" Size="14" /> @L["Task_Starred"]</span>
             }
-            <button type="button" class="oc-capture-literal" @onclick="() => _literal = true" aria-label="@L["Plan_CaptureLiteral"]" title="@L["Plan_CaptureLiteral"]">
-                <OcIcon Name="close" Size="14" />
-            </button>
+            @if (understood)
+            {
+                <button type="button" class="oc-capture-literal" @onclick="() => _literal = true" aria-label="@L["Plan_CaptureLiteral"]" title="@L["Plan_CaptureLiteral"]">
+                    <OcIcon Name="close" Size="14" />
+                </button>
+            }
         </div>
     }
     else if (ShowHint && _text.Length == 0)
@@ -45,6 +98,8 @@
     private string _text = "";
     private bool _literal;
     private bool _flash;
+    private bool _picking;
+    private Guid? _picked;
 
     [Parameter] public Guid? ProjectId { get; set; }
     [Parameter] public DateOnly? Date { get; set; }
@@ -57,6 +112,12 @@
     [Parameter] public string? Class { get; set; }
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    /// <summary>The project button shows where the field has no project of its own and there are projects to pick.</summary>
+    private bool CanPick => ProjectId is null && Planner.IsLoaded && Planner.ActiveProjects.Count > 0;
+
+    private OnCue.Core.Planner.PlanProject? PickedProject =>
+        _picked is { } id && Planner.GetProject(id) is { Archived: false } p ? p : null;
 
     private OnCue.Core.Planner.QuickTask Parsed => _literal
         ? new OnCue.Core.Planner.QuickTask(_text.Trim(), null, null, false)
@@ -71,6 +132,12 @@
         }
     }
 
+    private void Pick(Guid? id)
+    {
+        _picked = id;
+        _picking = false;
+    }
+
     private async Task AddAsync()
     {
         var parsed = Parsed;
@@ -83,7 +150,7 @@
         var task = await Planner.SaveTaskAsync(new OnCue.Core.Planner.PlanTask
         {
             Title = parsed.Title,
-            ProjectId = parsed.ProjectId ?? ProjectId,
+            ProjectId = parsed.ProjectId ?? PickedProject?.Id ?? ProjectId,
             Date = parsed.Date ?? Date,
             EventId = parsed.Date is null ? EventId : null,
             Starred = parsed.Starred,
@@ -91,6 +158,7 @@
         Haptics.Play(HapticKind.Success);
         _text = "";
         _literal = false;
+        _picking = false;
         _flash = true;
         StateHasChanged();
         await OnAdded.InvokeAsync(task);
