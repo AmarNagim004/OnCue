@@ -1,12 +1,19 @@
 # Launches OnCue in an iPhone simulator on GitHub's Mac runner and checks it is still running after start-up.
 # Collects the app's console output, the system log, crash reports and a screenshot as an artifact, so iOS
-# launch problems can be diagnosed without a Mac. Debug and Release (Release trims like the device build).
+# launch problems can be diagnosed without a Mac. Release on push (it trims like the device build); Debug only
+# when picked by hand. Only main runs it on push (and any branch by hand): macOS minutes are expensive.
 name: iOS simulator smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration
+        type: choice
+        options: [Release, Debug]
+        default: Release
   push:
-    branches: [main, 'milestones-*']
+    branches: [main]
     paths:
       - 'src/**'
       - 'Directory.Build.props'
@@ -33,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        configuration: [Debug, Release]
+        configuration: ["${{ inputs.configuration || 'Release' }}"]
     steps:
       - uses: actions/checkout@v4
 

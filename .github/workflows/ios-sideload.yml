@@ -2,10 +2,11 @@
 # own Apple ID on install). No certificates or secrets are used. See docs/ios-sideload.md.
 name: iOS sideload build
 
+# Only main (and by hand, for any branch: Actions -> Run workflow): macOS minutes are expensive.
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'milestones-*']
+    branches: [main]
     tags: ['v*']
     paths:
       - 'src/**'

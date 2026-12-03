@@ -6,7 +6,7 @@ signs it with your own Apple ID when it installs it on your phone.
 
 ## Get the .ipa
 1. Open the repository on GitHub → **Actions** → **iOS sideload build**.
-2. Open the latest green run for your branch (it runs on every push that changes `src/`; or use **Run workflow**).
+2. Open the latest green run for your branch (it runs on every push to `main` that changes `src/`; for another branch use **Run workflow** and pick it).
 3. Download the artifact `OnCue-<version>-<commit>-unsigned.ipa` (GitHub delivers it zipped; unzip it once).
    Tags named `v*` also attach the `.ipa` to a GitHub release.
 
