@@ -74,11 +74,12 @@
   </ItemGroup>
 
   <!-- Home-screen widgets (M25): the widget extension (src/OnCue.Widgets/build.sh, built by CI on a Mac) is embedded
-       as PlugIns/OnCueWidgets.appex when it has been built. Without it the app builds without widgets. -->
+       as PlugIns/OnCueWidgets.appex when it has been built (its binary and Info.plist are there: a failed Xcode build
+       can leave an empty appex folder). Without it the app builds without widgets. -->
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
     <OnCueWidgetsBuild>$(MSBuildThisFileDirectory)..\OnCue.Widgets\build</OnCueWidgetsBuild>
   </PropertyGroup>
-  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('$(OnCueWidgetsBuild)\Release-iphoneos\OnCueWidgets.appex')">
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('$(OnCueWidgetsBuild)\Release-iphoneos\OnCueWidgets.appex\OnCueWidgets') And Exists('$(OnCueWidgetsBuild)\Release-iphoneos\OnCueWidgets.appex\Info.plist')">
     <AdditionalAppExtensions Include="$(OnCueWidgetsBuild)">
       <Name>OnCueWidgets</Name>
       <BuildOutput Condition="'$(ComputedPlatform)' == 'iPhone'">Release-iphoneos</BuildOutput>

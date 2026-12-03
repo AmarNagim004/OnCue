@@ -71,6 +71,7 @@ jobs:
           -f net10.0-ios
           -p:OnCueIosOnly=true
           -p:RuntimeIdentifier=iossimulator-arm64
+          -p:CodesignKey=-
 
       - name: Boot a simulator
         id: sim
