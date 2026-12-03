@@ -1,0 +1,72 @@
+@inject IHaptics Haptics
+@*
+    Year view: twelve small months. A dot under a day means something is on it (in the first calendar's colour).
+    A month's name opens that month; a day opens that day. Only the month names are tab stops, so the keyboard isn't
+    walked through 365 days.
+*@
+<div class="oc-year @Class">
+    @for (var m = 1; m <= 12; m++)
+    {
+        var first = new DateOnly(Year, m, 1);
+        var offset = first.DayNumber - OcWeekStrip.WeekStart(first).DayNumber;
+        var days = DateTime.DaysInMonth(Year, m);
+        var isCurrent = Today.Year == Year && Today.Month == m;
+        <section class="oc-year-month @(isCurrent ? "is-current" : null)">
+            <button type="button" class="oc-year-name" @onclick="() => PickMonth(first)">
+                @UiFormat.Capitalize(first.ToString("MMMM", CultureInfo.CurrentCulture))
+            </button>
+            <div class="oc-year-days" role="grid" aria-label="@first.ToString("MMMM yyyy", CultureInfo.CurrentCulture)">
+                @foreach (var name in _dayNames)
+                {
+                    <span class="oc-year-dow" aria-hidden="true">@name</span>
+                }
+                @for (var i = 0; i < offset; i++)
+                {
+                    <span aria-hidden="true"></span>
+                }
+                @for (var d = 1; d <= days; d++)
+                {
+                    var date = new DateOnly(Year, m, d);
+                    var busy = BusyDays.TryGetValue(date, out var colors) && colors.Count > 0;
+                    <button type="button" role="gridcell" tabindex="-1"
+                            class="oc-year-day tabular @(date == Today ? "is-today" : null) @(date == SelectedDate ? "is-selected" : null) @(busy ? "has-events" : null)"
+                            style="@(busy ? $"--dot: var(--event-{colors![0]})" : null)"
+                            aria-label="@date.ToString("D", CultureInfo.CurrentCulture)" @onclick="() => PickDay(date)">@d</button>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private string[] _dayNames = [];
+
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter] public DateOnly SelectedDate { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> BusyDays { get; set; } = new Dictionary<DateOnly, IReadOnlyList<string>>();
+    [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
+    /// <summary>A month's name: called with the first of that month.</summary>
+    [Parameter] public EventCallback<DateOnly> OnPickMonth { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var format = CultureInfo.CurrentCulture.DateTimeFormat;
+        _dayNames = Enumerable.Range(0, 7)
+            .Select(d => format.GetShortestDayName((DayOfWeek)(((int)format.FirstDayOfWeek + d) % 7))[..1].ToUpper(CultureInfo.CurrentCulture))
+            .ToArray();
+    }
+
+    private async Task PickDay(DateOnly date)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await OnPickDay.InvokeAsync(date);
+    }
+
+    private async Task PickMonth(DateOnly first)
+    {
+        Haptics.Play(HapticKind.Selection);
+        await OnPickMonth.InvokeAsync(first);
+    }
+}

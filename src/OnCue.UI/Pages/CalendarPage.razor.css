@@ -50,3 +50,7 @@
 
 @keyframes cal-in-right { from { opacity: 0; transform: translateX(24px); } }
 @keyframes cal-in-left { from { opacity: 0; transform: translateX(-24px); } }
+
+.cal-views {
+  margin-bottom: var(--space-3);
+}

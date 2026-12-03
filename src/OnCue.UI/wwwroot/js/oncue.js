@@ -17,6 +17,10 @@ export function watchTheme(dotnet) {
   window.ocTheme?.onChange((resolved) => dotnet.invokeMethodAsync("OnThemeChanged", resolved));
 }
 
+/** Small device-local preferences (not synced), e.g. the Calendar view. */
+export function getLocalPref(key) { try { return localStorage.getItem("oncue." + key); } catch { return null; } }
+export function setLocalPref(key, value) { try { localStorage.setItem("oncue." + key, value); } catch { /* storage off */ } }
+
 /* Language: the page's lang attribute (the choice itself is kept by ILanguageStore). */
 export function setLanguage(lang) { document.documentElement.lang = lang; }
 
@@ -25,7 +29,7 @@ export function setLanguage(lang) { document.documentElement.lang = lang; }
 /* ------------------------------------------------------------------ */
 
 const WIDE = "(min-width: 900px)";
-const SHORTCUTS = new Set(["t", "n", "/", "?", "ArrowLeft", "ArrowRight"]);
+const SHORTCUTS = new Set(["t", "n", "/", "?", "d", "w", "m", "y", "ArrowLeft", "ArrowRight"]);
 let shellReady = false;
 
 /** Reports desktop-layout changes and shortcut keys to .NET (ShellService). Returns whether the layout is wide now. */
@@ -662,6 +666,9 @@ export function scrollTimelineTo(el, offsetPx, smooth) {
   const top = el.getBoundingClientRect().top + window.scrollY + offsetPx - 160;
   window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reducedMotion() ? "smooth" : "instant" });
 }
+
+/** Back to the top of the page (a view without a timeline of its own, e.g. the Calendar month or year). */
+export function scrollPageTop() { window.scrollTo({ top: 0, behavior: "instant" }); }
 
 /* ------------------------------------------------------------------ */
 /* Large title → compact bar                                            */

@@ -1,0 +1,47 @@
+namespace OnCue.Core.Time;
+
+/// <summary>What the Calendar tab shows: one day, one week, one month or a whole year.</summary>
+public enum CalendarView
+{
+    Day,
+    Week,
+    Month,
+    Year,
+}
+
+public static class CalendarViews
+{
+    /// <summary>All views, in the order of the switcher.</summary>
+    public static IReadOnlyList<CalendarView> All { get; } = [CalendarView.Day, CalendarView.Week, CalendarView.Month, CalendarView.Year];
+
+    /// <summary>The view before anything was picked on this device: the week on a computer, the day on a phone.</summary>
+    public static CalendarView Default(bool wide) => wide ? CalendarView.Week : CalendarView.Day;
+
+    /// <summary>Previous/next for the arrows: a day, a week, a month or a year (the day of the month is kept where it exists).</summary>
+    public static DateOnly Shift(CalendarView view, DateOnly date, int delta) => view switch
+    {
+        CalendarView.Week => date.AddDays(7 * delta),
+        CalendarView.Month => date.AddMonths(delta),
+        CalendarView.Year => date.AddYears(delta),
+        _ => date.AddDays(delta),
+    };
+
+    /// <summary>The stored or linked name ("day", "week", "month", "year"), or null for anything else.</summary>
+    public static CalendarView? Parse(string? value) =>
+        value is { Length: > 0 } && !char.IsDigit(value[0]) && Enum.TryParse<CalendarView>(value, ignoreCase: true, out var view)
+            && Enum.IsDefined(view)
+            ? view
+            : null;
+
+    public static string Key(CalendarView view) => view.ToString().ToLowerInvariant();
+
+    /// <summary>The shortcut key that switches to a view (d, w, m, y), or null.</summary>
+    public static CalendarView? FromShortcut(string key) => key switch
+    {
+        "d" => CalendarView.Day,
+        "w" => CalendarView.Week,
+        "m" => CalendarView.Month,
+        "y" => CalendarView.Year,
+        _ => null,
+    };
+}

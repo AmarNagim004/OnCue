@@ -5,11 +5,11 @@
 @inject EventSheetService Sheet
 @inject OnCue.Core.Planner.PlannerStore Planner
 @*
-    Desktop week view: seven day columns on one hour grid, with an all-day row. Overlapping events lie on top of each
+    Week view (Compact on phones): seven day columns on one hour grid, with an all-day row. Overlapping events lie on top of each
     other or sit side by side within their day (DayLayout); an event past midnight shows in both days. An event that's
     too small for its text opens up on hover or keyboard focus. Day headers select a day.
 *@
-<div class="oc-week" style="--hour: @(HourHeight)px">
+<div class="oc-week @(Compact ? "oc-week--compact" : null)" style="--hour: @(HourHeight)px">
     <div class="oc-week-head oc-chrome">
         <span class="oc-week-gutter" aria-hidden="true"></span>
         @foreach (var day in _days)
@@ -62,13 +62,14 @@
                             style="--event-color: var(--event-@Store.ColorFor(e)); @TimelineStyle.Place(slot, top, height)"
                             title="@Title(e) · @UiFormat.TimeRange(e, Zone, L)" @onclick="() => Sheet.Open(e.Id)">
                         <span class="oc-timeline-text">
-                            @if (TimelineStyle.IsShort(height))
+                            @if (TimelineStyle.IsShort(height) || Compact)
                             {
+                                @* Compact hides the meta line, so the mark goes before the title there too. *@
                                 <OcEventAlarmMark Event="e" IconOnly />
                             }
                             <span class="oc-timeline-title">@Title(e)</span>
                             <span class="oc-timeline-meta tabular">
-                                @if (!TimelineStyle.IsShort(height))
+                                @if (!TimelineStyle.IsShort(height) && !Compact)
                                 {
                                     <OcEventAlarmMark Event="e" />
                                 }
@@ -108,6 +109,8 @@
     [Parameter, EditorRequired] public IReadOnlyList<CalendarEvent> Events { get; set; } = [];
     [Parameter] public DateOnly SelectedDate { get; set; }
     [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
+    /// <summary>Phone width: a narrow hour gutter and smaller text, so seven columns still fit.</summary>
+    [Parameter] public bool Compact { get; set; }
 
     private TimeZoneInfo Zone => Clock.LocalTimeZone;
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);

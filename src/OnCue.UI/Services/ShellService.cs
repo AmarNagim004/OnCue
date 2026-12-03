@@ -4,7 +4,7 @@ namespace OnCue.UI.Services;
 
 /// <summary>
 /// App-frame state shared by pages: whether the desktop layout (≥ 900 px) is showing, and keyboard shortcuts.
-/// Shortcut keys: <c>t</c>, <c>n</c>, <c>/</c>, <c>?</c>, <c>ArrowLeft</c>, <c>ArrowRight</c>. They are not sent while
+/// Shortcut keys: <c>t</c>, <c>n</c>, <c>d</c>, <c>w</c>, <c>m</c>, <c>y</c>, <c>/</c>, <c>?</c>, <c>ArrowLeft</c>, <c>ArrowRight</c>. They are not sent while
 /// typing in a field or while a modal sheet is open (oncue.js decides that).
 /// </summary>
 public sealed class ShellService(UiInterop ui) : IDisposable

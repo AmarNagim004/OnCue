@@ -5,7 +5,7 @@
 Fixes and changes from using OnCue on the iPhone. The plan is in `docs/plans/m24-phone-feedback-2.md`.
 
 ### Calendar
-- **Alarm marks on events:** an event that a wake-up alarm wakes you for shows a small alarm with the first ring time (struck through when that day's alarms are off). Shown on the day and week timelines and on event cards. Days that are skipped, holidays and alarms that already rang get no mark.
+- **Alarm marks on events:** an event that a wake-up alarm wakes you for shows a small alarm with the first ring time (struck through when that day's alarms are off). Shown on the day and week timelines and on event cards (in the phone week view only the icon, above the title). Days that are skipped, holidays and alarms that already rang get no mark.
 - **Change the alarm from the event:** the event sheet has a **Wake-up alarm** section with the ring times (they open the alarm), and a **First alarm** stepper that moves the alarm for **this one** or **the whole series**. "Back to the rule" removes your own time.
 - **Mark an event as online** (this one or the whole series), for example a class that moves online. The event then shows Online everywhere, and wake-up alarms use the rule's time for online events. If the rule has no online time, the sheet says so and links to the rule.
 - The **now-line** is always on top of events (on iOS it went under them).
@@ -31,6 +31,20 @@ Fixes and changes from using OnCue on the iPhone. The plan is in `docs/plans/m24
 - Core and Web tests; the Android, iOS (compile) and web Release builds.
 - Web, in the browser, dark, at phone size: a page change slowed down (the tab bar stays on top), the now-line over an event, the mark on an event and its sheet (whole series +5 min moved the mark and the ring times, back to the rule), online on and off, a Teams description (domains, divider, no overflow), the Alarms page and Automatic alarms, Today with the next alarm (own alarm, after Skip once the wake-up alarm, after Skip Tomorrow the next own alarm, Undo), general tasks and a note.
 - **Not verified:** anything on real phones (`docs/test-checklists/m24-phone-feedback-2.md`), including the keyboard fix, which only shows on an iPhone; light theme; Dutch on screen; the desktop layout of the new parts; sync of the online mark and own alarm times between devices.
+
+## Calendar: Day, Week, Month and Year views (2026-12-03)
+- **Why the Calendar opened in the day view:** the view wasn't a choice. A phone, or a window narrower than 900 px, always got the day; the month view wasn't remembered; and tapping a day in the month opened that day.
+- The Calendar now has a **Day · Week · Month · Year** switcher (in the header on a computer, under the title on a phone). The choice is remembered on the device; until then a computer opens the week and a phone the day. Keys `D`, `W`, `M`, `Y`; the arrows move by a day, week, month or year.
+- **Year view:** twelve small months with a dot on busy days; a month's name opens the month, a day opens the day. The Calendar tab comes back in the view you picked.
+- **Week view on a phone:** seven narrow columns with titles only.
+
+### Tests
+- 18 new Core tests (`CalendarViewTests`: moving by the period, stored names, defaults, keys), 485 in total.
+
+### Verified
+- Core tests, the web and Android Release builds.
+- Web, in the browser, dark, at desktop and phone size: switching all four views by click and key, the choice surviving a reload, year → month → day drill-down, the arrows per view, Today, the compact week and the year at 375 px without sideways scrolling.
+- **Not verified:** on real phones (iOS and Android), light theme, Dutch on screen, iOS compile.
 
 ## Fix: sync on devices signed in since milestone 15 (2026-12-03)
 - **Sync now** said "Something went wrong on the server" on a device that signed in before the Plan tab existed: its saved account state had no list of synced collections, which loaded as null and broke off every sync after sending, before fetching. The state now loads, and the device fetches the Plan data it missed.
