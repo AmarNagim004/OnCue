@@ -39,6 +39,8 @@ public sealed class WakeUpService : IDisposable
     private bool _loaded;
     private bool _started;
     private bool _syncChanged;
+    private readonly Dictionary<DateOnly, IReadOnlyDictionary<string, WakeUpMark>> _marks = [];
+    private DateOnly _marksToday;
 
     public WakeUpService(CalendarStore store, AlarmService alarms, INotificationScheduler notifications, IKeyValueStore storage,
         TimeProvider clock, CalendarSyncService? sync = null)
@@ -49,6 +51,8 @@ public sealed class WakeUpService : IDisposable
         _storage = storage;
         _clock = clock;
         _sync = sync;
+        _alarms.Changed += InvalidateMarks;
+        _store.Changed += InvalidateMarks;
         if (_sync is not null)
         {
             _sync.Synced += OnSynced;
@@ -82,6 +86,9 @@ public sealed class WakeUpService : IDisposable
 
     /// <summary>Raised after settings changed or alarms were regenerated.</summary>
     public event Action? Changed;
+
+    /// <summary>The marks on events (<see cref="MarkFor"/>) may have changed: events, overlays, alarms or settings.</summary>
+    public event Action? MarksChanged;
 
     public async Task EnsureLoadedAsync()
     {
@@ -121,7 +128,7 @@ public sealed class WakeUpService : IDisposable
         }
 
         await EnsureLoadedAsync().ConfigureAwait(false);
-        Changed?.Invoke();
+        RaiseChanged();
         RequestRegenerate();
     }
 
@@ -146,6 +153,7 @@ public sealed class WakeUpService : IDisposable
     /// <summary>Coalesces bursts of changes (a sync writes several times) into one regeneration.</summary>
     public void RequestRegenerate()
     {
+        InvalidateMarks();
         lock (_lock)
         {
             _debounce?.Change(Debounce, Timeout.InfiniteTimeSpan);
@@ -195,7 +203,7 @@ public sealed class WakeUpService : IDisposable
         }
 
         await SendNoticesAsync(notices).ConfigureAwait(false);
-        Changed?.Invoke();
+        RaiseChanged();
         return LastPlan;
     }
 
@@ -242,7 +250,7 @@ public sealed class WakeUpService : IDisposable
 
         await _storage.WriteAsync(Collection, [new(WakeUpSettings.DocumentId, JsonSerializer.Serialize(updated, CoreJson.Default.WakeUpSettings))], [])
             .ConfigureAwait(false);
-        Changed?.Invoke();
+        RaiseChanged();
         await SafeRegenerateAsync().ConfigureAwait(false);
     }
 
@@ -275,13 +283,126 @@ public sealed class WakeUpService : IDisposable
         return plans.Where(p => p.Anchor is not null).MinBy(p => p.Anchor!.Start) ?? plans.FirstOrDefault();
     }
 
+    // ---------------------------------------------------------------- Marks on events
+
+    /// <summary>
+    /// Whether <paramref name="e"/> is the first event of its day for a wake-up rule, with that day's alarms: the
+    /// mark on the calendar and the sheet's alarm section. Null when it doesn't wake you. Skipped days and vacation
+    /// still give a mark (<see cref="WakeUpMark.Off"/>), so the user sees it's switched off rather than missing.
+    /// </summary>
+    public WakeUpMark? MarkFor(CalendarEvent e)
+    {
+        if (e.IsAllDay || Settings.Rules.All(r => !r.Enabled))
+        {
+            return null;
+        }
+
+        var zone = _clock.LocalTimeZone;
+        var day = e.LocalStartDate(zone);
+        return MarksFrom(WeekStart(day), zone).GetValueOrDefault(e.Id);
+    }
+
+    /// <summary>The marks of the seven days from <paramref name="start"/> (a Monday), cached until something changes.</summary>
+    private IReadOnlyDictionary<string, WakeUpMark> MarksFrom(DateOnly start, TimeZoneInfo zone)
+    {
+        var now = _clock.GetUtcNow();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        lock (_lock)
+        {
+            if (_marksToday != today)
+            {
+                _marks.Clear();
+                _marksToday = today;
+            }
+
+            if (_marks.TryGetValue(start, out var cached))
+            {
+                return cached;
+            }
+        }
+
+        var marks = ComputeMarks(start, start.AddDays(6), today, now, zone);
+        lock (_lock)
+        {
+            if (_marksToday == today)
+            {
+                _marks[start] = marks;
+            }
+        }
+
+        return marks;
+    }
+
+    private Dictionary<string, WakeUpMark> ComputeMarks(DateOnly first, DateOnly last, DateOnly today, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var marks = new Dictionary<string, WakeUpMark>(StringComparer.Ordinal);
+        if (last < today)
+        {
+            return marks;
+        }
+
+        first = first < today ? today : first;
+        var settings = Settings;
+        // Plan as if nothing were skipped, so a skipped day still knows its first event.
+        var open = settings with { SkipDates = [], Vacation = false, VacationUntil = null };
+        var plans = WakeUpPlanner.Plan(Candidates(first, last, zone), open, now, zone, first, last);
+        var horizon = today.AddDays(WakeUpPlanner.DaysAhead);
+        foreach (var day in plans.Where(p => p.Anchor is not null).GroupBy(p => p.Day))
+        {
+            var plan = day.MinBy(p => p.Anchor!.Start)!;
+            var anchor = plan.Anchor!;
+            var stored = day.Key <= horizon
+                ? AlarmsFor(day.Key).Where(a => a.WakeUp!.EventId == anchor.Id).ToList()
+                : [];
+            var all = stored.Count > 0
+                ? stored.Where(a => a.Date is not null).Select(a => AlarmSchedule.At(a.Date!.Value, a.Time, zone)).ToList()
+                : plan.Times.ToList();
+            if (all.Count > 0 && all.All(t => t <= now))
+            {
+                continue; // already rung (earlier today): nothing left to show
+            }
+
+            var off = settings.SkipDates.Contains(day.Key) || settings.IsOnVacation(day.Key) || (stored.Count > 0 && stored.All(a => !a.Enabled));
+            var times = stored.Count > 0
+                ? stored.Where(a => a.Enabled && a.Date is not null).Select(a => AlarmSchedule.At(a.Date!.Value, a.Time, zone)).Order().ToList()
+                : plan.Times.ToList();
+            marks[anchor.Id] = new WakeUpMark(plan, stored, times, off, Armed: stored.Count > 0);
+        }
+
+        return marks;
+    }
+
+    private static DateOnly WeekStart(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    private void InvalidateMarks()
+    {
+        lock (_lock)
+        {
+            _marks.Clear();
+        }
+
+        MarksChanged?.Invoke();
+    }
+
+    private void RaiseChanged()
+    {
+        InvalidateMarks();
+        Changed?.Invoke();
+    }
+
     // ---------------------------------------------------------------- Helpers
 
     private List<WakeUpCandidate> Candidates(DateTimeOffset now, TimeZoneInfo zone)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
-        var from = CalendarStore.ToInstant(today, zone);
-        var to = CalendarStore.ToInstant(today.AddDays(WakeUpPlanner.DaysAhead + 1), zone);
+        return Candidates(today, today.AddDays(WakeUpPlanner.DaysAhead), zone);
+    }
+
+    /// <summary>Timed events starting on <paramref name="first"/> through <paramref name="last"/>, with what the user said about them.</summary>
+    private List<WakeUpCandidate> Candidates(DateOnly first, DateOnly last, TimeZoneInfo zone)
+    {
+        var from = CalendarStore.ToInstant(first, zone);
+        var to = CalendarStore.ToInstant(last.AddDays(1), zone);
         var candidates = new List<WakeUpCandidate>();
         foreach (var e in _store.EventsBetween(from, to, zone))
         {
@@ -291,9 +412,11 @@ public sealed class WakeUpService : IDisposable
             }
 
             var overlay = _store.GetOverlay(e.Id);
-            var excluded = overlay?.ExcludeFromWakeUp == true || _store.GetSeriesOverlay(e)?.ExcludeFromWakeUp == true;
+            var series = _store.GetSeriesOverlay(e);
+            var excluded = overlay?.ExcludeFromWakeUp == true || series?.ExcludeFromWakeUp == true;
             var hr = _store.GetSource(e.SourceId)?.Preset == SourcePreset.HogeschoolRotterdam;
-            candidates.Add(new WakeUpCandidate(e, EventPresentation.Location(e, overlay), excluded, hr));
+            var lead = overlay?.WakeLeadMinutes ?? series?.WakeLeadMinutes;
+            candidates.Add(new WakeUpCandidate(e, EventPresentation.Location(e, overlay, series), excluded, hr, lead));
         }
 
         return candidates;
@@ -380,6 +503,8 @@ public sealed class WakeUpService : IDisposable
 
     public void Dispose()
     {
+        _alarms.Changed -= InvalidateMarks;
+        _store.Changed -= InvalidateMarks;
         _store.Changed -= RequestRegenerate;
         if (_sync is not null)
         {

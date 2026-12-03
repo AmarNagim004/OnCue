@@ -211,8 +211,6 @@
   <data name="Today_NoEventsBody" xml:space="preserve"><value>Geniet van je vrije dag.</value></data>
   <data name="Today_NothingNext" xml:space="preserve"><value>Vandaag komt er verder niets meer.</value></data>
   <data name="Today_Schedule" xml:space="preserve"><value>Planning</value></data>
-  <data name="Today_Tomorrow" xml:space="preserve"><value>Morgen</value></data>
-  <data name="Today_TomorrowFree" xml:space="preserve"><value>Morgen niets gepland. Lekker uitslapen.</value></data>
   <data name="Today_TomorrowStarts" xml:space="preserve"><value>Je dag begint met</value></data>
   <data name="UrlProblem_Empty" xml:space="preserve"><value>Plak eerst een link.</value></data>
   <data name="UrlProblem_HasCredentials" xml:space="preserve"><value>Links met een gebruikersnaam en wachtwoord worden niet ondersteund.</value></data>
@@ -602,14 +600,8 @@
   <data name="WakeText_GoneToday" xml:space="preserve"><value>Vandaag geen automatische wekker</value></data>
   <data name="WakeText_GoneTomorrow" xml:space="preserve"><value>Morgen geen automatische wekker</value></data>
   <data name="WakeText_GoneBody" xml:space="preserve"><value>{0} is geannuleerd of verplaatst, dus de wekkers ervoor staan uit.</value></data>
-  <data name="Alarms_WakeUp" xml:space="preserve"><value>Automatisch</value></data>
-  <data name="Alarms_WakeUpRules" xml:space="preserve"><value>Regels</value></data>
-  <data name="Alarms_Yours" xml:space="preserve"><value>Jouw wekkers</value></data>
-  <data name="Today_WakeSkip" xml:space="preserve"><value>Overslaan</value></data>
-  <data name="Today_WakeSkipped" xml:space="preserve"><value>Wekkers overgeslagen</value></data>
-  <data name="Today_WakeAria" xml:space="preserve"><value>Automatische wekkers van morgen</value></data>
+  <data name="Today_WakeAria" xml:space="preserve"><value>Automatische wekkers van die dag</value></data>
   <data name="Today_WakeSetUp" xml:space="preserve"><value>Automatische wekkers instellen</value></data>
-  <data name="Today_WakeNone" xml:space="preserve"><value>Geen automatische wekkers</value></data>
   <data name="Add_ScheduleTitle" xml:space="preserve"><value>Werkrooster</value></data>
   <data name="Add_ScheduleDesc" xml:space="preserve"><value>Je werkdagen en -tijden, elke week hetzelfde</value></data>
   <data name="Schedule_NewTitle" xml:space="preserve"><value>Werkrooster</value></data>
@@ -1077,4 +1069,33 @@
   <data name="TaskRem_Weekday" xml:space="preserve"><value>werkdag</value></data>
   <data name="TaskRem_WeekendDay" xml:space="preserve"><value>weekenddag</value></data>
   <data name="TaskRem_UntilDate" xml:space="preserve"><value>tot en met {0}</value></data>
+  <data name="Event_OpenLink" xml:space="preserve"><value>{0} openen</value></data>
+  <data name="Alarms_Automatic" xml:space="preserve"><value>Automatische wekkers</value></data>
+  <data name="Alarms_AutomaticNext" xml:space="preserve"><value>Volgende: {0} {1}</value></data>
+  <data name="Alarms_AutomaticSetUp" xml:space="preserve"><value>Instellen</value></data>
+  <data name="Alarms_IosAbout" xml:space="preserve"><value>Wekkers op de iPhone</value></data>
+  <data name="Event_AlarmMark" xml:space="preserve"><value>Wekker om {0}</value></data>
+  <data name="Event_AlarmMarkOff" xml:space="preserve"><value>Wekker staat uit</value></data>
+  <data name="Event_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Event_OnlineHint" xml:space="preserve"><value>Bijvoorbeeld als een les online wordt. Automatische wekkers gebruiken dan de tijd van je regel voor online afspraken, en herinneringen zeggen Online.</value></data>
+  <data name="Event_WakeTitle" xml:space="preserve"><value>Wekker</value></data>
+  <data name="Event_WakeWhen" xml:space="preserve"><value>{0} · hiervoor word je gewekt</value></data>
+  <data name="Event_WakeSkipped" xml:space="preserve"><value>{0} wordt overgeslagen</value></data>
+  <data name="Event_WakeOff" xml:space="preserve"><value>De wekkers voor deze dag staan uit</value></data>
+  <data name="Event_WakeLead" xml:space="preserve"><value>Eerste wekker</value></data>
+  <data name="Event_WakeLeadReset" xml:space="preserve"><value>Terug naar de regel ({0})</value></data>
+  <data name="Event_WakeOnlineSame" xml:space="preserve"><value>Online: zelfde tijd als op locatie. Stel een online tijd in</value></data>
+  <data name="Event_WakeOnlineRule" xml:space="preserve"><value>Online: de tijd komt uit de online-instelling van je regel.</value></data>
+  <data name="Today_NextAlarm" xml:space="preserve"><value>Volgende wekker</value></data>
+  <data name="Today_NoAlarm" xml:space="preserve"><value>Geen wekkers gezet</value></data>
+  <data name="Today_SkipDay" xml:space="preserve"><value>{0} overslaan</value></data>
+  <data name="Today_QuickAlarm" xml:space="preserve"><value>Snelle wekker</value></data>
+  <data name="Today_YourAlarm" xml:space="preserve"><value>Jouw wekker</value></data>
+  <data name="Today_SkipOnce" xml:space="preserve"><value>Eén keer overslaan</value></data>
+  <data name="Today_TurnOff" xml:space="preserve"><value>Uitzetten</value></data>
+  <data name="Today_DaySkipped" xml:space="preserve"><value>{0} overgeslagen</value></data>
+  <data name="Today_AlarmSkipped" xml:space="preserve"><value>Eén keer overgeslagen</value></data>
+  <data name="Today_AlarmOff" xml:space="preserve"><value>Wekker uit</value></data>
+  <data name="Today_AllNotes" xml:space="preserve"><value>Alle notities ({0})</value></data>
+  <data name="Plan_MoreTasks" xml:space="preserve"><value>Nog {0}</value></data>
 </root>

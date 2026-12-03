@@ -1,0 +1,48 @@
+@implements IDisposable
+@inject OnCue.Core.WakeUp.WakeUpService WakeUp
+@inject TimeProvider Clock
+@*
+    On a calendar event that wakes you (the first of its day for a wake-up rule): an alarm with the first ring
+    time, or a dimmed crossed-out alarm when that day is skipped or its alarms are off (M24).
+*@
+@if (_mark is { } m)
+{
+    var text = m.Off || m.First is null ? L["Event_AlarmMarkOff"].Value : L["Event_AlarmMark", UiFormat.Time(m.First.Value, Clock.LocalTimeZone)].Value;
+    <span class="oc-alarmmark @(m.Off || m.First is null ? "is-off" : null) @Class" title="@text">
+        <OcIcon Name="@(m.Off || m.First is null ? "alarm-off" : "alarm")" Size="12" StrokeWidth="2.25" Label="@text" />
+        @if (!IconOnly && !m.Off && m.First is { } first)
+        {
+            <span class="tabular" aria-hidden="true">@UiFormat.Time(first, Clock.LocalTimeZone)</span>
+        }
+    </span>
+}
+
+@code {
+    private OnCue.Core.WakeUp.WakeUpMark? _mark;
+
+    [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
+    /// <summary>No time (a very small event).</summary>
+    [Parameter] public bool IconOnly { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        WakeUp.MarksChanged += OnMarksChanged;
+        await WakeUp.EnsureLoadedAsync();
+        _mark = WakeUp.MarkFor(Event);
+    }
+
+    protected override void OnParametersSet() => _mark = WakeUp.MarkFor(Event);
+
+    private void OnMarksChanged() => InvokeAsync(() =>
+    {
+        var mark = WakeUp.MarkFor(Event);
+        if (!Equals(mark, _mark))
+        {
+            _mark = mark;
+            StateHasChanged();
+        }
+    });
+
+    public void Dispose() => WakeUp.MarksChanged -= OnMarksChanged;
+}

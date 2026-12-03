@@ -152,7 +152,8 @@ public sealed record WakeUpLink
 /// <param name="Location">The location as shown (room/floor overrides applied).</param>
 /// <param name="Excluded">"Don't wake me for this" on the event or its series.</param>
 /// <param name="IgnoreEmptyLocation">The calendar marks placeholders with "n.v.t." (no location): HR timetables.</param>
-public sealed record WakeUpCandidate(CalendarEvent Event, LocationInfo Location, bool Excluded, bool IgnoreEmptyLocation = false);
+/// <param name="LeadMinutes">The user's own lead time for this event or its series; null = the rule's (M24).</param>
+public sealed record WakeUpCandidate(CalendarEvent Event, LocationInfo Location, bool Excluded, bool IgnoreEmptyLocation = false, int? LeadMinutes = null);
 
 /// <summary>Why a day has no wake-up alarms.</summary>
 public enum WakeUpGap
@@ -178,6 +179,12 @@ public sealed record WakeUpDayPlan
 
     public bool Online { get; init; }
 
+    /// <summary>Minutes from the first alarm to the event, before the earliest-time guard (0 without an anchor).</summary>
+    public int LeadMinutes { get; init; }
+
+    /// <summary>The lead time is the user's own for this event or series, not the rule's.</summary>
+    public bool LeadIsOwn { get; init; }
+
     /// <summary>Alarm instants (index = position in the series). Past ones are left out when alarms are made.</summary>
     public IReadOnlyList<DateTimeOffset> Times { get; init; } = [];
 
@@ -185,6 +192,17 @@ public sealed record WakeUpDayPlan
 
     /// <summary>The series was moved later by the earliest-time guard rail.</summary>
     public bool ShiftedByEarliest { get; init; }
+}
+
+/// <summary>An event that wakes you: it's the first of its day for a rule (see <see cref="WakeUpService.MarkFor"/>).</summary>
+/// <param name="Plan">The day's plan, for the lead time, the rule and whether it's online.</param>
+/// <param name="Alarms">The day's stored alarms for this event (within the week ahead; empty further out).</param>
+/// <param name="Times">When they ring: enabled stored alarms (with the user's edits), or the planned times further out.</param>
+/// <param name="Off">The day is skipped, on vacation, or every alarm of it is switched off.</param>
+/// <param name="Armed">The alarms exist (within the week ahead); otherwise they are only planned.</param>
+public sealed record WakeUpMark(WakeUpDayPlan Plan, IReadOnlyList<Alarm> Alarms, IReadOnlyList<DateTimeOffset> Times, bool Off, bool Armed)
+{
+    public DateTimeOffset? First => Times.Count > 0 ? Times[0] : null;
 }
 
 /// <summary>A quiet heads-up that the first event of today or tomorrow moved or disappeared.</summary>

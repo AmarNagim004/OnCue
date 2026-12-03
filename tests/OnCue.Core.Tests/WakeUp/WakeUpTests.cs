@@ -28,7 +28,8 @@ internal static class W
 
     public static WakeUpSettings Settings(params WakeUpRule[] rules) => new() { Rules = rules.Length == 0 ? [Rule()] : rules, EarliestTime = null };
 
-    public static WakeUpCandidate C(CalendarEvent e, bool excluded = false, bool hr = false) => new(e, e.Location, excluded, hr);
+    public static WakeUpCandidate C(CalendarEvent e, bool excluded = false, bool hr = false, int? lead = null, LocationInfo? location = null) =>
+        new(e, location ?? e.Location, excluded, hr, lead);
 
     public static IReadOnlyList<WakeUpDayPlan> Plan(DateTimeOffset now, WakeUpSettings settings, params WakeUpCandidate[] candidates) =>
         WakeUpPlanner.Plan(candidates, settings, now, Amsterdam);
@@ -45,6 +46,54 @@ public class WakeUpPlannerTests
 {
     // Tue 1 Dec 2026, 20:00: "tomorrow" is Wed 2 Dec.
     private static readonly DateTimeOffset Now = Ams(2026, 12, 1, 20);
+
+    [Fact]
+    public void An_events_own_lead_time_wins_over_the_rule_and_the_online_time()
+    {
+        var rule = W.Rule() with { OnlineLeadMinutes = 20 };
+        var plans = W.Plan(Now, W.Settings(rule), W.C(R.Timed("first", Ams(2026, 12, 2, 9)), lead: 90, location: W.Online));
+
+        var wed = W.Day(plans, 2026, 12, 2);
+        Assert.Equal(["07:30", "07:35", "07:40"], W.Local(wed.Times));
+        Assert.Equal(90, wed.LeadMinutes);
+        Assert.True(wed.LeadIsOwn);
+        Assert.True(wed.Online);
+    }
+
+    [Fact]
+    public void An_online_first_event_uses_the_rules_online_time()
+    {
+        var rule = W.Rule() with { OnlineLeadMinutes = 20 };
+        var plans = W.Plan(Now, W.Settings(rule), W.C(R.Timed("first", Ams(2026, 12, 2, 9)), location: W.Online));
+
+        var wed = W.Day(plans, 2026, 12, 2);
+        Assert.Equal(["08:40", "08:45", "08:50"], W.Local(wed.Times));
+        Assert.Equal(20, wed.LeadMinutes);
+        Assert.False(wed.LeadIsOwn);
+    }
+
+    [Fact]
+    public void An_own_lead_time_is_clamped_and_the_earliest_time_still_applies()
+    {
+        var settings = W.Settings() with { EarliestTime = new TimeOnly(6, 0) };
+        var plans = W.Plan(Now, settings, W.C(R.Timed("first", Ams(2026, 12, 2, 7)), lead: 10_000));
+
+        var wed = W.Day(plans, 2026, 12, 2);
+        Assert.Equal(WakeUpRule.MaxLeadMinutes, wed.LeadMinutes);
+        Assert.Equal(["06:00", "06:05", "06:10"], W.Local(wed.Times));
+        Assert.True(wed.ShiftedByEarliest);
+    }
+
+    [Fact]
+    public void A_later_range_can_be_planned_for_the_calendar_marks()
+    {
+        var plans = WakeUpPlanner.Plan([W.C(R.Timed("later", Ams(2026, 12, 21, 9)))], W.Settings(), Now, Amsterdam,
+            new DateOnly(2026, 12, 21), new DateOnly(2026, 12, 27));
+
+        Assert.Equal(new DateOnly(2026, 12, 21), plans.Min(p => p.Day));
+        Assert.Equal(new DateOnly(2026, 12, 27), plans.Max(p => p.Day));
+        Assert.Equal("later", W.Day(plans, 2026, 12, 21).Anchor!.Key);
+    }
 
     [Fact]
     public void First_event_gets_a_series_before_it()
@@ -657,5 +706,97 @@ public class WakeUpServiceTests
 
         Assert.Equal(series[2].Id, h.Alarms.Current!.Alarm.Id);
         Assert.Equal(MissionKind.Math, h.Alarms.Current.Alarm.Mission.Kind);
+    }
+
+    // ---------------------------------------------------------------- M24: online, own lead times, marks, next alarm
+
+    [Fact]
+    public async Task Marking_the_first_event_online_moves_its_alarms_to_the_online_time()
+    {
+        var h = new Harness();
+        var wed = Harness.Class("wed", Ams(2026, 12, 2, 9));
+        await h.SetEventsAsync(wed);
+        await h.Service.SaveRuleAsync(W.Rule() with { OnlineLeadMinutes = 20 });
+        Assert.Equal(Ams(2026, 12, 2, 8), h.Rings.Armed[0].At);
+
+        await h.Store.SaveOverlayAsync(new EventOverlay { Id = wed.Id, SourceId = wed.SourceId, Online = true });
+        await h.Service.RegenerateAsync();
+
+        Assert.Equal(Ams(2026, 12, 2, 8, 40), h.Rings.Armed[0].At);
+        Assert.Equal(LocationKind.Online, h.Store.LocationFor(wed).Kind);
+    }
+
+    [Fact]
+    public async Task A_series_lead_time_applies_and_an_events_own_one_wins()
+    {
+        var h = new Harness();
+        var wed = Harness.Class("wed", Ams(2026, 12, 2, 9));
+        await h.SetEventsAsync(wed);
+        await h.Service.SaveRuleAsync(W.Rule());
+
+        await h.Store.SaveSeriesOverlayAsync(new SeriesOverlay
+        {
+            Id = SeriesOverlay.MakeId(wed.SourceId, wed.SeriesKey), SourceId = wed.SourceId, SeriesKey = wed.SeriesKey, WakeLeadMinutes = 90,
+        });
+        await h.Service.RegenerateAsync();
+        Assert.Equal(Ams(2026, 12, 2, 7, 30), h.Rings.Armed[0].At);
+
+        await h.Store.SaveOverlayAsync(new EventOverlay { Id = wed.Id, SourceId = wed.SourceId, WakeLeadMinutes = 30 });
+        await h.Service.RegenerateAsync();
+        Assert.Equal(Ams(2026, 12, 2, 8, 30), h.Rings.Armed[0].At);
+        Assert.True(h.Service.MarkFor(wed)!.Plan.LeadIsOwn);
+    }
+
+    [Fact]
+    public async Task Marks_show_which_events_wake_you_also_when_skipped_and_further_out()
+    {
+        var h = new Harness();
+        var wed = Harness.Class("wed", Ams(2026, 12, 2, 9));
+        var wedLater = Harness.Class("wed-later", Ams(2026, 12, 2, 13));
+        var far = Harness.Class("far", Ams(2026, 12, 21, 10));
+        await h.SetEventsAsync(wed, wedLater, far);
+        await h.Service.SaveRuleAsync(W.Rule());
+
+        var mark = h.Service.MarkFor(wed)!;
+        Assert.True(mark.Armed);
+        Assert.False(mark.Off);
+        Assert.Equal(3, mark.Alarms.Count);
+        Assert.Equal(Ams(2026, 12, 2, 8), mark.First);
+        Assert.Null(h.Service.MarkFor(wedLater)); // not the first of its day
+
+        var farMark = h.Service.MarkFor(far)!; // beyond the week ahead: planned, not armed
+        Assert.False(farMark.Armed);
+        Assert.Equal(Ams(2026, 12, 21, 9), farMark.First);
+
+        await h.Service.SetSkipAsync(new DateOnly(2026, 12, 2), true);
+        var skipped = h.Service.MarkFor(wed)!;
+        Assert.True(skipped.Off);
+        Assert.Equal("wed", skipped.Plan.Anchor!.Key);
+
+        await h.Service.DeleteRuleAsync(W.RuleId);
+        Assert.Null(h.Service.MarkFor(wed));
+    }
+
+    [Fact]
+    public async Task Next_alarm_is_the_earliest_of_your_own_and_the_wake_up_alarms()
+    {
+        var h = new Harness();
+        await h.SetEventsAsync(Harness.Class("wed", Ams(2026, 12, 2, 9)));
+        await h.Service.SaveRuleAsync(W.Rule());
+
+        var next = h.Alarms.Next()!;
+        Assert.True(next.Alarm.IsWakeUp);
+        Assert.Equal(Ams(2026, 12, 2, 8), next.At);
+
+        var tonight = new Alarm { Id = Guid.NewGuid(), Time = new TimeOnly(22, 0), Label = "Tonight" };
+        await h.Alarms.SaveAsync(tonight);
+        Assert.Equal(tonight.Id, h.Alarms.Next()!.Alarm.Id);
+        Assert.Equal(Ams(2026, 12, 2, 8), h.Alarms.Next(a => a.IsWakeUp)!.At);
+
+        await h.Alarms.SetEnabledAsync(tonight.Id, false);
+        Assert.True(h.Alarms.Next()!.Alarm.IsWakeUp);
+
+        await h.Service.SetSkipAsync(new DateOnly(2026, 12, 2), true);
+        Assert.Null(h.Alarms.Next());
     }
 }

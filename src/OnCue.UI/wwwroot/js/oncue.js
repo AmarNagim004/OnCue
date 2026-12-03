@@ -62,11 +62,19 @@ export function beginViewTransition() {
   if (!document.startViewTransition || reducedMotion() || pendingTransition) return Promise.resolve(false);
   // view-transition-name creates a stacking context, which would trap sheets/overlays under the
   // tab bar, so the page only carries the name while a transition is running.
+  // A named element is drawn above the root snapshot, which holds the fixed tab bar and +: so they get names of
+  // their own too (they come after the page in the DOM, so they stay on top of it) and don't animate.
   const page = document.querySelector(".oc-page");
+  const chrome = [[".oc-tabbar", "oc-tabbar"], [".oc-shell-fab", "oc-fab"]]
+    .map(([selector, name]) => [document.querySelector(selector), name])
+    .filter(([el]) => el);
+  const root = document.documentElement;
   return new Promise((captured) => {
     let finish;
     const done = new Promise((r) => (finish = r));
     if (page) page.style.viewTransitionName = "oc-page";
+    for (const [el, name] of chrome) el.style.viewTransitionName = name;
+    root.classList.add("oc-vt");
     const vt = document.startViewTransition(() => { captured(true); return done; });
     pendingTransition = { finish };
     // A transition can be skipped (busy main thread, resize): that's fine, the page simply swaps without animating.
@@ -75,6 +83,8 @@ export function beginViewTransition() {
     vt.finished.catch(() => {}).finally(() => {
       pendingTransition = null;
       if (page) page.style.viewTransitionName = "";
+      for (const [el] of chrome) el.style.viewTransitionName = "";
+      root.classList.remove("oc-vt");
     });
     // Safety net: never hold the page frozen if .NET forgets to end it.
     setTimeout(() => finish(), 600);
@@ -712,9 +722,24 @@ const LIST_PREFIX = /^(\s*)(- \[[ xX]\] |- )/;
 /** Tell Blazor the value changed (its @oninput handler reads the new text). */
 function emitInput(el) { el.dispatchEvent(new Event("input", { bubbles: true })); }
 
+/**
+ * Grows the textarea with its content. Measuring needs height: auto for a moment, which makes the page shorter
+ * and lets the browser clamp the scroll position: so the scroll position is put back.
+ */
 function autosize(el) {
+  const scroller = scrollerOf(el);
+  const top = scroller.scrollTop;
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight + 2}px`;
+  if (scroller.scrollTop !== top) scroller.scrollTop = top;
+}
+
+function scrollerOf(el) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement || document.documentElement;
 }
 
 function lineBounds(value, pos) {
@@ -796,32 +821,63 @@ const isTextInput = (el) =>
    (el.matches("input") && !/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type)));
 
 let keyboardPx = -1;
+let coverPx = -1;
 let nativeKeyboardPx = 0;
+let coverFrame = 0;
+const KEYBOARD_OPEN = 80;
+/** Smaller changes (the iOS suggestion bar, rounding) don't move the page while the keyboard stays open. */
+const KEYBOARD_JITTER = 40;
 
+/**
+ * The keyboard's own size: what the visual viewport lost. Deliberately not minus visualViewport.offsetTop: on iOS
+ * the visual viewport pans while you scroll with the keyboard up, and a value that changes during a scroll changed
+ * the page's padding under your finger and scrolled a tall note back to its start (M24).
+ */
 function updateKeyboard() {
   const vv = window.visualViewport;
-  const web = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  const web = vv ? Math.max(0, window.innerHeight - vv.height) : 0;
   const px = Math.round(Math.max(web, nativeKeyboardPx));
-  if (px === keyboardPx) return;
+  updateCover();
+  const wasOpen = keyboardPx > KEYBOARD_OPEN;
+  const isOpen = px > KEYBOARD_OPEN;
+  if (px === keyboardPx || (wasOpen && isOpen && Math.abs(px - keyboardPx) < KEYBOARD_JITTER)) return;
   keyboardPx = px;
   const root = document.documentElement;
   root.style.setProperty("--keyboard", `${px}px`);
-  root.classList.toggle("has-keyboard", px > 80);
+  root.classList.toggle("has-keyboard", isOpen);
   // Sheets re-measure their snaps on resize.
   window.dispatchEvent(new Event("oc-keyboard"));
+  // Only when the keyboard opens: on every later change it would fight the user's scrolling.
   const focused = document.activeElement;
-  if (px > 80 && isTextInput(focused)) requestAnimationFrame(() => revealInput(focused));
+  if (isOpen && !wasOpen && isTextInput(focused)) requestAnimationFrame(() => revealInput(focused));
 }
 
 /**
- * Keeps --keyboard (px of the layout viewport covered by the on-screen keyboard) up to date, so sheets and
- * pages can lift content above it; and scrolls a focused field into view if the keyboard would cover it.
+ * --keyboard-cover: px of the layout viewport's bottom hidden by the keyboard right now (follows the iOS pan), for a
+ * fixed sheet's bottom only, so a pan moves the sheet along with what you see without resizing it. Once per frame.
+ */
+function updateCover() {
+  if (coverFrame) return;
+  coverFrame = requestAnimationFrame(() => {
+    coverFrame = 0;
+    const vv = window.visualViewport;
+    const web = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    const px = Math.round(Math.max(web, nativeKeyboardPx));
+    if (px === coverPx) return;
+    coverPx = px;
+    document.documentElement.style.setProperty("--keyboard-cover", `${px}px`);
+  });
+}
+
+/**
+ * Keeps --keyboard (px the on-screen keyboard takes) and --keyboard-cover up to date, so sheets and pages can lift
+ * content above it; and scrolls a focused field into view if the keyboard would cover it.
  */
 export function initKeyboard() {
   if (keyboardPx !== -1) return;
   const vv = window.visualViewport;
   vv?.addEventListener("resize", updateKeyboard);
-  vv?.addEventListener("scroll", updateKeyboard);
+  vv?.addEventListener("scroll", updateCover);
   window.addEventListener("resize", updateKeyboard);
   document.addEventListener("focusin", (e) => {
     if (isTextInput(e.target)) setTimeout(() => revealInput(e.target), 300);
@@ -843,7 +899,10 @@ export function revealInput(el) {
   const visibleBottom = window.innerHeight - Math.max(keyboardPx, 0) - 16;
   const visibleTop = 72;
   if (rect.top >= visibleTop && rect.bottom <= visibleBottom) return;
-  el.scrollIntoView({ block: rect.height > visibleBottom - visibleTop ? "start" : "center", behavior: reducedMotion() ? "instant" : "smooth" });
+  // Taller than what's visible (a long note): leave it to the browser, which keeps the caret in view. Scrolling it
+  // to its start pulled the page back while you were scrolling or typing further down.
+  if (rect.height > visibleBottom - visibleTop) return;
+  el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "instant" : "smooth" });
 }
 
 /* ------------------------------------------------------------------ */

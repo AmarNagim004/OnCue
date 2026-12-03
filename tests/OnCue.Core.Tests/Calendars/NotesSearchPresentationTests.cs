@@ -147,5 +147,63 @@ public class EventPresentationTests
         Assert.Same(feed, EventPresentation.Location(Evt(feed), null));
     }
 
+    private static SeriesOverlay Series(bool online) => new() { Id = "s", SourceId = Guid.Empty, SeriesKey = "s", Online = online };
+
+    [Fact]
+    public void Online_on_the_series_shows_every_event_online()
+    {
+        var feed = Parsing_HrRoom("H.3.312");
+        var loc = EventPresentation.Location(Evt(feed), null, Series(online: true));
+        Assert.Equal(LocationKind.Online, loc.Kind);
+        Assert.Empty(loc.Rooms);
+    }
+
+    [Fact]
+    public void Online_on_the_event_wins_over_the_series_and_keeps_the_room_override_underneath()
+    {
+        var overlay = new EventOverlay { Id = "k", SourceId = Guid.Empty, RoomOverride = "H.5.314", Online = true };
+        Assert.Equal(LocationKind.Online, EventPresentation.Location(Evt(LocationInfo.None), overlay, null).Kind);
+
+        // In person this time, although the series is online: the corrected room is back.
+        var inPerson = overlay with { Online = false };
+        var loc = EventPresentation.Location(Evt(LocationInfo.None), inPerson, Series(online: true));
+        Assert.Equal("H.5.314", Assert.Single(loc.Rooms).Code);
+    }
+
+    [Fact]
+    public void Nothing_marked_keeps_the_feed_location()
+    {
+        var feed = Parsing_HrRoom("H.3.312");
+        Assert.Same(feed, EventPresentation.Location(Evt(feed), null, Series(online: false)));
+        Assert.False(EventPresentation.IsMarkedOnline(null, null));
+    }
+
+    [Fact]
+    public void Overlays_that_only_say_online_or_a_lead_time_are_kept()
+    {
+        Assert.False(new EventOverlay { Id = "k", SourceId = Guid.Empty, Online = true }.IsEmpty);
+        Assert.False(new EventOverlay { Id = "k", SourceId = Guid.Empty, Online = false }.IsEmpty);
+        Assert.False(new EventOverlay { Id = "k", SourceId = Guid.Empty, WakeLeadMinutes = 90 }.IsEmpty);
+        Assert.False(Series(online: true).IsEmpty);
+        Assert.False((Series(online: false) with { WakeLeadMinutes = 45 }).IsEmpty);
+        Assert.True(new EventOverlay { Id = "k", SourceId = Guid.Empty }.IsEmpty);
+        Assert.True(Series(online: false).IsEmpty);
+    }
+
+    [Fact]
+    public void Documents_saved_before_m24_read_without_the_new_fields()
+    {
+        var overlay = System.Text.Json.JsonSerializer.Deserialize(
+            """{"id":"k","sourceId":"00000000-0000-0000-0000-000000000000","note":"x"}""", OnCue.Core.Storage.CoreJson.Default.EventOverlay)!;
+        Assert.Null(overlay.Online);
+        Assert.Null(overlay.WakeLeadMinutes);
+
+        var series = System.Text.Json.JsonSerializer.Deserialize(
+            """{"id":"s","sourceId":"00000000-0000-0000-0000-000000000000","seriesKey":"s","hidden":true}""", OnCue.Core.Storage.CoreJson.Default.SeriesOverlay)!;
+        Assert.False(series.Online);
+        Assert.Null(series.WakeLeadMinutes);
+        Assert.True(series.Hidden);
+    }
+
     private static LocationInfo Parsing_HrRoom(string code) => OnCue.Core.Calendars.Parsing.HrLocationParser.Instance.Parse(code);
 }

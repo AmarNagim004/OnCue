@@ -146,6 +146,7 @@
   --color-surface-raised: var(--oc-surface);
   --color-surface-sunken: var(--oc-surface-2);
   --color-chrome: color-mix(in srgb, var(--oc-paper) 84%, transparent);
+  --color-chrome-solid: var(--oc-paper);
 
   --color-text: var(--oc-text);
   --color-text-secondary: var(--oc-n-700);
@@ -215,6 +216,7 @@
   --color-surface-raised: var(--oc-surface-2);
   --color-surface-sunken: var(--oc-n-950);
   --color-chrome: color-mix(in srgb, var(--oc-n-950) 80%, transparent);
+  --color-chrome-solid: var(--oc-n-950);
 
   --color-text: var(--oc-text);
   --color-text-secondary: var(--oc-n-300);

@@ -1,0 +1,56 @@
+@implements IDisposable
+@inject OnCue.Core.Planner.PlannerStore Planner
+@inject NavigationManager Nav
+@using OnCue.Core.Planner
+@* Notes on Today (M24): pinned first, then the latest general notes; a link to all of them and a new note. Hidden without notes. *@
+@if (Planner.IsLoaded && _notes.Count > 0)
+{
+    <section class="oc-today-notes @Class" aria-label="@L["Plan_Notes"]">
+        <OcSectionHeader Title="@L["Plan_Notes"]">
+            <Action>
+                <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Icon="plus" OnClick="NewAsync">@L["Common_New"]</OcButton>
+            </Action>
+        </OcSectionHeader>
+        <div class="oc-today-notes-list oc-stagger">
+            @for (var i = 0; i < _notes.Count; i++)
+            {
+                <OcNoteCard @key="_notes[i].Id" Note="_notes[i]" Style="@($"--i: {i}")" />
+            }
+        </div>
+        @if (_total > _notes.Count)
+        {
+            <a class="oc-planday-more" href="plan">@L["Today_AllNotes", _total] <OcIcon Name="chevron-right" Size="14" /></a>
+        }
+    </section>
+}
+
+@code {
+    private const int Shown = 4;
+    private IReadOnlyList<PlanNote> _notes = [];
+    private int _total;
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Planner.Changed += OnChanged;
+        await Planner.EnsureLoadedAsync();
+        Compute();
+    }
+
+    private void Compute()
+    {
+        _notes = Planner.NotesForToday(Shown);
+        _total = Planner.NotesForToday(int.MaxValue).Count;
+    }
+
+    private async Task NewAsync()
+    {
+        var note = await Planner.SaveNoteAsync(new PlanNote());
+        Nav.NavigateTo($"plan/notes/{note.Id}?new=1");
+    }
+
+    private void OnChanged() => InvokeAsync(() => { Compute(); StateHasChanged(); });
+
+    public void Dispose() => Planner.Changed -= OnChanged;
+}

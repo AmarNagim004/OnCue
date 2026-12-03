@@ -15,6 +15,9 @@ public sealed record RingSession(Alarm Alarm, DateTimeOffset Since, int SnoozesU
     public int? SnoozesLeft => Alarm.Snooze.MaxCount == 0 ? null : Math.Max(0, Alarm.Snooze.MaxCount - SnoozesUsed);
 }
 
+/// <summary>An alarm and the moment it rings next (see <see cref="AlarmService.Next"/>).</summary>
+public sealed record NextAlarm(Alarm Alarm, DateTimeOffset At);
+
 /// <summary>Localised text for alarm notifications (filled by the UI).</summary>
 public sealed record AlarmStrings
 {
@@ -128,6 +131,24 @@ public sealed class AlarmService
         var snoozed = Runtime.SnoozedUntil.TryGetValue(alarm.Id, out var until) && until > now ? until : (DateTimeOffset?)null;
         var next = AlarmSchedule.NextRing(alarm, now, _clock.LocalTimeZone);
         return snoozed is { } s && (next is null || s < next) ? s : next;
+    }
+
+    /// <summary>
+    /// The alarm that rings first from now (your own, quick and wake-up alarms; a snooze counts), optionally only
+    /// those matching <paramref name="filter"/>. Null when nothing is set.
+    /// </summary>
+    public NextAlarm? Next(Func<Alarm, bool>? filter = null)
+    {
+        NextAlarm? best = null;
+        foreach (var alarm in Alarms)
+        {
+            if ((filter is null || filter(alarm)) && NextRing(alarm) is { } at && (best is null || at < best.At))
+            {
+                best = new NextAlarm(alarm, at);
+            }
+        }
+
+        return best;
     }
 
     public string TitleOf(Alarm alarm)

@@ -7,7 +7,9 @@
 @inject ToastService Toasts
 @inject NavigationManager Nav
 @inject OnCue.Core.WakeUp.WakeUpService WakeUp
+@inject OnCue.Core.Alarms.AlarmService Alarms
 @using OnCue.Core.WakeUp
+@using OnCue.Core.Alarms
 
 <PageTitle>@L["Nav_Today"] · @AppInfo.Name</PageTitle>
 
@@ -103,59 +105,95 @@ else
     <OcPlanDay Date="DateOnly.FromDateTime(LocalNow.DateTime)" Full />
     </div>
 
-    <aside class="today-side" aria-label="@L["Today_Tomorrow"]">
-    <OcSectionHeader Title="@L["Today_Tomorrow"]" />
-    @if (_tomorrowFirst is null && !WakeUp.IsSkipped(Tomorrow))
+    <aside class="today-side" aria-label="@L["Today_NextAlarm"]">
+    @* The next alarm, whichever day it rings (was "Tomorrow" until M24). *@
+    <OcSectionHeader Title="@L["Today_NextAlarm"]">
+        <Action><a class="today-link" href="alarms">@L["Nav_Alarms"] <OcIcon Name="chevron-right" Size="14" /></a></Action>
+    </OcSectionHeader>
+    @if (_next is null)
     {
         <OcCard Flat>
-            <div class="today-tomorrow-free"><OcIcon Name="moon" Size="18" /> @L["Today_TomorrowFree"]</div>
+            <div class="today-next-none">
+                <OcIcon Name="alarm-off" Size="18" />
+                <span>@(WakeUp.Settings.IsOnVacation(Today) ? L["WakeUp_VacationOn"] : L["Today_NoAlarm"])</span>
+                @if (WakeUp.Settings.Rules.Count == 0)
+                {
+                    <a class="today-next-action" href="settings/wakeup/new">@L["Today_WakeSetUp"]</a>
+                }
+                else
+                {
+                    <a class="today-next-action" href="alarms/new">@L["Alarms_EmptyAction"]</a>
+                }
+            </div>
+            @SkippedLine
         </OcCard>
     }
     else
     {
-        <OcCard Flat Class="today-tomorrow" Style="background: var(--color-accent-soft)">
-            @if (_tomorrowFirst is { } first)
+        var next = _next;
+        var link = next.Alarm.WakeUp;
+        <OcCard Flat Class="today-next" Style="background: var(--color-accent-soft)">
+            <div class="today-next-head">
+                <span class="today-next-day">@UiFormat.AlarmDay(LocalDay(next.At), Today, L)</span>
+                <span class="today-next-in">@L["Alarm_RingsIn", UiFormat.Countdown(next.At - Clock.GetUtcNow(), L)]</span>
+            </div>
+            @if (link is not null)
             {
-                <a class="today-tomorrow-row" href="calendar">
-                    <span class="today-tomorrow-time tabular">@UiFormat.Time(first.Start, Clock.LocalTimeZone)</span>
-                    <span class="today-tomorrow-text">
-                        <span class="today-tomorrow-label"><OcAnimatedIcon Name="sunrise" Size="14" PlayKey="1" /> @L["Today_TomorrowStarts"]</span>
-                        <span class="today-tomorrow-title">@first.Title</span>
-                        @if (Store.LocationFor(first).Kind != LocationKind.None)
+                <a class="today-next-row" href="alarms/automatic">
+                    <span class="today-next-time tabular">@UiFormat.Time(next.At, Clock.LocalTimeZone)</span>
+                    <span class="today-next-text">
+                        <span class="today-next-label"><OcAnimatedIcon Name="sunrise" Size="14" PlayKey="1" /> @L["Today_TomorrowStarts"]</span>
+                        <span class="today-next-title">@(_nextEvent?.Title ?? link.EventTitle) · @UiFormat.Time(link.EventStart, Clock.LocalTimeZone)</span>
+                        @if (_nextEvent is not null && Store.LocationFor(_nextEvent).Kind != LocationKind.None)
                         {
-                            <span class="today-tomorrow-where">@UiFormat.Where(Store.LocationFor(first), L)</span>
+                            <span class="today-next-where">@UiFormat.Where(Store.LocationFor(_nextEvent), L)</span>
                         }
                     </span>
                 </a>
-            }
-            <div class="today-tomorrow-alarm">
-                <OcIcon Name="@(_tomorrowAlarms.Count > 0 ? "alarm" : "alarm-off")" Size="16" />
-                @if (WakeUp.IsSkipped(Tomorrow))
-                {
-                    <span class="today-tomorrow-alarm-text">@L["Today_WakeSkipped"]</span>
-                    <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipTomorrowAsync(false)">@L["Common_Undo"]</OcButton>
-                }
-                else if (_tomorrowAlarms.Count > 0)
-                {
-                    <a class="today-tomorrow-alarm-text oc-wake-times" href="alarms" aria-label="@L["Today_WakeAria"]">
-                        @foreach (var a in _tomorrowAlarms)
+                <div class="today-next-alarm">
+                    <span class="today-next-alarm-text oc-wake-times" aria-label="@L["Today_WakeAria"]">
+                        @foreach (var a in _nextSeries)
                         {
-                            <span class="oc-wake-time">@a.Time.ToString("t", CultureInfo.CurrentCulture)</span>
+                            <a class="oc-wake-time" href="@($"alarms/{a.Id}")">@a.Time.ToString("t", CultureInfo.CurrentCulture)</a>
                         }
-                    </a>
-                    <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipTomorrowAsync(true)">@L["Today_WakeSkip"]</OcButton>
-                }
-                else if (WakeUp.Settings.Rules.Count == 0)
-                {
-                    <a class="today-tomorrow-alarm-text" href="settings/wakeup/new">@L["Today_WakeSetUp"]</a>
-                }
-                else
-                {
-                    <span class="today-tomorrow-alarm-text">@(WakeUp.DayPlan(Tomorrow) is { Gap: not WakeUpGap.None } p ? WakeUpFormat.Gap(p.Gap, L) : L["Today_WakeNone"])</span>
-                }
-            </div>
+                    </span>
+                    <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipDayAsync(link.Day)">@L["Today_SkipDay", UiFormat.AlarmDay(link.Day, Today, L)]</OcButton>
+                </div>
+            }
+            else
+            {
+                <a class="today-next-row" href="@($"alarms/{next.Alarm.Id}")">
+                    <span class="today-next-time tabular">@UiFormat.Time(next.At, Clock.LocalTimeZone)</span>
+                    <span class="today-next-text">
+                        <span class="today-next-label"><OcIcon Name="alarm" Size="14" /> @(next.Alarm.Quick ? L["Today_QuickAlarm"] : L["Today_YourAlarm"])</span>
+                        @if (next.Alarm.Label is { } label)
+                        {
+                            <span class="today-next-title">@label</span>
+                            <span class="today-next-where">@UiFormat.Repeat(next.Alarm, L)</span>
+                        }
+                        else
+                        {
+                            <span class="today-next-title">@UiFormat.Repeat(next.Alarm, L)</span>
+                        }
+                    </span>
+                </a>
+                <div class="today-next-alarm">
+                    <span class="today-next-alarm-text"></span>
+                    @if (next.Alarm.Repeats)
+                    {
+                        <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => SkipOnceAsync(next.Alarm)">@L["Today_SkipOnce"]</OcButton>
+                    }
+                    else
+                    {
+                        <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => TurnOffAsync(next.Alarm)">@L["Today_TurnOff"]</OcButton>
+                    }
+                </div>
+            }
+            @SkippedLine
         </OcCard>
     }
+
+    <OcTodayNotes />
 
     <p class="today-status">
         @if (Sync.IsAnySyncing)
@@ -179,7 +217,6 @@ else
 @code {
     private ITimer? _timer;
     private CalendarEvent? _nextUp;
-    private CalendarEvent? _tomorrowFirst;
     private List<CalendarEvent> _today = [];
     private List<CalendarEvent> _allDay = [];
     private int _nowIndex = -1;
@@ -199,17 +236,43 @@ else
         _ => L["Greeting_Evening"],
     };
 
-    private List<OnCue.Core.Alarms.Alarm> _tomorrowAlarms = [];
+    private NextAlarm? _next;
+    private CalendarEvent? _nextEvent;
+    private List<Alarm> _nextSeries = [];
+    private DateOnly? _skipped; // a skipped wake-up day before the next alarm: still undoable here
 
-    private DateOnly Tomorrow => DateOnly.FromDateTime(LocalNow.DateTime).AddDays(1);
+    private DateOnly Today => DateOnly.FromDateTime(LocalNow.DateTime);
 
-    private async Task SkipTomorrowAsync(bool skip)
-    {
-        await WakeUp.SetSkipAsync(Tomorrow, skip);
-        if (skip)
+    private DateOnly LocalDay(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Clock.LocalTimeZone).DateTime);
+
+    private RenderFragment SkippedLine => @<text>
+        @if (_skipped is { } day)
         {
-            Toasts.Show(L["WakeUp_Skipped", L["Day_Tomorrow"]], ToastKind.Neutral, L["Common_Undo"], () => WakeUp.SetSkipAsync(Tomorrow, false));
+            <div class="today-next-skipped">
+                <OcIcon Name="calendar-skip" Size="14" />
+                <span>@L["Today_DaySkipped", UiFormat.AlarmDay(day, Today, L)]</span>
+                <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Ghost" OnClick="() => WakeUp.SetSkipAsync(day, false)">@L["Common_Undo"]</OcButton>
+            </div>
         }
+    </text>;
+
+    private async Task SkipDayAsync(DateOnly day)
+    {
+        await WakeUp.SetSkipAsync(day, true);
+        Toasts.Show(L["WakeUp_Skipped", UiFormat.AlarmDay(day, Today, L)], ToastKind.Neutral, L["Common_Undo"], () => WakeUp.SetSkipAsync(day, false));
+    }
+
+    private async Task SkipOnceAsync(Alarm alarm)
+    {
+        await Alarms.SkipNextAsync(alarm.Id, true);
+        Toasts.Show(L["Today_AlarmSkipped"], ToastKind.Neutral, L["Common_Undo"], () => Alarms.SkipNextAsync(alarm.Id, false));
+    }
+
+    private async Task TurnOffAsync(Alarm alarm)
+    {
+        await Alarms.SetEnabledAsync(alarm.Id, false);
+        // A quick alarm turned off is removed (AlarmService); Undo puts the same alarm back on.
+        Toasts.Show(alarm.Quick ? L["QuickAlarm_Removed"] : L["Today_AlarmOff"], ToastKind.Neutral, L["Common_Undo"], () => Alarms.SaveAsync(alarm with { Enabled = true }));
     }
 
     protected override async Task OnInitializedAsync()
@@ -217,8 +280,10 @@ else
         Store.Changed += OnDataChanged;
         Sync.StateChanged += OnSyncState;
         WakeUp.Changed += OnDataChanged;
+        Alarms.Changed += OnDataChanged;
         Compute();
         await Coordinator.StartAsync();
+        await Alarms.EnsureLoadedAsync();
         Compute();
         _timer = Clock.CreateTimer(_ => InvokeAsync(() => { Compute(); StateHasChanged(); }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
@@ -254,14 +319,13 @@ else
             .OrderBy(e => e.Start)
             .FirstOrDefault(e => e.Start < now.AddHours(24));
 
-        // Tomorrow: the event the wake-up alarms are for when there are any, else the first real event.
-        var tomorrowStart = dayEnd;
-        _tomorrowAlarms = WakeUp.AlarmsFor(today.AddDays(1)).Where(a => a.Enabled).ToList();
-        _tomorrowFirst = (WakeUp.DayPlan(today.AddDays(1))?.Anchor is { } anchor ? Store.GetEvent(anchor.Id) : null)
-            ?? events
-                .Where(e => !e.IsAllDay && e.Status != EventStatus.Cancelled && e.Start >= tomorrowStart && e.Start < tomorrowEnd && IsMeaningful(e))
-                .OrderBy(e => e.Start)
-                .FirstOrDefault();
+        // The next alarm, whichever day: a wake-up alarm shows its event and the rest of that day's series.
+        _next = Alarms.Next();
+        var link = _next?.Alarm.WakeUp;
+        _nextEvent = link is null ? null : Store.GetEvent(link.EventId);
+        _nextSeries = link is null ? [] : WakeUp.AlarmsFor(link.Day).Where(a => a.Enabled && Alarms.NextRing(a) is not null).ToList();
+        var until = _next is null ? today.AddDays(WakeUpPlanner.DaysAhead) : link?.Day ?? LocalDay(_next.At);
+        _skipped = WakeUp.Settings.SkipDates.Where(d => d >= today && d <= until).Order().Cast<DateOnly?>().FirstOrDefault();
 
         var subscriptions = Store.Sources.Where(s => s.Kind == SourceKind.Subscription && s.Enabled).ToList();
         _failing = subscriptions.FirstOrDefault(s => s.LastOutcome == SyncOutcome.Failed);
@@ -295,6 +359,7 @@ else
         Store.Changed -= OnDataChanged;
         Sync.StateChanged -= OnSyncState;
         WakeUp.Changed -= OnDataChanged;
+        Alarms.Changed -= OnDataChanged;
         _timer?.Dispose();
     }
 }

@@ -6,9 +6,11 @@
 @inject NavigationManager Nav
 @inject TimeProvider Clock
 @inject WorkScheduleService Schedules
+@inject OnCue.Core.WakeUp.WakeUpService WakeUp
 @*
     Event detail as a draggable sheet (peek / half / full): when and where (with the user's room fix),
-    notes, reminders and per-event options. Imported events are read-only apart from these overlay settings;
+    online (this one or the series), its wake-up alarm when it's the first of its day (times, lead time for this one
+    or the series, "Don't wake me"), notes, reminders and per-event options. Imported events are read-only apart from these overlay settings;
     the user's own events can also be edited and deleted.
 *@
 <OcSheet IsOpen="_open" IsOpenChanged="OnOpenChanged" Title="@SourceName" Snaps="[0.32, 0.62, 1.0]" InitialSnap="1" Side
@@ -102,12 +104,23 @@
                     </div>
                 </div>
             }
-            else
+            else if (!_online)
             {
                 <button type="button" class="detail-link" @onclick="StartRoomEdit">
                     <OcIcon Name="room" Size="14" />
                     @(overlay?.RoomOverride is not null || overlay?.FloorOverride is not null ? L["Event_RoomCorrected"] : location.Kind == LocationKind.None ? L["Event_RoomAdd"] : L["Event_RoomFix"])
                 </button>
+            }
+
+            @if (!_editingRoom && (_online || e.Location.Kind != LocationKind.Online))
+            {
+                <div class="detail-online">
+                    <OcToggle Label="@L["Event_Online"]" Info="@L["Event_OnlineHint"]" Checked="_online" CheckedChanged="SetOnlineAsync" />
+                    @if (_online && HasSeries)
+                    {
+                        <OcSegmented TValue="bool" Options="ScopeOptions" Value="_onlineSeries" ValueChanged="SetOnlineScopeAsync" Block Label="@L["Event_Scope"]" />
+                    }
+                </div>
             }
 
             @if (e.CourseCode is not null || e.CourseName is not null)
@@ -131,7 +144,94 @@
 
             @if (!string.IsNullOrWhiteSpace(e.Description) && !Actions.IsManual(e) && Store.GetSource(e.SourceId)?.Preset != SourcePreset.HogeschoolRotterdam)
             {
-                <div class="detail-description">@e.Description</div>
+                <div class="detail-description">
+                    @foreach (var part in DescriptionText.Parse(e.Description))
+                    {
+                        @switch (part.Kind)
+                        {
+                            case DescriptionPartKind.Link:
+                                <a class="detail-description-link" href="@part.Url" target="_blank" rel="noopener noreferrer"
+                                   aria-label="@L["Event_OpenLink", part.Text]">@part.Text<OcIcon Name="external-link" Size="12" /></a>
+                                break;
+                            case DescriptionPartKind.Divider:
+                                <hr class="detail-description-divider" />
+                                break;
+                            default:
+                                @part.Text
+                                break;
+                        }
+                    }
+                </div>
+            }
+
+            @* ---- Wake-up alarm (M24): it's the first event of its day for a rule ---- *@
+            @if (ShowsWakeSection)
+            {
+                var mark = _mark;
+                <section class="detail-section detail-wake" aria-labelledby="detail-wake-h">
+                    <h4 id="detail-wake-h" class="detail-section-title">@L["Event_WakeTitle"]</h4>
+                    @if (mark is not null)
+                    {
+                        <p class="detail-wake-status">
+                            @if (mark.Off)
+                            {
+                                <OcIcon Name="alarm-off" Size="16" />
+                                <span>@(WakeUp.IsSkipped(mark.Plan.Day) ? L["Event_WakeSkipped", UiFormat.AlarmDay(mark.Plan.Day, Today, L)] : L["Event_WakeOff"])</span>
+                            }
+                            else
+                            {
+                                <OcIcon Name="alarm" Size="16" />
+                                <span>@L["Event_WakeWhen", UiFormat.AlarmDay(DayOf(mark.First), Today, L)]</span>
+                            }
+                        </p>
+                        @if (mark.Armed)
+                        {
+                            <div class="oc-wake-times">
+                                @foreach (var a in mark.Alarms)
+                                {
+                                    <a class="oc-wake-time @(a.Enabled ? null : "is-off") @(a.WakeUp!.Edits != OnCue.Core.WakeUp.WakeUpEdits.None ? "is-edited" : null)"
+                                       href="@($"alarms/{a.Id}")" aria-label="@L["Alarm_EditAria", a.Time.ToString("t", CultureInfo.CurrentCulture)]">@a.Time.ToString("t", CultureInfo.CurrentCulture)</a>
+                                }
+                            </div>
+                        }
+                        else if (!mark.Off && mark.Times.Count > 0)
+                        {
+                            <div class="oc-wake-times">
+                                @foreach (var t in mark.Times)
+                                {
+                                    <span class="oc-wake-time is-planned">@UiFormat.Time(t, Clock.LocalTimeZone)</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="detail-wake-lead">
+                            <OcStepper Label="@L["Event_WakeLead"]" Value="mark.Plan.LeadMinutes" Min="OnCue.Core.WakeUp.WakeUpRule.MinLeadMinutes"
+                                       Max="OnCue.Core.WakeUp.WakeUpRule.MaxLeadMinutes" Step="5" Format="m => WakeUpFormat.Duration(m, L)" ValueChanged="SetLeadAsync" />
+                            @if (HasSeries)
+                            {
+                                <OcSegmented TValue="bool" Options="ScopeOptions" Value="_leadSeries" ValueChanged="SetLeadScopeAsync" Block Label="@L["Event_Scope"]" />
+                            }
+                            @if (mark.Plan.LeadIsOwn)
+                            {
+                                <button type="button" class="detail-link" @onclick="ResetLeadAsync"><OcIcon Name="undo" Size="14" /> @L["Event_WakeLeadReset", WakeUpFormat.Duration(mark.Plan.Rule.LeadFor(mark.Plan.Online), L)]</button>
+                            }
+                            else if (mark.Plan.Online)
+                            {
+                                @if (mark.Plan.Rule.OnlineLeadMinutes is null)
+                                {
+                                    <a class="detail-link" href="@($"settings/wakeup/{mark.Plan.Rule.Id}")"><OcIcon Name="online" Size="14" /> @L["Event_WakeOnlineSame"]</a>
+                                }
+                                else
+                                {
+                                    <p class="detail-hint">@L["Event_WakeOnlineRule"]</p>
+                                }
+                            }
+                        </div>
+                    }
+                    <div class="detail-option">
+                        @NoWakeToggle
+                    </div>
+                </section>
             }
 
             @* ---- Notes ---- *@
@@ -185,13 +285,12 @@
                     }
                 </div>
                 <div class="detail-options">
-                    <div class="detail-option">
-                        <OcToggle Label="@L["Event_NoWake"]" Info="@L["Event_NoWakeHint"]" Checked="_noWake" CheckedChanged="SetNoWakeAsync" />
-                        @if (_noWake && HasSeries)
-                        {
-                            <OcSegmented TValue="bool" Options="ScopeOptions" Value="_noWakeSeries" ValueChanged="SetNoWakeScopeAsync" Block Label="@L["Event_Scope"]" />
-                        }
-                    </div>
+                    @if (!ShowsWakeSection && !e.IsAllDay)
+                    {
+                        <div class="detail-option">
+                            @NoWakeToggle
+                        </div>
+                    }
                     <div class="detail-option">
                         <p class="detail-option-label">@L["Event_Color"]</p>
                         <OcColorPicker Value="@Store.ColorFor(e)" ValueChanged="SetColorAsync" Label="@L["Event_Color"]" />
@@ -268,6 +367,10 @@
     private bool _noWake;
     private bool _noWakeSeries;
     private bool _confirmDelete;
+    private bool _online;
+    private bool _onlineSeries;
+    private bool _leadSeries;
+    private OnCue.Core.WakeUp.WakeUpMark? _mark;
     private IReadOnlyList<SegmentOption<bool>> ScopeOptions = [];
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
@@ -282,6 +385,21 @@
         : EventPresentation.Location(_event, new EventOverlay { Id = _event.Id, SourceId = _event.SourceId, RoomOverride = string.IsNullOrWhiteSpace(_roomInput) ? null : _roomInput.Trim() })
             .Rooms.FirstOrDefault()?.Floor?.ToString(CultureInfo.CurrentCulture);
 
+    /// <summary>The wake-up section: the event wakes you, or the user set something about its alarm.</summary>
+    private bool ShowsWakeSection =>
+        _event is { IsAllDay: false } && (_mark is not null || (_noWake && WakeUp.Settings.Rules.Any(r => r.Enabled)) || Actions.WakeLead(_event, out _) is not null);
+
+    private RenderFragment NoWakeToggle => @<text>
+        <OcToggle Label="@L["Event_NoWake"]" Info="@L["Event_NoWakeHint"]" Checked="_noWake" CheckedChanged="SetNoWakeAsync" />
+        @if (_noWake && HasSeries)
+        {
+            <OcSegmented TValue="bool" Options="ScopeOptions" Value="_noWakeSeries" ValueChanged="SetNoWakeScopeAsync" Block Label="@L["Event_Scope"]" />
+        }
+    </text>;
+
+    private DateOnly DayOf(DateTimeOffset? at) =>
+        at is { } t ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(t, Clock.LocalTimeZone).DateTime) : _mark?.Plan.Day ?? Today;
+
     private bool HasSeries => _event is not null && (_event.IsRecurring || Actions.SeriesCount(_event) > 1);
 
     protected override void OnInitialized()
@@ -289,7 +407,17 @@
         ScopeOptions = [new(false, L["Event_ScopeThis"]), new(true, L["Event_ScopeSeries"])];
         Sheet.Changed += OnSheetChanged;
         Store.Changed += OnStoreChanged;
+        WakeUp.MarksChanged += OnMarksChanged;
     }
+
+    private void OnMarksChanged() => InvokeAsync(() =>
+    {
+        if (_event is not null && _open)
+        {
+            _mark = WakeUp.MarkFor(_event);
+            StateHasChanged();
+        }
+    });
 
     private void OnSheetChanged() => InvokeAsync(async () =>
     {
@@ -327,6 +455,7 @@
         if (Store.GetEvent(_event.Id) is { } fresh)
         {
             _event = fresh;
+            _mark = WakeUp.MarkFor(fresh);
         }
         else
         {
@@ -343,6 +472,9 @@
         _editingRoom = false;
         _confirmDelete = false;
         _noWake = Actions.IsExcludedFromWakeUp(e, out _noWakeSeries);
+        _online = Actions.IsMarkedOnline(e, out _onlineSeries);
+        _ = Actions.WakeLead(e, out _leadSeries);
+        _mark = WakeUp.MarkFor(e);
     }
 
     private async Task OnOpenChanged(bool open)
@@ -405,6 +537,70 @@
 
         _noWakeSeries = series;
         await Actions.SetWakeExclusionAsync(_event, true, series);
+    }
+
+    private async Task SetOnlineAsync(bool on)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _online = on;
+        await Actions.SetOnlineAsync(_event, on, on && _onlineSeries && HasSeries);
+    }
+
+    private async Task SetOnlineScopeAsync(bool series)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _onlineSeries = series;
+        await Actions.SetOnlineAsync(_event, true, series);
+    }
+
+    private async Task SetLeadAsync(int minutes)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        await Actions.SetWakeLeadAsync(_event, minutes, _leadSeries && HasSeries);
+    }
+
+    /// <summary>Moves the user's own lead time to the other scope (nothing to move while it's the rule's).</summary>
+    private async Task SetLeadScopeAsync(bool series)
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        _leadSeries = series;
+        if (Actions.WakeLead(_event, out var wasSeries) is { } minutes && wasSeries != series)
+        {
+            if (wasSeries)
+            {
+                await Actions.SetWakeLeadAsync(_event, null, wholeSeries: true);
+            }
+
+            await Actions.SetWakeLeadAsync(_event, minutes, series);
+        }
+    }
+
+    /// <summary>Back to the rule: the lead time of this event and of its series both go.</summary>
+    private async Task ResetLeadAsync()
+    {
+        if (_event is null)
+        {
+            return;
+        }
+
+        await Actions.SetWakeLeadAsync(_event, null, wholeSeries: true);
+        _leadSeries = false;
     }
 
     private Task SetColorAsync(string? color) => _event is null ? Task.CompletedTask : Actions.SetColorAsync(_event, color);
@@ -539,6 +735,7 @@
     public void Dispose()
     {
         Sheet.Changed -= OnSheetChanged;
+        WakeUp.MarksChanged -= OnMarksChanged;
         Store.Changed -= OnStoreChanged;
     }
 }

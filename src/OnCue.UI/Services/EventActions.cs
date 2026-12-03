@@ -94,6 +94,46 @@ public sealed class EventActions(CalendarStore store, ManualEventService manual,
         await UpdateOverlayAsync(e, o => o with { ExcludeFromWakeUp = exclude && !wholeSeries });
     }
 
+    /// <summary>The user marked it online, on this event or (<paramref name="wholeSeries"/>) on its series.</summary>
+    public bool IsMarkedOnline(CalendarEvent e, out bool wholeSeries)
+    {
+        var overlay = store.GetOverlay(e.Id);
+        var series = store.GetSeriesOverlay(e);
+        wholeSeries = overlay?.Online is null && series?.Online == true;
+        return EventPresentation.IsMarkedOnline(overlay, series);
+    }
+
+    /// <summary>Online this time or for the whole series; wake-up rules then use their online time. Off clears both.</summary>
+    public async Task SetOnlineAsync(CalendarEvent e, bool online, bool wholeSeries)
+    {
+        // One place holds the setting, like "Don't wake me": the toggle always shows what's in effect.
+        await UpdateSeriesAsync(e, s => s with { Online = online && wholeSeries });
+        await UpdateOverlayAsync(e, o => o with { Online = online && !wholeSeries ? true : null });
+    }
+
+    /// <summary>The user's own wake-up lead time: the event's, else the series' (<paramref name="wholeSeries"/>); null = the rule's.</summary>
+    public int? WakeLead(CalendarEvent e, out bool wholeSeries)
+    {
+        var own = store.GetOverlay(e.Id)?.WakeLeadMinutes;
+        var series = store.GetSeriesOverlay(e)?.WakeLeadMinutes;
+        wholeSeries = own is null && series is not null;
+        return own ?? series;
+    }
+
+    /// <summary>
+    /// Sets the wake-up lead time for this event (wins over the series) or for the whole series (clears this event's
+    /// own). Null goes back one step: this event's own goes, or with <paramref name="wholeSeries"/> the series' too.
+    /// </summary>
+    public async Task SetWakeLeadAsync(CalendarEvent e, int? minutes, bool wholeSeries)
+    {
+        if (wholeSeries)
+        {
+            await UpdateSeriesAsync(e, s => s with { WakeLeadMinutes = minutes });
+        }
+
+        await UpdateOverlayAsync(e, o => o with { WakeLeadMinutes = wholeSeries ? null : minutes });
+    }
+
     public async Task SetHiddenAsync(CalendarEvent e, bool hidden, bool wholeSeries)
     {
         if (wholeSeries || !hidden)

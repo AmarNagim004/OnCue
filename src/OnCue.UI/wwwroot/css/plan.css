@@ -460,6 +460,25 @@
 .oc-planday-project-sub { font-size: var(--text-footnote); color: var(--color-text-secondary); white-space: nowrap; }
 .oc-planday-done { display: flex; align-items: center; gap: 6px; margin: var(--space-2) 2px; font-size: var(--text-footnote); color: var(--color-success-text); }
 .oc-planday .oc-capture { margin-top: var(--space-2); }
+/* Today: tasks without a day or project, under the day's own (M24). */
+.oc-planday-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-4) 2px var(--space-2);
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+.oc-planday-sub span { letter-spacing: 0; color: var(--color-text-quaternary, var(--color-text-tertiary)); }
+.oc-planday-more { display: inline-flex; align-items: center; gap: 2px; margin: var(--space-2) 2px 0; font-size: var(--text-subhead); font-weight: var(--weight-medium); color: var(--color-primary-text); text-decoration: none; }
+
+/* Today: notes (pinned first, then the latest), a strip on phones and a grid next to the day on a computer (M24). */
+.oc-today-notes { margin-top: var(--space-2); }
+.oc-today-notes-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.oc-today-notes-list .oc-note-card { min-height: 0; }
 .oc-planday-add {
   display: inline-flex;
   align-items: center;

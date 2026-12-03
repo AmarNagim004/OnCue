@@ -22,10 +22,14 @@ public static class WakeUpPlanner
 
     // ---------------------------------------------------------------- Planning
 
+    /// <param name="from">First day to plan; default today.</param>
+    /// <param name="to">Last day to plan; default today + <see cref="DaysAhead"/>. A later range only previews (marks on the calendar).</param>
     public static IReadOnlyList<WakeUpDayPlan> Plan(IReadOnlyList<WakeUpCandidate> candidates, WakeUpSettings settings,
-        DateTimeOffset now, TimeZoneInfo zone)
+        DateTimeOffset now, TimeZoneInfo zone, DateOnly? from = null, DateOnly? to = null)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        var firstDay = from ?? today;
+        var lastDay = to ?? today.AddDays(DaysAhead);
         var keywords = Keywords(settings);
         var byDay = candidates
             .Where(c => !c.Event.IsAllDay)
@@ -35,7 +39,7 @@ public static class WakeUpPlanner
         var plans = new List<WakeUpDayPlan>();
         foreach (var rule in settings.Rules.Where(r => r.Enabled))
         {
-            for (var day = today; day <= today.AddDays(DaysAhead); day = day.AddDays(1))
+            for (var day = firstDay; day <= lastDay; day = day.AddDays(1))
             {
                 if (rule.Days.Contains(day.DayOfWeek))
                 {
@@ -69,12 +73,15 @@ public static class WakeUpPlanner
         }
 
         var online = first.Location.Kind == LocationKind.Online;
-        var times = Times(first.Event.Start, rule, online, day, settings.EarliestTime, zone, out var shifted);
+        var lead = LeadFor(rule, online, first.LeadMinutes);
+        var times = Times(first.Event.Start, rule, online, day, settings.EarliestTime, zone, out var shifted, first.LeadMinutes);
         return plan with
         {
             Anchor = first.Event,
             AnchorLocation = first.Location,
             Online = online,
+            LeadMinutes = lead,
+            LeadIsOwn = first.LeadMinutes is not null,
             Times = times,
             ShiftedByEarliest = shifted,
             Gap = times.Count == 0 ? WakeUpGap.TooEarly : WakeUpGap.None,
@@ -120,16 +127,20 @@ public static class WakeUpPlanner
     public static IReadOnlyList<string> Keywords(WakeUpSettings settings) =>
         settings.IgnoreKeywords.Select(k => EventSearch.Normalize(k).Trim()).Where(k => k.Length > 0).Distinct().ToList();
 
+    /// <summary>The user's own lead time (event, else series) wins over the rule's, online or not; clamped to the rule limits.</summary>
+    public static int LeadFor(WakeUpRule rule, bool online, int? own) =>
+        own is { } minutes ? Math.Clamp(minutes, WakeUpRule.MinLeadMinutes, WakeUpRule.MaxLeadMinutes) : rule.LeadFor(online);
+
     /// <summary>
     /// The alarm instants for an event starting at <paramref name="start"/>: lead time before, then every gap.
     /// When the first alarm would be before the earliest allowed time, the whole series moves later (keeping its
     /// spacing). Alarms at or after the start are dropped.
     /// </summary>
     public static IReadOnlyList<DateTimeOffset> Times(DateTimeOffset start, WakeUpRule rule, bool online, DateOnly day,
-        TimeOnly? earliest, TimeZoneInfo zone, out bool shifted)
+        TimeOnly? earliest, TimeZoneInfo zone, out bool shifted, int? leadMinutes = null)
     {
         shifted = false;
-        var first = start - TimeSpan.FromMinutes(rule.LeadFor(online));
+        var first = start - TimeSpan.FromMinutes(LeadFor(rule, online, leadMinutes));
         if (earliest is { } e)
         {
             var limit = AlarmSchedule.At(day, e, zone);

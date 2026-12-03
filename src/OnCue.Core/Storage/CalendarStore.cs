@@ -535,8 +535,8 @@ public sealed class CalendarStore(IKeyValueStore storage, ISecureStore secrets)
         }
     }
 
-    /// <summary>The location with the user's room/floor override applied.</summary>
-    public LocationInfo LocationFor(CalendarEvent e) => EventPresentation.Location(e, GetOverlay(e.Id));
+    /// <summary>The location with the user's overrides applied (online on the event or its series, room/floor).</summary>
+    public LocationInfo LocationFor(CalendarEvent e) => EventPresentation.Location(e, GetOverlay(e.Id), GetSeriesOverlay(e));
 
     // ---------------------------------------------------------------- Helpers
 

@@ -293,6 +293,21 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     public IReadOnlyList<PlanNote> NotesIn(Guid? projectId) => Notes.Where(n => n.ProjectId == projectId).ToList();
 
     /// <summary>
+    /// Notes for Today (M24): pinned ones first (also a project's), then the most recently changed general notes;
+    /// at most <paramref name="max"/>. Notes of archived projects stay away.
+    /// </summary>
+    public IReadOnlyList<PlanNote> NotesForToday(int max)
+    {
+        var archived = Projects.Where(p => p.Archived).Select(p => p.Id).ToHashSet();
+        return Notes
+            .Where(n => n.ProjectId is not { } p || (n.Pinned && !archived.Contains(p)))
+            .OrderByDescending(n => n.Pinned)
+            .ThenByDescending(n => n.UpdatedAt)
+            .Take(Math.Max(0, max))
+            .ToList();
+    }
+
+    /// <summary>
     /// The notes linked to a task, in link order: only notes that still exist and are in the task's project (a note
     /// moved elsewhere or deleted simply drops out; its id stays in <see cref="PlanTask.NoteIds"/> harmlessly).
     /// </summary>

@@ -114,6 +114,15 @@ a:hover { text-decoration: underline; }
 ::view-transition-new(oc-page) { animation: oc-page-in var(--dur-slow) var(--ease-spring) both; }
 @keyframes oc-page-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes oc-page-in { from { opacity: 0; transform: translateY(10px); } }
+/* The tab bar and + stay put above the moving page (oncue.js names them during a transition). */
+::view-transition-group(oc-tabbar),
+::view-transition-group(oc-fab),
+::view-transition-new(oc-tabbar),
+::view-transition-new(oc-fab) { animation: none; }
+::view-transition-old(oc-tabbar),
+::view-transition-old(oc-fab) { display: none; }
+/* A snapshot can't blur what is behind it: the tab bar is solid while a transition runs. */
+html.oc-vt .oc-tabbar { background: var(--color-chrome-solid); }
 
 /* ---------- Reduced motion: keep fades, drop movement ---------- */
 @media (prefers-reduced-motion: reduce) {

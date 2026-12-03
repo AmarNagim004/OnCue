@@ -62,8 +62,16 @@
                             style="--event-color: var(--event-@Store.ColorFor(e)); @TimelineStyle.Place(slot, top, height)"
                             title="@Title(e) · @UiFormat.TimeRange(e, Zone, L)" @onclick="() => Sheet.Open(e.Id)">
                         <span class="oc-timeline-text">
+                            @if (TimelineStyle.IsShort(height))
+                            {
+                                <OcEventAlarmMark Event="e" IconOnly />
+                            }
                             <span class="oc-timeline-title">@Title(e)</span>
                             <span class="oc-timeline-meta tabular">
+                                @if (!TimelineStyle.IsShort(height))
+                                {
+                                    <OcEventAlarmMark Event="e" />
+                                }
                                 @UiFormat.Time(e.Start, Zone)
                                 @if (Store.LocationFor(e).Kind == LocationKind.Rooms)
                                 {

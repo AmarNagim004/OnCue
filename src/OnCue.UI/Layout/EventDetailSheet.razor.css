@@ -99,6 +99,8 @@
 
 .detail-description {
   white-space: pre-wrap;
+  overflow-wrap: anywhere; /* a long word or address never runs out of the box */
+  min-width: 0;
   font-size: var(--text-subhead);
   color: var(--color-text-secondary);
   padding: var(--space-3);
@@ -234,4 +236,49 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+/* Links in a feed's description show only their domain (DescriptionText). */
+.detail-description-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-accent-text);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.detail-description-divider {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--color-separator);
+}
+
+/* Online this time or for the series (M24). */
+.detail-online {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Wake-up alarm of the first event of the day (M24). */
+.detail-wake-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-medium);
+}
+
+.detail-wake-status ::deep .oc-icon {
+  color: var(--color-accent-text);
+}
+
+.detail-wake-lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }

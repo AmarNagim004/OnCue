@@ -211,8 +211,6 @@
   <data name="Today_NoEventsBody" xml:space="preserve"><value>Enjoy the free day.</value></data>
   <data name="Today_NothingNext" xml:space="preserve"><value>Nothing else coming up today.</value></data>
   <data name="Today_Schedule" xml:space="preserve"><value>Schedule</value></data>
-  <data name="Today_Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
-  <data name="Today_TomorrowFree" xml:space="preserve"><value>Nothing planned tomorrow. Sleep in.</value></data>
   <data name="Today_TomorrowStarts" xml:space="preserve"><value>Your day starts with</value></data>
   <data name="UrlProblem_Empty" xml:space="preserve"><value>Paste a link first.</value></data>
   <data name="UrlProblem_HasCredentials" xml:space="preserve"><value>Links with a username and password aren't supported.</value></data>
@@ -602,14 +600,8 @@
   <data name="WakeText_GoneToday" xml:space="preserve"><value>No wake-up alarm today</value></data>
   <data name="WakeText_GoneTomorrow" xml:space="preserve"><value>No wake-up alarm tomorrow</value></data>
   <data name="WakeText_GoneBody" xml:space="preserve"><value>{0} was cancelled or moved, so its alarms are off.</value></data>
-  <data name="Alarms_WakeUp" xml:space="preserve"><value>Wake-up</value></data>
-  <data name="Alarms_WakeUpRules" xml:space="preserve"><value>Rules</value></data>
-  <data name="Alarms_Yours" xml:space="preserve"><value>Your alarms</value></data>
-  <data name="Today_WakeSkip" xml:space="preserve"><value>Skip</value></data>
-  <data name="Today_WakeSkipped" xml:space="preserve"><value>Wake-up alarms skipped</value></data>
-  <data name="Today_WakeAria" xml:space="preserve"><value>Tomorrow's wake-up alarms</value></data>
+  <data name="Today_WakeAria" xml:space="preserve"><value>Wake-up alarms of that day</value></data>
   <data name="Today_WakeSetUp" xml:space="preserve"><value>Set up wake-up alarms</value></data>
-  <data name="Today_WakeNone" xml:space="preserve"><value>No wake-up alarms</value></data>
   <data name="Add_ScheduleTitle" xml:space="preserve"><value>Work schedule</value></data>
   <data name="Add_ScheduleDesc" xml:space="preserve"><value>Your working days and hours, the same every week</value></data>
   <data name="Schedule_NewTitle" xml:space="preserve"><value>Work schedule</value></data>
@@ -1077,4 +1069,33 @@
   <data name="TaskRem_Weekday" xml:space="preserve"><value>weekday</value></data>
   <data name="TaskRem_WeekendDay" xml:space="preserve"><value>weekend day</value></data>
   <data name="TaskRem_UntilDate" xml:space="preserve"><value>until {0}</value></data>
+  <data name="Event_OpenLink" xml:space="preserve"><value>Open {0}</value></data>
+  <data name="Alarms_Automatic" xml:space="preserve"><value>Automatic alarms</value></data>
+  <data name="Alarms_AutomaticNext" xml:space="preserve"><value>Next: {0} {1}</value></data>
+  <data name="Alarms_AutomaticSetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Alarms_IosAbout" xml:space="preserve"><value>Alarms on iPhone</value></data>
+  <data name="Event_AlarmMark" xml:space="preserve"><value>Wake-up alarm at {0}</value></data>
+  <data name="Event_AlarmMarkOff" xml:space="preserve"><value>Wake-up alarm off</value></data>
+  <data name="Event_Online" xml:space="preserve"><value>Online</value></data>
+  <data name="Event_OnlineHint" xml:space="preserve"><value>For example when a class moves online. Wake-up alarms then use your rule's time for online events, and reminders say Online.</value></data>
+  <data name="Event_WakeTitle" xml:space="preserve"><value>Wake-up alarm</value></data>
+  <data name="Event_WakeWhen" xml:space="preserve"><value>{0} · this wakes you</value></data>
+  <data name="Event_WakeSkipped" xml:space="preserve"><value>{0} is skipped</value></data>
+  <data name="Event_WakeOff" xml:space="preserve"><value>The alarms for this day are off</value></data>
+  <data name="Event_WakeLead" xml:space="preserve"><value>First alarm</value></data>
+  <data name="Event_WakeLeadReset" xml:space="preserve"><value>Back to the rule ({0})</value></data>
+  <data name="Event_WakeOnlineSame" xml:space="preserve"><value>Online: same time as in person. Set an online time</value></data>
+  <data name="Event_WakeOnlineRule" xml:space="preserve"><value>Online: the time comes from your rule's online setting.</value></data>
+  <data name="Today_NextAlarm" xml:space="preserve"><value>Next alarm</value></data>
+  <data name="Today_NoAlarm" xml:space="preserve"><value>No alarms set</value></data>
+  <data name="Today_SkipDay" xml:space="preserve"><value>Skip {0}</value></data>
+  <data name="Today_QuickAlarm" xml:space="preserve"><value>Quick alarm</value></data>
+  <data name="Today_YourAlarm" xml:space="preserve"><value>Your alarm</value></data>
+  <data name="Today_SkipOnce" xml:space="preserve"><value>Skip once</value></data>
+  <data name="Today_TurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="Today_DaySkipped" xml:space="preserve"><value>{0} skipped</value></data>
+  <data name="Today_AlarmSkipped" xml:space="preserve"><value>Skipped once</value></data>
+  <data name="Today_AlarmOff" xml:space="preserve"><value>Alarm off</value></data>
+  <data name="Today_AllNotes" xml:space="preserve"><value>All notes ({0})</value></data>
+  <data name="Plan_MoreTasks" xml:space="preserve"><value>{0} more</value></data>
 </root>

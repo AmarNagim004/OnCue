@@ -41,6 +41,7 @@ else
                 var (done, total) = NoteDocument.CheckProgress(Note);
                 <span class="oc-event-note" title="@L["Notes_Has"]"><OcIcon Name="notes" Size="14" Label="@L["Notes_Has"]" />@(total > 0 ? $"{done}/{total}" : null)</span>
             }
+            <OcEventAlarmMark Event="Event" />
             <OcEventTaskMark Tally="Planner.EventTasks(Event.Id)" />
         </span>
         <span class="oc-event-title">@(string.IsNullOrWhiteSpace(Event.Title) ? L["Event_NoTitle"] : Event.Title)</span>

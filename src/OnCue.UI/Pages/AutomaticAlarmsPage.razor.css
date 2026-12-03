@@ -1,0 +1,92 @@
+::deep .auto-promo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  background: var(--color-primary-soft);
+}
+
+.auto-promo-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.auto-promo-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-subhead);
+}
+
+.auto-promo-text span {
+  color: var(--color-text-secondary);
+}
+
+::deep .auto-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-subhead);
+}
+
+.auto-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.auto-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.auto-day.is-off .oc-wake-times {
+  opacity: 0.5;
+}
+
+.auto-day-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.auto-day-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.auto-day-title strong {
+  font-family: var(--font-display);
+  font-size: var(--text-headline);
+}
+
+.auto-day-title span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-subhead);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+::deep .oc-list-group {
+  margin-top: var(--space-2);
+}

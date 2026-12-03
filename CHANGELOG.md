@@ -1,5 +1,37 @@
 # Changelog
 
+## Milestone 24: Phone feedback, round 2 (2026-12-03)
+
+Fixes and changes from using OnCue on the iPhone. The plan is in `docs/plans/m24-phone-feedback-2.md`.
+
+### Calendar
+- **Alarm marks on events:** an event that a wake-up alarm wakes you for shows a small alarm with the first ring time (struck through when that day's alarms are off). Shown on the day and week timelines and on event cards. Days that are skipped, holidays and alarms that already rang get no mark.
+- **Change the alarm from the event:** the event sheet has a **Wake-up alarm** section with the ring times (they open the alarm), and a **First alarm** stepper that moves the alarm for **this one** or **the whole series**. "Back to the rule" removes your own time.
+- **Mark an event as online** (this one or the whole series), for example a class that moves online. The event then shows Online everywhere, and wake-up alarms use the rule's time for online events. If the rule has no online time, the sheet says so and links to the rule.
+- The **now-line** is always on top of events (on iOS it went under them).
+- **Event descriptions** stay inside their box, links can be tapped and show only the domain (`teams.microsoft.com`), and lines of underscores become a divider.
+
+### Today
+- **Next alarm** instead of "Tomorrow": today, tomorrow, a weekday or a date. For a wake-up alarm the card shows the event and its ring times, with **Skip {day}**; for your own alarm its name and repeat, with **Skip once** or **Turn off**. A skipped day stays on the card with **Undo**.
+- **General tasks** (those without a day or project) show under Tasks, up to five, with a link to the rest.
+- **Notes:** pinned notes first, then the latest general notes (up to four), with **New** and a link to all of them.
+
+### Alarms
+- **Your own alarms come first.** The wake-up rules and the coming days are behind **Automatic alarms** (with the next one on the row), a page of their own (`/alarms/automatic`) with the days, their switches and the rules.
+- The "leave OnCue open" note on the iPhone is behind an i in the page header.
+
+### Fixed
+- **Page changes** no longer slide the page over the tab bar and the + on phones for a moment.
+- **Scrolling a note while the keyboard is up** no longer jumps: the iPhone's keyboard height jittered with every scroll and each change moved the page.
+
+### Tests
+- 30 new Core tests (description links, online and own alarm times in the planner and service, the alarm marks, the next alarm, notes on Today, documents saved before M24), 497 in total; 33 Web tests unchanged.
+
+### Verified
+- Core and Web tests; the Android, iOS (compile) and web Release builds.
+- Web, in the browser, dark, at phone size: a page change slowed down (the tab bar stays on top), the now-line over an event, the mark on an event and its sheet (whole series +5 min moved the mark and the ring times, back to the rule), online on and off, a Teams description (domains, divider, no overflow), the Alarms page and Automatic alarms, Today with the next alarm (own alarm, after Skip once the wake-up alarm, after Skip Tomorrow the next own alarm, Undo), general tasks and a note.
+- **Not verified:** anything on real phones (`docs/test-checklists/m24-phone-feedback-2.md`), including the keyboard fix, which only shows on an iPhone; light theme; Dutch on screen; the desktop layout of the new parts; sync of the online mark and own alarm times between devices.
+
 ## Fix: sync on devices signed in since milestone 15 (2026-12-03)
 - **Sync now** said "Something went wrong on the server" on a device that signed in before the Plan tab existed: its saved account state had no list of synced collections, which loaded as null and broke off every sync after sending, before fetching. The state now loads, and the device fetches the Plan data it missed.
 - The existing test simulated that device with an empty list; it now leaves the property out, as milestone 15 did. 33 Web and 467 Core tests pass. **Not verified:** on the iPhone itself.

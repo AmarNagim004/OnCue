@@ -26,6 +26,12 @@ public sealed record EventOverlay
 
     public int? FloorOverride { get; init; }
 
+    /// <summary>Online this time (true) or in person this time (false); null = as the series or the feed says (M24).</summary>
+    public bool? Online { get; init; }
+
+    /// <summary>Wake-up alarms this many minutes before this event when it's the first of its day; null = the series or the rule.</summary>
+    public int? WakeLeadMinutes { get; init; }
+
     // ---- Re-match hints (so an overlay can follow an event that moved; see SyncDiff) ----
     public string? Title { get; init; }
 
@@ -40,5 +46,5 @@ public sealed record EventOverlay
     /// <summary>True when the overlay carries nothing worth keeping.</summary>
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(Note) && Color is null && !Hidden && !ExcludeFromWakeUp &&
-        ReminderOffsets is null && RoomOverride is null && FloorOverride is null;
+        ReminderOffsets is null && RoomOverride is null && FloorOverride is null && Online is null && WakeLeadMinutes is null;
 }

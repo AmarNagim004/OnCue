@@ -297,4 +297,23 @@ public sealed class PlannerTests
             Assert.Contains("\"updatedAt\":", json, StringComparison.Ordinal);
         }
     }
+
+    [Fact]
+    public async Task Today_shows_pinned_notes_first_then_the_latest_general_notes()
+    {
+        await _planner.EnsureLoadedAsync();
+        var project = await _planner.SaveProjectAsync(new PlanProject { Name = "Thesis" });
+        var archived = await _planner.SaveProjectAsync(new PlanProject { Name = "Old", Archived = true });
+        await _planner.SaveNoteAsync(new PlanNote { Title = "old general" });
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _planner.SaveNoteAsync(new PlanNote { Title = "project, not pinned", ProjectId = project.Id });
+        await _planner.SaveNoteAsync(new PlanNote { Title = "pinned project", ProjectId = project.Id, Pinned = true });
+        await _planner.SaveNoteAsync(new PlanNote { Title = "pinned in archived", ProjectId = archived.Id, Pinned = true });
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _planner.SaveNoteAsync(new PlanNote { Title = "new general" });
+
+        Assert.Equal(["pinned project", "new general", "old general"], _planner.NotesForToday(10).Select(n => n.Title));
+        Assert.Equal(["pinned project", "new general"], _planner.NotesForToday(2).Select(n => n.Title));
+        Assert.Empty(_planner.NotesForToday(0));
+    }
 }

@@ -6,7 +6,7 @@
 @using OnCue.Core.Planner
 @*
     A day's tasks where the calendar is: on Today (routines, projects with events today, tasks due or overdue,
-    a quick add for today) and on Calendar (the selected day's tasks; the quick add opens on demand).
+    general tasks without a day or project (M24), a quick add for today) and on Calendar (the selected day's tasks; the quick add opens on demand).
 *@
 @if (Planner.IsLoaded && (Full || _tasks.Count > 0 || _routines.Count > 0 || _adding || _celebrate > 0))
 {
@@ -61,6 +61,21 @@
             </div>
         }
 
+        @if (_anytime.Count > 0)
+        {
+            <h3 class="oc-planday-sub">@L["Plan_Anytime"] <span class="tabular">@_anytime.Count</span></h3>
+            <div class="oc-tasklist">
+                @foreach (var t in _anytime.Take(AnytimeShown))
+                {
+                    <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
+                }
+            </div>
+            @if (_anytime.Count > AnytimeShown)
+            {
+                <a class="oc-planday-more" href="plan">@L["Plan_MoreTasks", _anytime.Count - AnytimeShown] <OcIcon Name="chevron-right" Size="14" /></a>
+            }
+        }
+
         @if (_doneCount > 0)
         {
             <p class="oc-planday-done">
@@ -90,6 +105,8 @@ else if (Planner.IsLoaded)
 
 @code {
     private IReadOnlyList<PlanTask> _tasks = [];
+    private IReadOnlyList<PlanTask> _anytime = [];
+    private const int AnytimeShown = 5;
     private IReadOnlyList<Routine> _routines = [];
     private IReadOnlyList<PlanProject> _projects = [];
     private int _doneCount;
@@ -140,6 +157,7 @@ else if (Planner.IsLoaded)
         _doneCount = IsToday ? Planner.DoneOn(Date, zone).Count : Planner.Tasks.Count(t => t.IsDone && t.Date == Date);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(Date, Planner, Store, zone) : [];
         _projects = Store.IsLoaded && Full ? PlanCalendar.ProjectsOn(Date, Planner, Store, zone) : [];
+        _anytime = Full ? Planner.Anytime() : [];
         if (_computed && open > 0 && _tasks.Count == 0 && _doneCount > done)
         {
             _celebrate++;
