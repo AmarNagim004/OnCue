@@ -493,8 +493,6 @@
   <data name="Alarm_Delete" xml:space="preserve"><value>Delete alarm</value></data>
   <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tap again to delete</value></data>
   <data name="Alarm_Deleted" xml:space="preserve"><value>Alarm deleted</value></data>
-  <data name="Alarm_ClosedTitle" xml:space="preserve"><value>OnCue was closed</value></data>
-  <data name="Alarm_ClosedBody" xml:space="preserve"><value>Your alarms still ring, but OnCue can't keep them at full volume. Open OnCue once and leave it in the background.</value></data>
   <data name="Alarms_IosNote" xml:space="preserve"><value>Leave OnCue open in the background (don't swipe it away): then alarms ring at full volume, also in silent mode, until you stop them in OnCue. If OnCue was closed, they arrive as notifications every minute instead, which don't ring in silent mode or Focus.</value></data>
   <data name="Channel_Alarms" xml:space="preserve"><value>Alarms</value></data>
   <data name="Channel_AlarmsHint" xml:space="preserve"><value>The ringing screen of your alarms</value></data>

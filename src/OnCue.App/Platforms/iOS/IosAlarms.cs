@@ -541,56 +541,71 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     // ---------------------------------------------------------------- System volume while the ringing screen rings
 
     /// <summary>
-    /// Like Alarmy: the phone's volume goes to 100 % while OnCue's ringing screen rings, and pressing the volume
-    /// buttons can't turn it down (it goes straight back up) or close the screen. iOS has no API for the system
-    /// volume; an off-screen <see cref="MPVolumeView"/>'s slider is the accepted way, and while it's in the window
-    /// iOS shows no volume pop-up. The volume goes back to what it was when the ring ends. A system alarm on the lock
-    /// screen (AlarmKit) is outside the app: there the ringer volume applies and the volume buttons stop it.
+    /// Like Alarmy: the phone's volume goes to 100 % while OnCue rings, and turning it down with the buttons doesn't
+    /// stick (it goes back up within a second). iOS has no API for the system volume; the slider of an
+    /// <see cref="MPVolumeView"/> in the window is the accepted way, and while it's there iOS shows no volume pop-up.
+    /// The volume goes back to what it was when the ring ends. A system alarm on the lock screen (AlarmKit) is
+    /// outside the app: it rings at the ringer volume, and the volume buttons silence it (OnCue's own sound goes on).
     /// </summary>
     private void HoldMaxVolume()
     {
-        var session = AVAudioSession.SharedInstance();
-        _savedVolume ??= session.OutputVolume;
-        if (_volumeView is null)
-        {
-            // Through the connected scenes: also works in the background (no current view controller needed).
-            var window = AppWindow();
-            if (window is null)
-            {
-                return;
-            }
+        _savedVolume ??= AVAudioSession.SharedInstance().OutputVolume;
+        EnsureVolumeView();
 
-            _volumeView = new MPVolumeView(new CGRect(-2000, -2000, 10, 10)) { Alpha = 0.01f, UserInteractionEnabled = false };
-            window.AddSubview(_volumeView);
-        }
-
-        // The slider appears inside the view a moment after it's added.
-        NSTimer.CreateScheduledTimer(0.15, _ => SetSystemVolume(1f));
-        _volumeObserver ??= session.AddObserver("outputVolume", NSKeyValueObservingOptions.New, _ =>
-        {
-            if (_ringing is not null && AVAudioSession.SharedInstance().OutputVolume < 0.99f)
-            {
-                MainThread.BeginInvokeOnMainThread(() => SetSystemVolume(1f));
-            }
-        });
+        // The slider appears inside the view a moment after it's added; the ring timer keeps pushing every second.
+        NSTimer.CreateScheduledTimer(0.15, _ => KeepVolumeUp());
+        _volumeObserver ??= AVAudioSession.SharedInstance().AddObserver("outputVolume", NSKeyValueObservingOptions.New,
+            _ => MainThread.BeginInvokeOnMainThread(KeepVolumeUp));
     }
 
-    /// <summary>Back up to 100 % if the volume went down (also in the background, where key-value updates can lag).</summary>
+    /// <summary>
+    /// Back up to 100 %, every second while ringing. Neither reading can be trusted: since iOS 18 outputVolume isn't
+    /// updated while OnCue is in the background, and the hidden slider can lag behind the buttons. So in the
+    /// background, or when either reads lower, the slider is set again, nudged down a hair first: a slider that
+    /// already shows 100 % ignores being set to 100 % and the phone would stay where the buttons left it.
+    /// </summary>
     private void KeepVolumeUp()
     {
-        if (_ringing is not null && _volumeView is not null && AVAudioSession.SharedInstance().OutputVolume < 0.99f)
+        if (_ringing is null || !EnsureVolumeView() || VolumeSlider(_volumeView) is not { } slider)
         {
-            SetSystemVolume(1f);
+            return;
         }
+
+        if (!_background && slider.Value >= 0.99f && AVAudioSession.SharedInstance().OutputVolume >= 0.99f)
+        {
+            return;
+        }
+
+        SetSlider(slider, 0.95f);
+        SetSlider(slider, 1f);
+    }
+
+    /// <summary>The hidden volume view, added to the window if it isn't in one (also in the background: through the scenes).</summary>
+    private bool EnsureVolumeView()
+    {
+        if (_volumeView?.Window is not null)
+        {
+            return true;
+        }
+
+        if (AppWindow() is not { } window)
+        {
+            return false;
+        }
+
+        // Inside the window (one point, nearly transparent): a view outside it may not count as shown.
+        _volumeView ??= new MPVolumeView(new CGRect(0, 0, 1, 1)) { Alpha = 0.01f, UserInteractionEnabled = false, ClipsToBounds = true };
+        window.AddSubview(_volumeView);
+        return false; // its slider appears a moment later
     }
 
     private void ReleaseVolume()
     {
         _volumeObserver?.Dispose();
         _volumeObserver = null;
-        if (_savedVolume is { } saved)
+        if (_savedVolume is { } saved && VolumeSlider(_volumeView) is { } slider)
         {
-            SetSystemVolume(saved);
+            SetSlider(slider, saved);
         }
 
         _savedVolume = null;
@@ -609,14 +624,27 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         return windows.FirstOrDefault(w => w.IsKeyWindow) ?? windows.FirstOrDefault();
     }
 
-    private void SetSystemVolume(float value)
+    /// <summary>The slider inside the volume view, searched at any depth (newer iOS versions nest it).</summary>
+    private static UISlider? VolumeSlider(UIView? view)
     {
-        var slider = _volumeView?.Subviews.OfType<UISlider>().FirstOrDefault();
-        if (slider is null || Math.Abs(slider.Value - value) < 0.01f)
+        if (view is null)
         {
-            return;
+            return null;
         }
 
+        foreach (var child in view.Subviews)
+        {
+            if ((child as UISlider ?? VolumeSlider(child)) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private static void SetSlider(UISlider slider, float value)
+    {
         slider.SetValue(value, false);
         slider.SendActionForControlEvents(UIControlEvent.ValueChanged);
     }

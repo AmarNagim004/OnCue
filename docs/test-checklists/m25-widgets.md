@@ -11,7 +11,7 @@ Update the phones (no server update needed). On the iPhone, first check the CI r
 ## iPhone: stopping without the mission
 - [ ] OnCue in the background (not swiped away), the alarm rings: the **system alarm screen** shows on the lock screen (as in Alarmy's screenshot), not only a notification.
 - [ ] Slide to stop (or press a volume or side button) without the mission: OnCue's own sound starts at once and the system alarm screen comes back after a few seconds, with the "Tap to stop" notification.
-- [ ] Swipe OnCue away while it rings: the alarm rings again within about 20 s ("OnCue was closed" notification too).
+- [ ] Swipe OnCue away while it rings: the alarm rings again within about 20 s (no "OnCue was closed" notification any more).
 - [ ] OnCue swiped away **before** the alarm: it rings as a system alarm. Slide to stop: it comes back within 20 s for the first 5 minutes, then every minute, until 30 minutes.
 - [ ] The next day's alarm still rings after a long ignored alarm (the follow-ups don't push it out).
 - [ ] **Alarms page:** under the title it says "Rings as system alarms" (or "as notifications", with the reason behind the i).
@@ -20,6 +20,7 @@ Update the phones (no server update needed). On the iPhone, first check the CI r
 - [ ] Ringing, swipe OnCue away from recents: the ringing screen comes back on top (with "Display over other apps" allowed) and the sound keeps going.
 - [ ] Ringing, **Force stop is not part of this test** (Android cancels everything then).
 - [ ] Ringing, turn the volume down with the keys: it doesn't go down; from the quick settings slider: it goes back to maximum.
+- [ ] iPhone (fix 2026-12-03): set the volume low, let an alarm ring with OnCue in front and with OnCue in the background (locked): the volume goes to maximum within a second. Turn it down with the buttons: it goes back up within a second. After the mission it's back where it was.
 - [ ] Leave an alarm ringing for more than 30 minutes: the sound pauses for about 5 minutes, then rings again until the mission is done. After 3 hours it gives up (a missed alarm).
 - [ ] Restart the phone while an alarm rings: after the restart it rings again.
 - [ ] Fresh install: saving the first alarm asks for notifications and then shows OnCue's **"Show alarms over other apps"** explainer; Allow opens the setting. It isn't asked again.

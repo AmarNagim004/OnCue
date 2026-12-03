@@ -42,9 +42,6 @@ internal sealed partial class IosAlarmScheduler
     /// <summary>"Tap to stop" while OnCue rings in the background (just below the alarm chain ids).</summary>
     private const int NudgeId = AlarmNotificationIds.Base - 1;
 
-    /// <summary>"OnCue was closed" when the user swipes it away with alarms set.</summary>
-    private const int ClosedId = AlarmNotificationIds.Base - 2;
-
     private readonly SemaphoreSlim _armGate = new(1, 1);
     private readonly HashSet<(Guid AlarmId, long At)> _claims = [];
     private readonly List<NSObject> _observers = [];
@@ -128,7 +125,8 @@ internal sealed partial class IosAlarmScheduler
 
     /// <summary>
     /// Swiped away in the app switcher (OnCue gets this because it was running in the background). The alarms still
-    /// ring as system alarms or notifications, but without the volume hold: say so, like Alarmy does.
+    /// ring as system alarms or notifications, without the volume hold. No notification about it: the user found it
+    /// noise (it used to say "OnCue was closed").
     /// </summary>
     private void OnTerminate()
     {
@@ -144,24 +142,10 @@ internal sealed partial class IosAlarmScheduler
             again = Task.Run(() => AlertAgainAsync(alarm, title, at));
         }
 
-        if (!HasUpcoming && (_ringing is null || _ringingTest) && again.IsCompleted)
-        {
-            return;
-        }
-
-        var request = new NotificationRequest
-        {
-            NotificationId = ClosedId,
-            Title = OnCue.UI.Resources.Strings.Get("Alarm_ClosedTitle"),
-            Description = OnCue.UI.Resources.Strings.Get("Alarm_ClosedBody"),
-            Schedule = { NotifyTime = DateTime.Now.AddSeconds(2) },
-            Apple = { Priority = ApplePriority.TimeSensitive },
-        };
-
         try
         {
-            // The process ends right after this returns: wait (briefly) for iOS to take both requests.
-            Task.WhenAll(again, Task.Run(() => LocalNotificationCenter.Current.Show(request))).Wait(TimeSpan.FromSeconds(2));
+            // The process ends right after this returns: wait (briefly) for iOS to take the request.
+            again.Wait(TimeSpan.FromSeconds(2));
         }
         catch (Exception)
         {
@@ -182,6 +166,7 @@ internal sealed partial class IosAlarmScheduler
             {
                 AVAudioSession.SharedInstance().SetActive(true, out _);
                 _player.Play();
+                KeepVolumeUp();
             }
             else if (_background && HasUpcoming)
             {

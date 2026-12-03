@@ -1,5 +1,17 @@
 # Changelog
 
+## Fix: iPhone alarm volume not going up, no "OnCue was closed" notice (2026-12-03)
+- **Cause:** OnCue only raised the volume when iOS reported it lower than 100 %. Since iOS 18 that reading isn't updated while OnCue is in the background, so turning the volume down went unnoticed. In front, it also skipped the hidden volume slider when the slider still read 100 %, though the slider can lag behind the buttons.
+- **Fix (like Alarmy: a hidden system volume slider, pushed back up every second):** while OnCue rings, the volume is set to 100 % every second in the background, and whenever either reading is lower in front. The slider is nudged down a hair first, so iOS always applies it. The hidden view now sits inside the window, is put back if it isn't in one, and its slider is found however deep iOS nests it. After a call or Siri, the volume goes back up when the sound resumes.
+- **Still a limit:** the system alarm screen's own sound (AlarmKit) plays at the ringer volume; no app can change that. OnCue's own sound is the loud one.
+- **Removed:** the "OnCue was closed: your alarms still ring…" notification when OnCue is swiped away. Swiping it away mid-ring still brings the alarm back after 3 seconds.
+
+### Tests
+- No new tests: the change is iOS-only (UIKit). Core 586 and Web 33 pass; iOS and Android build.
+
+### Verified
+- Not on an iPhone: the iOS sideload build has to be installed first.
+
 ## Fix: iPhone widgets stuck on "Open OnCue once" (2026-12-03)
 - **Cause (most likely):** the sideloading tool signs OnCue with your own Apple ID and can rename the App Group the app and its widgets share (for example by adding your team id). Both sides only tried three fixed names, so neither found the shared folder. The app then never wrote the widgets' data, and opening it changed nothing.
 - **Fix:** the app and the widget extension now read the group the installer really granted from the signed profile in their own bundle (`embedded.mobileprovision`) first (`AppGroups` in Core, `SharedStore.swift`), then try the names from before. The app only takes a folder it can actually write to.

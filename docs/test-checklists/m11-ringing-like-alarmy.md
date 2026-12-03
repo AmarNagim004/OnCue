@@ -15,7 +15,7 @@ Set an alarm 2–3 minutes ahead, go to the home screen (don't swipe OnCue away)
 - [ ] With a mission (e.g. math): leave the ringing screen without finishing. It keeps ringing; the banner leads back to the mission.
 
 ## iPhone: OnCue closed
-- [ ] Set an alarm, swipe OnCue away in the app switcher: a notification "OnCue was closed" appears.
+- [ ] Set an alarm, swipe OnCue away in the app switcher: no notification appears (the "OnCue was closed" notice was removed on 2026-12-03).
 - [ ] Leave it closed: the alarm rings as the system alarm (as in M10; a volume press stops it).
 - [ ] An alarm rings in OnCue (background); swipe OnCue away mid-ring: the sound stops, and the system alarm rings within about 2 minutes.
 - [ ] Phone call during the background wait (or while ringing): afterwards OnCue still rings at the alarm's time (or keeps ringing).

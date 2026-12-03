@@ -493,8 +493,6 @@
   <data name="Alarm_Delete" xml:space="preserve"><value>Wekker verwijderen</value></data>
   <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tik nog eens om te verwijderen</value></data>
   <data name="Alarm_Deleted" xml:space="preserve"><value>Wekker verwijderd</value></data>
-  <data name="Alarm_ClosedTitle" xml:space="preserve"><value>OnCue is gesloten</value></data>
-  <data name="Alarm_ClosedBody" xml:space="preserve"><value>Je wekkers gaan nog steeds af, maar OnCue kan ze niet op vol volume houden. Open OnCue één keer en laat de app op de achtergrond staan.</value></data>
   <data name="Alarms_IosNote" xml:space="preserve"><value>Laat OnCue open op de achtergrond (niet wegvegen): dan gaan wekkers op vol volume af, ook in stille modus, tot je ze in OnCue stopt. Is OnCue gesloten, dan komen ze in plaats daarvan elke minuut als melding binnen, en die gaan niet af in stille modus of Focus.</value></data>
   <data name="Channel_Alarms" xml:space="preserve"><value>Wekkers</value></data>
   <data name="Channel_AlarmsHint" xml:space="preserve"><value>Het scherm van je afgaande wekkers</value></data>
