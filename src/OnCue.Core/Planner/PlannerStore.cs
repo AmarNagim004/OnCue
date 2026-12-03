@@ -34,9 +34,21 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
     private readonly Lock _gate = new();
     private readonly SemaphoreSlim _loadGate = new(1, 1);
 
+    /// <summary>A reload reads again at most this often when saves keep landing meanwhile.</summary>
+    private const int MaxReloadAttempts = 3;
+
+    /// <summary>How many writes have finished (see <see cref="WriteStorageAsync"/>).</summary>
+    private long _written;
+
     public bool IsLoaded { get; private set; }
 
     public event Action? Changed;
+
+    /// <summary>
+    /// A repeating task was ticked off and its next one made (done, next), after <see cref="Changed"/>. The next one
+    /// looks just like the task that was ticked, so the UI says where it went.
+    /// </summary>
+    public event Action<PlanTask, PlanTask>? Repeated;
 
     public Task EnsureLoadedAsync() => IsLoaded ? Task.CompletedTask : LoadAsync(force: false);
 
@@ -54,59 +66,73 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
                 return;
             }
 
-            var tasks = await ReadAsync(TasksCollection, CoreJson.Default.PlanTask).ConfigureAwait(false);
-            var projects = await ReadAsync(ProjectsCollection, CoreJson.Default.PlanProject).ConfigureAwait(false);
-            var notes = await ReadAsync(NotesCollection, CoreJson.Default.PlanNote).ConfigureAwait(false);
-            var routines = await ReadAsync(RoutinesCollection, CoreJson.Default.Routine).ConfigureAwait(false);
-            var days = await ReadAsync(RoutineDaysCollection, CoreJson.Default.RoutineDay).ConfigureAwait(false);
-            var sprints = await ReadAsync(SprintsCollection, CoreJson.Default.Sprint).ConfigureAwait(false);
-            var oldest = Today.AddDays(-KeepRoutineDays);
-            lock (_gate)
+            // A save that lands while we read (a tick during a sync's reload) would be overwritten in memory with what
+            // we read before it: then read again. Saves update the lists after their write, under the same lock.
+            for (var attempt = 0; ; attempt++)
             {
-                _tasks.Clear();
-                _projects.Clear();
-                _notes.Clear();
-                _routines.Clear();
-                _days.Clear();
-                _sprints.Clear();
-                foreach (var s in sprints)
+                var before = Interlocked.Read(ref _written);
+                var tasks = await ReadAsync(TasksCollection, CoreJson.Default.PlanTask).ConfigureAwait(false);
+                var projects = await ReadAsync(ProjectsCollection, CoreJson.Default.PlanProject).ConfigureAwait(false);
+                var notes = await ReadAsync(NotesCollection, CoreJson.Default.PlanNote).ConfigureAwait(false);
+                var routines = await ReadAsync(RoutinesCollection, CoreJson.Default.Routine).ConfigureAwait(false);
+                var days = await ReadAsync(RoutineDaysCollection, CoreJson.Default.RoutineDay).ConfigureAwait(false);
+                var sprints = await ReadAsync(SprintsCollection, CoreJson.Default.Sprint).ConfigureAwait(false);
+                var oldest = Today.AddDays(-KeepRoutineDays);
+                lock (_gate)
                 {
-                    _sprints[s.Id] = s;
-                }
-
-                foreach (var t in tasks)
-                {
-                    _tasks[t.Id] = t;
-                }
-
-                foreach (var p in projects)
-                {
-                    _projects[p.Id] = p;
-                }
-
-                foreach (var n in notes)
-                {
-                    _notes[n.Id] = n;
-                }
-
-                foreach (var r in routines)
-                {
-                    _routines[r.Id] = r;
-                }
-
-                foreach (var d in days)
-                {
-                    if (d.Date < oldest || !_routines.ContainsKey(d.RoutineId))
+                    if (Interlocked.Read(ref _written) != before && attempt < MaxReloadAttempts)
                     {
-                        stale.Add(d.Id);
+                        stale.Clear();
+                        continue;
                     }
-                    else
+
+                    _tasks.Clear();
+                    _projects.Clear();
+                    _notes.Clear();
+                    _routines.Clear();
+                    _days.Clear();
+                    _sprints.Clear();
+                    foreach (var s in sprints)
                     {
-                        _days[d.Id] = d;
+                        _sprints[s.Id] = s;
                     }
+
+                    foreach (var t in tasks)
+                    {
+                        _tasks[t.Id] = t;
+                    }
+
+                    foreach (var p in projects)
+                    {
+                        _projects[p.Id] = p;
+                    }
+
+                    foreach (var n in notes)
+                    {
+                        _notes[n.Id] = n;
+                    }
+
+                    foreach (var r in routines)
+                    {
+                        _routines[r.Id] = r;
+                    }
+
+                    foreach (var d in days)
+                    {
+                        if (d.Date < oldest || !_routines.ContainsKey(d.RoutineId))
+                        {
+                            stale.Add(d.Id);
+                        }
+                        else
+                        {
+                            _days[d.Id] = d;
+                        }
+                    }
+
+                    IsLoaded = true;
                 }
 
-                IsLoaded = true;
+                break;
             }
         }
         finally
@@ -116,7 +142,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
         if (stale.Count > 0)
         {
-            await storage.WriteAsync(RoutineDaysCollection, [], stale).ConfigureAwait(false);
+            await WriteStorageAsync(RoutineDaysCollection, [], stale).ConfigureAwait(false);
         }
 
         Changed?.Invoke();
@@ -417,7 +443,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             return saved;
         }
 
-        await storage.WriteAsync(TasksCollection,
+        await WriteStorageAsync(TasksCollection,
             saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
             .ConfigureAwait(false);
         lock (_gate)
@@ -442,7 +468,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
         var now = clock.GetUtcNow();
         var saved = tasks.Select(t => Stamp(FollowDay(t), now)).ToList();
-        await storage.WriteAsync(TasksCollection,
+        await WriteStorageAsync(TasksCollection,
             saved.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
             .ConfigureAwait(false);
         lock (_gate)
@@ -479,6 +505,11 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
 
         var saved = await SaveTasksAsync(changed).ConfigureAwait(false);
+        if (moved is { IsDone: true } && !task.IsDone && saved.FirstOrDefault(t => t.Id == TaskRepeat.NextId(taskId)) is { } next)
+        {
+            Repeated?.Invoke(saved.First(t => t.Id == taskId), next);
+        }
+
         if (moved is { IsDone: false } && task.IsDone)
         {
             await DropNextAsync(task).ConfigureAwait(false);
@@ -506,7 +537,13 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         }
 
         var finished = task with { CompletedAt = clock.GetUtcNow() };
-        return (await SaveTasksAsync([finished, .. NextOf(finished)]).ConfigureAwait(false))[0];
+        var saved = await SaveTasksAsync([finished, .. NextOf(finished)]).ConfigureAwait(false);
+        if (saved.Count > 1)
+        {
+            Repeated?.Invoke(saved[0], saved[1]);
+        }
+
+        return saved[0];
     }
 
     /// <summary>The next task of a repeating one that's being ticked off (<see cref="TaskRepeat"/>), unless it's there already.</summary>
@@ -540,7 +577,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             return done;
         }
 
-        await storage.WriteAsync(TasksCollection, [], done.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
+        await WriteStorageAsync(TasksCollection, [], done.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
         lock (_gate)
         {
             foreach (var t in done)
@@ -560,7 +597,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         if (sprints is { Count: > 0 })
         {
             var restored = sprints.Select(s => s with { UpdatedAt = now }).ToList();
-            await storage.WriteAsync(SprintsCollection,
+            await WriteStorageAsync(SprintsCollection,
                 restored.Select(s => new KeyValuePair<string, string>(s.Id.ToString(), JsonSerializer.Serialize(s, CoreJson.Default.Sprint))).ToList(), [])
                 .ConfigureAwait(false);
             lock (_gate)
@@ -575,7 +612,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         if (project is not null)
         {
             var p = project with { UpdatedAt = now };
-            await storage.WriteAsync(ProjectsCollection, [new(p.Id.ToString(), JsonSerializer.Serialize(p, CoreJson.Default.PlanProject))], []).ConfigureAwait(false);
+            await WriteStorageAsync(ProjectsCollection, [new(p.Id.ToString(), JsonSerializer.Serialize(p, CoreJson.Default.PlanProject))], []).ConfigureAwait(false);
             lock (_gate)
             {
                 _projects[p.Id] = p;
@@ -585,7 +622,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         if (tasks.Count > 0)
         {
             var restored = tasks.Select(t => t with { UpdatedAt = now }).ToList();
-            await storage.WriteAsync(TasksCollection,
+            await WriteStorageAsync(TasksCollection,
                 restored.Select(t => new KeyValuePair<string, string>(t.Id.ToString(), JsonSerializer.Serialize(t, CoreJson.Default.PlanTask))).ToList(), [])
                 .ConfigureAwait(false);
             lock (_gate)
@@ -600,7 +637,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         if (notes is { Count: > 0 })
         {
             var restored = notes.Select(n => n with { UpdatedAt = now }).ToList();
-            await storage.WriteAsync(NotesCollection,
+            await WriteStorageAsync(NotesCollection,
                 restored.Select(n => new KeyValuePair<string, string>(n.Id.ToString(), JsonSerializer.Serialize(n, CoreJson.Default.PlanNote))).ToList(), [])
                 .ConfigureAwait(false);
             lock (_gate)
@@ -646,14 +683,14 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
         var tasks = InProject(id);
         var notes = NotesIn(id);
         var sprints = SprintsOf(id);
-        await storage.WriteAsync(TasksCollection, [], tasks.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
-        await storage.WriteAsync(NotesCollection, [], notes.Select(n => n.Id.ToString()).ToList()).ConfigureAwait(false);
+        await WriteStorageAsync(TasksCollection, [], tasks.Select(t => t.Id.ToString()).ToList()).ConfigureAwait(false);
+        await WriteStorageAsync(NotesCollection, [], notes.Select(n => n.Id.ToString()).ToList()).ConfigureAwait(false);
         if (sprints.Count > 0)
         {
-            await storage.WriteAsync(SprintsCollection, [], sprints.Select(s => s.Id.ToString()).ToList()).ConfigureAwait(false);
+            await WriteStorageAsync(SprintsCollection, [], sprints.Select(s => s.Id.ToString()).ToList()).ConfigureAwait(false);
         }
 
-        await storage.WriteAsync(ProjectsCollection, [], [id.ToString()]).ConfigureAwait(false);
+        await WriteStorageAsync(ProjectsCollection, [], [id.ToString()]).ConfigureAwait(false);
         lock (_gate)
         {
             foreach (var t in tasks)
@@ -852,7 +889,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
         if (days.Count > 0)
         {
-            await storage.WriteAsync(RoutineDaysCollection, [], days).ConfigureAwait(false);
+            await WriteStorageAsync(RoutineDaysCollection, [], days).ConfigureAwait(false);
             lock (_gate)
             {
                 foreach (var d in days)
@@ -896,9 +933,16 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     // ---------------------------------------------------------------- Helpers
 
+    /// <summary>Every write of this store goes through here: it counts finished writes, so a reload can tell one landed while it read.</summary>
+    private async Task WriteStorageAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes)
+    {
+        await storage.WriteAsync(collection, puts, deletes).ConfigureAwait(false);
+        Interlocked.Increment(ref _written);
+    }
+
     private async Task PutAsync(string collection, string id, string json, Action apply)
     {
-        await storage.WriteAsync(collection, [new(id, json)], []).ConfigureAwait(false);
+        await WriteStorageAsync(collection, [new(id, json)], []).ConfigureAwait(false);
         lock (_gate)
         {
             apply();
@@ -921,7 +965,7 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
             return null;
         }
 
-        await storage.WriteAsync(collection, [], [id.ToString()]).ConfigureAwait(false);
+        await WriteStorageAsync(collection, [], [id.ToString()]).ConfigureAwait(false);
         lock (_gate)
         {
             map.Remove(id);

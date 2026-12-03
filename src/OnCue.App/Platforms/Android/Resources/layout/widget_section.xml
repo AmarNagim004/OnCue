@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small heading or line inside a widget ("Anytime", "+3 more"). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/section" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingTop="6dp" android:paddingBottom="2dp" android:singleLine="true" android:ellipsize="end"
+    android:textColor="@color/oncue_widget_muted" android:textSize="12sp" android:textStyle="bold" />

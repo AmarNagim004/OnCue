@@ -1,0 +1,40 @@
+@implements IDisposable
+@inject AlarmAccessPrompt Prompt
+@inject OnCue.Core.Alarms.AlarmService Alarms
+@inject IHaptics Haptics
+@*
+    Android, once, right after the first alarm is saved: why "Display over other apps" matters (M25 5h). Without it
+    an alarm that rings while the phone is in use only shows a notification, and leaving the ringing screen gets you
+    out of it.
+*@
+<OcSheet @bind-IsOpen="_open" Title="@L["AppearOnTop_Title"]" FitContent>
+    <div class="appear-on-top">
+        <span class="appear-on-top-icon" aria-hidden="true"><OcAnimatedIcon Name="alarm-ring" Size="32" Loop="true" /></span>
+        <p>@L["AppearOnTop_Body"]</p>
+        <div class="appear-on-top-actions">
+            <OcButton OnClick="AllowAsync">@L["AppearOnTop_Allow"]</OcButton>
+            <OcButton Variant="ButtonVariant.Ghost" OnClick="() => _open = false">@L["AppearOnTop_Later"]</OcButton>
+        </div>
+    </div>
+</OcSheet>
+
+@code {
+    private bool _open;
+
+    protected override void OnInitialized() => Prompt.Requested += OnRequested;
+
+    private void OnRequested() => InvokeAsync(() =>
+    {
+        _open = true;
+        StateHasChanged();
+    });
+
+    private async Task AllowAsync()
+    {
+        Haptics.Play(HapticKind.Selection);
+        _open = false;
+        await Alarms.Scheduler.FixAsync(OnCue.Core.Abstractions.AlarmPermission.AppearOnTop);
+    }
+
+    public void Dispose() => Prompt.Requested -= OnRequested;
+}

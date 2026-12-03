@@ -54,6 +54,8 @@ public sealed class AlarmService
     private RingSession? _test;
     private bool _loaded;
     private Guid? _pendingRing;
+    private bool _rearmedOnce;
+    private volatile bool _screenShowing;
 
     public AlarmService(IKeyValueStore storage, IAlarmScheduler scheduler, ReminderService reminders, TimeProvider clock)
     {
@@ -72,6 +74,23 @@ public sealed class AlarmService
 
     /// <summary>An alarm started ringing: the UI opens the ringing screen.</summary>
     public event Action<Guid>? RingRequested;
+
+    /// <summary>
+    /// The ringing screen is open (set by it). A system alert that sounds while it is, is silenced: the mission is
+    /// on screen. When it isn't, the alert opens the screen instead.
+    /// </summary>
+    public bool ScreenShowing
+    {
+        get => _screenShowing;
+        set
+        {
+            if (_screenShowing != value)
+            {
+                _screenShowing = value;
+                Changed?.Invoke();
+            }
+        }
+    }
 
     public IReadOnlyList<Alarm> Alarms
     {
@@ -427,16 +446,22 @@ public sealed class AlarmService
             {
                 alarms = _alarms.Values.ToList();
                 runtime = _runtime;
-            }
 
-            var style = _scheduler.Style;
-            var rings = AlarmPlanner.Plan(alarms, runtime, now, _clock.LocalTimeZone, TitleOf, style).ToList();
+                // A ring saved by a process that died (closed mid-ring) is still going: the first re-arm of this
+                // process opens its ringing screen, which starts the sound and shows the mission (M25 5.0).
+                if (!_rearmedOnce && ringingNow is null && runtime.Ringing is { } saved && _alarms.ContainsKey(saved))
+                {
+                    ringingNow = saved;
+                }
+
+                _rearmedOnce = true;
+            }
 
             // iOS: keep the ring in progress going until its mission is done.
-            if (style != RingStyle.Single && runtime.Ringing is { } ringing && runtime.RingingSince is { } since && Get(ringing) is { } active)
-            {
-                rings.Insert(0, AlarmPlanner.ActiveRing(active, since, now, TitleOf(active), style, rings));
-            }
+            var style = _scheduler.Style;
+            var active = runtime.Ringing is { } ringing && runtime.RingingSince is not null ? Get(ringing) : null;
+            var rings = AlarmPlanner.PlanWithActive(alarms, runtime, now, _clock.LocalTimeZone, TitleOf, style, active,
+                runtime.RingingSince ?? now).ToList();
 
             await _scheduler.ArmAsync(rings).ConfigureAwait(false);
 
@@ -451,7 +476,7 @@ public sealed class AlarmService
 
             await WriteRuntimeAsync().ConfigureAwait(false);
 
-            var slots = style == RingStyle.NotificationChain ? AlarmPlanner.Slots(rings.Where(r => r.At + r.ChainEvery * r.ChainLength > now).ToList()) : 0;
+            var slots = style == RingStyle.NotificationChain ? AlarmPlanner.Slots(rings.Where(r => r.LastTime + r.ChainEvery > now).ToList()) : 0;
             if (_reminders.ReservedForAlarms != slots)
             {
                 _reminders.ReservedForAlarms = slots;
@@ -559,7 +584,7 @@ public sealed class AlarmService
         {
             var until = new Dictionary<Guid, DateTimeOffset>(_runtime.SnoozedUntil) { [id] = now + TimeSpan.FromMinutes(session.Alarm.Snooze.Minutes) };
             var counts = new Dictionary<Guid, int>(_runtime.SnoozeCount) { [id] = session.SnoozesUsed + 1 };
-            _runtime = _runtime with { SnoozedUntil = until, SnoozeCount = counts, Ringing = null, RingingSince = null };
+            _runtime = WithoutArmed(_runtime, id) with { SnoozedUntil = until, SnoozeCount = counts, Ringing = null, RingingSince = null };
         }
 
         await WriteRuntimeAsync().ConfigureAwait(false);
@@ -586,7 +611,7 @@ public sealed class AlarmService
         List<Alarm> rest = [];
         lock (_sync)
         {
-            _runtime = WithoutSnooze(_runtime, id) with { Ringing = null, RingingSince = null };
+            _runtime = WithoutArmed(WithoutSnooze(_runtime, id), id) with { Ringing = null, RingingSince = null };
 
             // A wake-up mission done means you're up: the rest of that morning's series stays quiet.
             if (session.Alarm is { WakeUp: { } link, Mission.Kind: not MissionKind.None })
@@ -612,13 +637,64 @@ public sealed class AlarmService
         await RearmAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Asks the UI to show the ringing screen again (the user came back from elsewhere while it rings).</summary>
+    /// <summary>
+    /// The app is back in front (or the user came back from elsewhere): a ring that is still going and isn't on
+    /// screen opens its ringing screen again. Platforms call this on every return to the foreground.
+    /// </summary>
+    public void ResumeRing()
+    {
+        if (Current is { } session && !ScreenShowing)
+        {
+            RaiseRing(session.Alarm.Id);
+        }
+    }
+
+    /// <summary>Asks the UI to show the ringing screen (a ring notification or full-screen intent was opened).</summary>
     public void RequestShowRing()
     {
         if (Current is { } session)
         {
             RaiseRing(session.Alarm.Id);
         }
+    }
+
+    /// <summary>
+    /// A ring nobody answered for <see cref="RingGuard.GiveUpAfter"/> ends quietly (Android's ringing service asks;
+    /// re-arming does it too). Returns whether it ended.
+    /// </summary>
+    public async Task<bool> GiveUpStaleRingAsync()
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        var now = _clock.GetUtcNow();
+        bool ended;
+        lock (_sync)
+        {
+            ended = _runtime is { Ringing: not null, RingingSince: { } since } && now - since >= RingGuard.GiveUpAfter;
+            if (ended)
+            {
+                _runtime = WithoutArmed(_runtime, _runtime.Ringing!.Value) with { Ringing = null, RingingSince = null };
+            }
+        }
+
+        if (ended)
+        {
+            await _scheduler.StopRingingAsync().ConfigureAwait(false);
+            await WriteRuntimeAsync().ConfigureAwait(false);
+            await RearmAsync().ConfigureAwait(false);
+        }
+
+        return ended;
+    }
+
+    /// <summary>The ring in progress as <see cref="RingGuard"/> sees it, or null.</summary>
+    public RingState? GuardState()
+    {
+        if (Current is not { } s)
+        {
+            return null;
+        }
+
+        return new RingState(s.Alarm.Id, s.Since, s.Alarm.Mission.Kind != MissionKind.None, s.IsTest);
     }
 
     /// <summary>The alarm a ring asked to show before the UI was ready (cold start). Returns it once.</summary>
@@ -642,10 +718,18 @@ public sealed class AlarmService
         var style = _scheduler.Style;
         lock (_sync)
         {
+            // A ring nobody answered for hours is over (the phone was left at home, or died): it ends quietly.
+            var gaveUp = false;
+            if (_runtime is { Ringing: { } stale, RingingSince: { } started } && now - started >= RingGuard.GiveUpAfter)
+            {
+                _runtime = WithoutArmed(_runtime, stale) with { Ringing = null, RingingSince = null };
+                gaveUp = true;
+            }
+
             // iOS: the latest ring whose chain or follow-ups are still going and that nobody finished in the app is
             // ringing (in a wake-up series that is the later alarm, which may be the one with the mission). A system
             // alarm without a mission was answered on the lock screen: nothing left to do.
-            if (style != RingStyle.Single && _runtime.Ringing is null)
+            if (style != RingStyle.Single && _runtime.Ringing is null && !gaveUp)
             {
                 var going = _runtime.Armed
                     .Where(r => r.Value <= now && _alarms.TryGetValue(r.Key, out var a) && now < r.Value + AlarmPlanner.RingWindow(a, style))
@@ -736,6 +820,12 @@ public sealed class AlarmService
     {
         SnoozedUntil = runtime.SnoozedUntil.Where(s => s.Key != id).ToDictionary(),
         SnoozeCount = runtime.SnoozeCount.Where(s => s.Key != id).ToDictionary(),
+    };
+
+    /// <summary>A ring that was answered: its backup's time mustn't look like a ring still going on the next re-arm.</summary>
+    private static AlarmRuntime WithoutArmed(AlarmRuntime runtime, Guid id) => runtime with
+    {
+        Armed = runtime.Armed.Where(a => a.Key != id).ToDictionary(),
     };
 
     private Task WriteAlarmAsync(Alarm alarm) =>

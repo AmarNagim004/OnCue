@@ -316,4 +316,51 @@ public sealed class PlannerTests
         Assert.Equal(["pinned project", "new general"], _planner.NotesForToday(2).Select(n => n.Title));
         Assert.Empty(_planner.NotesForToday(0));
     }
+
+    [Fact]
+    public async Task A_tick_saved_while_sync_reloads_the_plan_is_not_lost()
+    {
+        var storage = new PausingStore(new InMemoryKeyValueStore());
+        var planner = new PlannerStore(storage, _clock);
+        var task = await planner.SaveTaskAsync(new PlanTask { Title = "Hand in report", Date = Wed });
+
+        // The reload has read the tasks (not yet ticked) and is still reading the rest when the tick is saved.
+        storage.PauseAt = PlannerStore.ProjectsCollection;
+        var reload = planner.ReloadAsync();
+        await storage.Paused.Task;
+        await planner.SetDoneAsync(task.Id, true);
+        storage.Resume();
+        await reload;
+
+        Assert.True(planner.GetTask(task.Id)!.IsDone);
+    }
+
+    /// <summary>Holds the first read of one collection until <see cref="Resume"/>; writes go straight through.</summary>
+    private sealed class PausingStore(IKeyValueStore inner) : IKeyValueStore
+    {
+        private readonly TaskCompletionSource _resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public string? PauseAt { get; set; }
+
+        public TaskCompletionSource Paused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Resume() => _resume.TrySetResult();
+
+        public async Task<IReadOnlyList<string>> GetAllAsync(string collection)
+        {
+            if (collection == PauseAt)
+            {
+                PauseAt = null;
+                Paused.TrySetResult();
+                await _resume.Task;
+            }
+
+            return await inner.GetAllAsync(collection);
+        }
+
+        public Task<IReadOnlyList<KeyValuePair<string, string>>> GetEntriesAsync(string collection) => inner.GetEntriesAsync(collection);
+
+        public Task WriteAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes) =>
+            inner.WriteAsync(collection, puts, deletes);
+    }
 }

@@ -83,7 +83,35 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
             FullScreen = !OperatingSystem.IsAndroidVersionAtLeast(34) || notificationManager.CanUseFullScreenIntent(),
             BatteryUnrestricted = power.IsIgnoringBatteryOptimizations(Ctx.PackageName),
             AppearOnTop = Android.Provider.Settings.CanDrawOverlays(Ctx),
+            MakerKeepAwake = MakerSettings().Any(i => i.ResolveActivity(Ctx.PackageManager!) is not null) ? Maker : null,
         };
+    }
+
+    private static string Maker => (Build.Manufacturer ?? "").ToLowerInvariant() switch
+    {
+        var m when m.Contains("samsung") => "samsung",
+        var m when m.Contains("xiaomi") || m.Contains("redmi") || m.Contains("poco") => "xiaomi",
+        _ => "",
+    };
+
+    /// <summary>The phone maker's screen that keeps apps running (killed apps can't ring), newest first.</summary>
+    private static IEnumerable<Intent> MakerSettings()
+    {
+        static Intent Component(string package, string activity) =>
+            new Intent().SetComponent(new ComponentName(package, activity)).AddFlags(ActivityFlags.NewTask)!;
+
+        switch (Maker)
+        {
+            case "samsung":
+                // Battery → Background usage limits → Never sleeping apps.
+                yield return Component("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity");
+                yield return Component("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity");
+                yield return Component("com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity");
+                break;
+            case "xiaomi":
+                yield return Component("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity");
+                break;
+        }
     }
 
     public async Task<bool> FixAsync(AlarmPermission permission)
@@ -107,6 +135,16 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
                 return Start(new Intent(Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations, package));
             case AlarmPermission.AppearOnTop:
                 return Start(new Intent(Android.Provider.Settings.ActionManageOverlayPermission, package));
+            case AlarmPermission.MakerKeepAwake:
+                foreach (var intent in MakerSettings())
+                {
+                    if (intent.ResolveActivity(Ctx.PackageManager!) is not null && Start(intent))
+                    {
+                        return true;
+                    }
+                }
+
+                return Start(new Intent(Android.Provider.Settings.ActionApplicationDetailsSettings, package));
             case AlarmPermission.Motion:
                 return await new OnCue.Services.MauiMotionSensors().GetStepsAsync(request: true) == SensorAvailability.Available;
             default:
@@ -128,6 +166,8 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
 
     public Task StopRingingAsync()
     {
+        // Core settled the ring (mission done, snoozed): nothing may bring it back, also with the service gone.
+        AlarmRingService.Forget(Ctx);
         AlarmRingService.Current?.StopRinging();
         MainThread.BeginInvokeOnMainThread(() => (Platform.CurrentActivity as MainActivity)?.ShowOverLockScreen(false));
         return Task.CompletedTask;
@@ -238,6 +278,12 @@ public sealed class AlarmSystemReceiver : BroadcastReceiver
             try
             {
                 await alarms.RearmAsync();
+                if (alarms.Current is { IsTest: false })
+                {
+                    // A ring still going before the restart (or the update) rings again (M25 5h).
+                    await alarms.EnsureSoundAsync();
+                }
+
                 if (wakeUp is not null)
                 {
                     // A new time zone moves the wall-clock times of wake-up alarms (the events stay put).
@@ -247,6 +293,12 @@ public sealed class AlarmSystemReceiver : BroadcastReceiver
                 if (reminders is not null)
                 {
                     await reminders.RescheduleAsync();
+                }
+
+                // After a reboot, an update or a new time zone the widgets need a snapshot and their schedule (M25).
+                if (IPlatformApplication.Current?.Services.GetService<OnCue.Core.Widgets.WidgetService>() is { } widgets)
+                {
+                    await widgets.RefreshNowAsync();
                 }
             }
             catch (Exception)
@@ -265,6 +317,11 @@ public sealed class AlarmSystemReceiver : BroadcastReceiver
 /// Rings: plays the alarm sound (alarm audio attributes, so it follows the alarm volume and plays in silent/DND
 /// alarm mode), vibrates, keeps the CPU awake and shows a full-screen notification. Keeps going until the mission
 /// is done in the app (<see cref="StopRinging"/>); leaving the ringing screen doesn't stop it.
+/// <para>
+/// It survives being closed (M25 5h, DECISIONS §33): the ring is saved in preferences, so a sticky restart resumes it;
+/// swiping OnCue away brings the ringing screen straight back; and an exact alarm kept 10 s ahead (pushed every 5 s)
+/// rings again if the process dies. After 30 minutes the sound rests for 5, then rings again (<see cref="RingGuard"/>).
+/// </para>
 /// </summary>
 [Service(Name = "com.oncue.app.AlarmRingService", Exported = false, ForegroundServiceType = ForegroundService.TypeSystemExempted | ForegroundService.TypeMediaPlayback)]
 public sealed class AlarmRingService : Service
@@ -277,11 +334,17 @@ public sealed class AlarmRingService : Service
     public const string ExtraVibrate = "oncue.alarm.vibrate";
     public const string ExtraGradual = "oncue.alarm.gradual";
     public const string ExtraTest = "oncue.alarm.test";
+
+    /// <summary>The ring is brought back (backup alarm, restart): an alarm that is still ringing carries on as it is.</summary>
+    public const string ExtraResume = "oncue.alarm.resume";
+
     public const string Channel = "alarms";
     private const int NotificationId = 0x0A1A;
+    private const int BackupRequestCode = 0x0A1D;
+    private const string RingPrefs = "oncue_ring";
 
-    /// <summary>Safety net: an alarm nobody answers stops after this long (battery).</summary>
-    private static readonly TimeSpan MaxRing = TimeSpan.FromMinutes(30);
+    /// <summary>The wake lock is renewed per sound cycle (30 min on, 5 off).</summary>
+    private static readonly TimeSpan WakeLockFor = RingGuard.MaxSound + RingGuard.Rest;
 
     private MediaPlayer? _player;
     private Vibrator? _vibrator;
@@ -294,7 +357,13 @@ public sealed class AlarmRingService : Service
     private AudioManager? _audio;
     private int? _savedAlarmVolume;
     private Guid _ringingId;
+    private string _title = "";
+    private bool _test;
+    private bool _vibrate;
+    private bool _resting;
+    private DateTimeOffset _since;
     private DateTime _broughtBackAt;
+    private DateTime _backupAt;
 
     public static AlarmRingService? Current { get; private set; }
 
@@ -323,10 +392,28 @@ public sealed class AlarmRingService : Service
             return StartCommandResult.NotSticky;
         }
 
+        if (intent is null)
+        {
+            // A sticky restart after the process was killed mid-ring: resume the saved ring instead of stopping.
+            intent = Saved(this);
+        }
+
         if (intent?.GetStringExtra(ExtraId) is not { } idText || !Guid.TryParse(idText, out var id))
         {
             StopRinging();
             return StartCommandResult.NotSticky;
+        }
+
+        if (intent.GetBooleanExtra(ExtraResume, false) && RingingId == id)
+        {
+            // The backup alarm fired while we still ring (or rest: the phone slept through the end of the rest).
+            if (_resting)
+            {
+                _resting = false;
+                ResumeSound();
+            }
+
+            return StartCommandResult.Sticky;
         }
 
         var title = intent.GetStringExtra(ExtraTitle) ?? Strings.Get("Alarm_DefaultTitle");
@@ -338,9 +425,19 @@ public sealed class AlarmRingService : Service
             StopSound();
             RingingId = id;
             _ringingId = id;
+            _title = title;
+            _test = test;
             _startedAt = DateTime.UtcNow;
-            _gradual = intent.GetBooleanExtra(ExtraGradual, true);
-            StartSound(intent.GetStringExtra(ExtraSound) ?? AlarmSounds.Default, intent.GetBooleanExtra(ExtraVibrate, true));
+            _since = intent.GetLongExtra(ExtraSince, 0) is > 0 and var since ? DateTimeOffset.FromUnixTimeMilliseconds(since) : DateTimeOffset.UtcNow;
+            _gradual = intent.GetBooleanExtra(ExtraGradual, true) && !intent.GetBooleanExtra(ExtraResume, false);
+            var sound = intent.GetStringExtra(ExtraSound) ?? AlarmSounds.Default;
+            _vibrate = intent.GetBooleanExtra(ExtraVibrate, true);
+            if (!test)
+            {
+                Save(this, id, title, sound, _vibrate, _since);
+            }
+
+            StartSound(sound, _vibrate);
         }
 
         if (!test)
@@ -374,9 +471,112 @@ public sealed class AlarmRingService : Service
     public void StopRinging()
     {
         StopSound();
+        CancelBackup(this);
         RingingId = null;
         StopForeground(StopForegroundFlags.Remove);
         StopSelf();
+    }
+
+    /// <summary>
+    /// OnCue was swiped away from recents mid-ring: the ringing screen comes straight back (with "Display over other
+    /// apps") and the full-screen notification is posted again. The service itself keeps ringing.
+    /// </summary>
+    public override void OnTaskRemoved(Intent? rootIntent)
+    {
+        base.OnTaskRemoved(rootIntent);
+        if (RingingId is not { } id || _test
+            || RingGuard.Decide(new RingState(id, _since, HasMission: true, IsTest: false), RingEvent.Terminating, DateTimeOffset.UtcNow, RingPlatform.Android).Kind != RingActionKind.Resume)
+        {
+            return;
+        }
+
+        _broughtBackAt = default;
+        BringBackOnTop();
+        StartForegroundCompat(BuildNotification(id, _title, canSnooze: true));
+    }
+
+    public const string ExtraSince = "oncue.alarm.since";
+
+    /// <summary>The ring in progress, saved so a restarted service can resume it.</summary>
+    private static void Save(Context context, Guid id, string title, string sound, bool vibrate, DateTimeOffset since) =>
+        context.GetSharedPreferences(RingPrefs, FileCreationMode.Private)!.Edit()!
+            .PutString("id", id.ToString())!
+            .PutString("title", title)!
+            .PutString("sound", sound)!
+            .PutBoolean("vibrate", vibrate)!
+            .PutLong("since", since.ToUnixTimeMilliseconds())!
+            .Commit(); // before anything can kill us
+
+    /// <summary>The saved ring as a start intent, or null (none, or too old to mean anything: <see cref="RingGuard.GiveUpAfter"/>).</summary>
+    public static Intent? Saved(Context context)
+    {
+        var prefs = context.GetSharedPreferences(RingPrefs, FileCreationMode.Private)!;
+        if (!Guid.TryParse(prefs.GetString("id", null), out var id))
+        {
+            return null;
+        }
+
+        var since = DateTimeOffset.FromUnixTimeMilliseconds(prefs.GetLong("since", 0));
+        if (RingGuard.Decide(new RingState(id, since, HasMission: true, IsTest: false), RingEvent.ProcessRestart, DateTimeOffset.UtcNow, RingPlatform.Android).Kind == RingActionKind.GiveUp)
+        {
+            Forget(context);
+            return null;
+        }
+
+        return new Intent(context, typeof(AlarmRingService)).SetAction(ActionStart)
+            .PutExtra(ExtraId, id.ToString())
+            .PutExtra(ExtraTitle, prefs.GetString("title", null) ?? Strings.Get("Alarm_DefaultTitle"))
+            .PutExtra(ExtraSound, prefs.GetString("sound", null) ?? AlarmSounds.Default)
+            .PutExtra(ExtraVibrate, prefs.GetBoolean("vibrate", true))
+            .PutExtra(ExtraGradual, false)
+            .PutExtra(ExtraSince, since.ToUnixTimeMilliseconds())
+            .PutExtra(ExtraResume, true)!;
+    }
+
+    /// <summary>The ring is settled (Core stopped it): forget it and its backup alarm.</summary>
+    public static void Forget(Context context)
+    {
+        context.GetSharedPreferences(RingPrefs, FileCreationMode.Private)!.Edit()!.Clear()!.Commit();
+        CancelBackup(context);
+    }
+
+    /// <summary>
+    /// The dead-man's switch: an exact alarm-clock alarm a few seconds ahead that starts the ring again. While we ring
+    /// it's pushed on every few seconds and never fires; if the process dies, it rings within 10 s.
+    /// </summary>
+    private void PushBackup(DateTimeOffset at)
+    {
+        if (Saved(this) is not { } intent)
+        {
+            return;
+        }
+
+        var manager = (AlarmManager)GetSystemService(AlarmService)!;
+        var broadcast = new Intent(this, typeof(AlarmReceiver)).SetAction(AndroidAlarmScheduler.ActionRing)
+            .SetData(Android.Net.Uri.Parse("oncue-alarm://backup"))!
+            .PutExtras(intent)!;
+        var operation = PendingIntent.GetBroadcast(this, BackupRequestCode, broadcast, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        var show = PendingIntent.GetActivity(this, BackupRequestCode + 1, MainActivity.RingIntent(this, _ringingId),
+            PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        try
+        {
+            manager.SetAlarmClock(new AlarmManager.AlarmClockInfo(at.ToUnixTimeMilliseconds(), show), operation);
+        }
+        catch (Java.Lang.SecurityException)
+        {
+            manager.SetAndAllowWhileIdle(AlarmType.RtcWakeup, at.ToUnixTimeMilliseconds(), operation);
+        }
+    }
+
+    private static void CancelBackup(Context context)
+    {
+        var broadcast = new Intent(context, typeof(AlarmReceiver)).SetAction(AndroidAlarmScheduler.ActionRing)
+            .SetData(Android.Net.Uri.Parse("oncue-alarm://backup"));
+        if (PendingIntent.GetBroadcast(context, BackupRequestCode, broadcast, PendingIntentFlags.Immutable | PendingIntentFlags.NoCreate) is { } operation)
+        {
+            ((AlarmManager)context.GetSystemService(AlarmService)!).Cancel(operation);
+            operation.Cancel();
+        }
     }
 
     public override void OnDestroy()
@@ -417,7 +617,8 @@ public sealed class AlarmRingService : Service
     {
         var power = (PowerManager)GetSystemService(PowerService)!;
         _wakeLock = power.NewWakeLock(WakeLockFlags.Partial, "oncue:alarm");
-        _wakeLock?.Acquire((long)MaxRing.TotalMilliseconds);
+        _wakeLock?.SetReferenceCounted(false); // acquiring again renews the timeout
+        _wakeLock?.Acquire((long)WakeLockFor.TotalMilliseconds);
 
         // Like Alarmy: the alarm volume goes to 100 % while it rings and back to what it was afterwards. Turning it
         // down (volume keys outside the ringing screen, the volume panel) is undone on the next tick.
@@ -429,6 +630,107 @@ public sealed class AlarmRingService : Service
         ApplyVolume();
         _player?.Start();
 
+        StartVibrating(vibrate);
+
+        // Volume ramp, duck recovery, the backup alarm and the rest after a long ring.
+        _handler = new Handler(Looper.MainLooper!);
+        _tick = new Java.Lang.Runnable(Tick);
+        _handler.PostDelayed(_tick, 500);
+    }
+
+    private void Tick()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (_test)
+        {
+            // A test from the editor just stops after the longest stretch.
+            if (now - _since > RingGuard.MaxSound)
+            {
+                StopRinging();
+                return;
+            }
+        }
+        else
+        {
+            var action = RingGuard.Decide(new RingState(_ringingId, _since, HasMission: true, IsTest: false), RingEvent.Tick, now, RingPlatform.Android);
+            switch (action.Kind)
+            {
+                case RingActionKind.GiveUp:
+                    // Hours without an answer: nobody is there. End it here and in Core.
+                    Forget(this);
+                    StopRinging();
+                    var alarms = IPlatformApplication.Current?.Services.GetService<AlarmService>();
+                    _ = Task.Run(async () => { if (alarms is not null) await alarms.GiveUpStaleRingAsync(); });
+                    return;
+                case RingActionKind.Rest when action.At is { } until:
+                    if (!_resting)
+                    {
+                        // Half an hour without an answer: the sound rests (a stuck player, a phone left at home), the
+                        // ring doesn't end. The backup alarm brings it back if the process dies meanwhile.
+                        _resting = true;
+                        PauseSound();
+                        PushBackup(until);
+                    }
+
+                    break;
+                default:
+                    if (_resting)
+                    {
+                        _resting = false;
+                        ResumeSound();
+                    }
+
+                    if (DateTime.UtcNow - _backupAt >= RingGuard.AndroidBackupEvery && action.At is { } at)
+                    {
+                        _backupAt = DateTime.UtcNow;
+                        PushBackup(at);
+                    }
+
+                    break;
+            }
+        }
+
+        if (!_resting)
+        {
+            ForceMaxVolume();
+            ApplyVolume();
+            BringBackOnTop();
+        }
+
+        _handler?.PostDelayed(_tick!, 500);
+    }
+
+    private void PauseSound()
+    {
+        try
+        {
+            _player?.Pause();
+        }
+        catch (Java.Lang.IllegalStateException)
+        {
+        }
+
+        _vibrator?.Cancel();
+        _vibrator = null;
+    }
+
+    private void ResumeSound()
+    {
+        _startedAt = DateTime.UtcNow;
+        _wakeLock?.Acquire((long)WakeLockFor.TotalMilliseconds);
+        try
+        {
+            _player?.Start();
+        }
+        catch (Java.Lang.IllegalStateException)
+        {
+        }
+
+        StartVibrating(_vibrate);
+    }
+
+    private void StartVibrating(bool vibrate)
+    {
         if (vibrate)
         {
             _vibrator = OperatingSystem.IsAndroidVersionAtLeast(31)
@@ -448,23 +750,6 @@ public sealed class AlarmRingService : Service
 #pragma warning restore CA1422
             }
         }
-
-        // Volume ramp, duck recovery and the safety stop.
-        _handler = new Handler(Looper.MainLooper!);
-        _tick = new Java.Lang.Runnable(() =>
-        {
-            if (DateTime.UtcNow - _startedAt > MaxRing)
-            {
-                StopRinging();
-                return;
-            }
-
-            ForceMaxVolume();
-            ApplyVolume();
-            BringBackOnTop();
-            _handler?.PostDelayed(_tick!, 500);
-        });
-        _handler.PostDelayed(_tick, 500);
     }
 
     /// <summary>

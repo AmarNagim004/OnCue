@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the launcher's own widget corner radius. -->
+    <dimen name="oc_widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="oc_widget_padding">14dp</dimen>
+</resources>

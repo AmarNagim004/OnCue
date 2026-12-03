@@ -9,7 +9,7 @@ namespace OnCue.UI.Services;
 /// </summary>
 public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService sync, OnCue.Core.Calendars.Manual.ManualEventService manual,
     OnCue.Core.Calendars.Manual.WorkScheduleService schedules, OnCue.Core.Reminders.ReminderService reminders, OnCue.Core.Alarms.AlarmService alarms, OnCue.Core.WakeUp.WakeUpService wakeUp,
-    OnCue.Core.Accounts.AccountService account, OnCue.Core.Planner.PlanRolloverService rollover, TimeProvider clock) : IDisposable
+    OnCue.Core.Accounts.AccountService account, OnCue.Core.Planner.PlanRolloverService rollover, OnCue.Core.Widgets.WidgetService widgets, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMinutes(15);
     private ITimer? _timer;
@@ -35,6 +35,9 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         wakeUp.Start();
         // Unfinished tasks go back to their project when their work/school day is over.
         rollover.Start();
+        // Home-screen widgets follow every change too (debounced), and take what an iOS widget queued.
+        widgets.Start();
+        _ = RefreshWidgetsAsync();
         _timer = clock.CreateTimer(_ => _ = RunDueAsync(), null, Tick, Tick);
     }
 
@@ -47,6 +50,19 @@ public sealed class SyncCoordinator(CalendarStore store, CalendarSyncService syn
         _ = RearmAlarmsAsync();         // settles rings that happened while away (iOS chains)
         wakeUp.RequestRegenerate();     // a new day: roll the wake-up week forward
         rollover.RequestRun();          // days ended while away: unfinished tasks go back to their projects
+        _ = RefreshWidgetsAsync();      // ticks made in a widget, and a fresh snapshot
+    }
+
+    private async Task RefreshWidgetsAsync()
+    {
+        try
+        {
+            await widgets.RefreshNowAsync();
+        }
+        catch (Exception)
+        {
+            // The widgets keep their last snapshot; the next change writes a new one.
+        }
     }
 
     /// <summary>Account sync (M15): loads the link, then pushes and pulls once.</summary>

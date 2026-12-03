@@ -10,10 +10,13 @@
 //                                the new ones; callback(context, failures, lastError)
 //   oncue_alarmkit_stop_alerting stops every alarm that is ringing (the app's own ringing screen takes over)
 //   oncue_alarmkit_observe       callback(comma-separated ids) whenever the set of ringing alarms changes
+//   oncue_widgets_reload         reloads one home-screen widget kind after the app wrote a new snapshot (M25;
+//                                WidgetKit isn't bound in .NET, so it rides along in this bridge)
 //
 // No App Intents: stop/secondary intents stay nil (DECISIONS §17). A mission is enforced with follow-up alarms.
 
 import Foundation
+import WidgetKit
 
 #if canImport(AlarmKit)
 import ActivityKit
@@ -87,6 +90,12 @@ public func oncue_alarmkit_observe(_ callback: @escaping OnCueAlertingCallback) 
         OnCueAlarms.observe(callback)
     }
 #endif
+}
+
+/// "OnCueUpNext", "OnCueAlarm" or "OnCueTasks" (WidgetKind in src/OnCue.Widgets).
+@_cdecl("oncue_widgets_reload")
+public func oncue_widgets_reload(_ kind: UnsafePointer<CChar>) {
+    WidgetCenter.shared.reloadTimelines(ofKind: String(cString: kind))
 }
 
 #if canImport(AlarmKit)

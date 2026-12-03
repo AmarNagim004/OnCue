@@ -8,6 +8,7 @@
 @inject PlanSheetService Sheets
 @inject PlanFilterState Filters
 @inject IHaptics Haptics
+@inject UiInterop Ui
 @using OnCue.Core.Planner
 @*
     The Plan tab: quick add on top; a switch between Today and one project's backlog (its list, or its board for a
@@ -385,6 +386,31 @@ else
         : _todayDone == _todayTotal ? L["Plan_HeroAllDone"]
         : _todayDone == 0 ? L["Plan_HeroStart", _todayTotal - _todayDone]
         : L["Plan_HeroLeft", _todayTotal - _todayDone];
+
+    /// <summary>"Add a task" from the Tasks widget (<c>oncue://open/plan/add</c>): Today's quick add, focused.</summary>
+    [SupplyParameterFromQuery(Name = "add")]
+    public string? Add { get; set; }
+
+    private bool _focusCapture;
+
+    protected override void OnParametersSet()
+    {
+        if (Add is not null)
+        {
+            Filters.View = null;
+            _focusCapture = true;
+            Compute();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusCapture && Planner.IsLoaded)
+        {
+            _focusCapture = false;
+            await Ui.TryInvokeVoidAsync("focusSelector", ".plan-capture .oc-capture-input");
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

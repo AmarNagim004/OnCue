@@ -116,18 +116,83 @@ public class AlarmPlannerTests
         var last = new Alarm { Id = Guid.NewGuid(), Time = new(8, 0), Mission = Math3 };
         var rings = AlarmPlanner.Plan([last, plain, first], new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
 
-        Assert.Equal([2, 1, AlarmPlanner.FollowUps + 1], rings.Select(r => r.ChainLength)); // 07:00 + 07:02, then 07:05 takes over
-        Assert.All(rings, r => Assert.Equal(AlarmPlanner.FollowUpEvery, r.ChainEvery));
-        Assert.Equal([Ams(2026, 12, 1, 7), Ams(2026, 12, 1, 7, 2)], rings[0].ChainTimes());
+        // 07:00 + every 20 s up to 07:04:40, then 07:05 takes over; 08:00 gets what is left of the budget (48 − 3 − 14).
+        Assert.Equal([15, 1, 32], rings.Select(r => r.ChainLength));
+        var chain = rings[0].ChainTimes().ToList();
+        Assert.Equal(Ams(2026, 12, 1, 7), chain[0]);
+        Assert.Equal(Ams(2026, 12, 1, 7) + TimeSpan.FromSeconds(20), chain[1]);
+        Assert.Equal(Ams(2026, 12, 1, 7, 4) + TimeSpan.FromSeconds(40), chain[^1]);
+        Assert.All(chain.Zip(chain.Skip(1)), p => Assert.Equal(TimeSpan.FromSeconds(20), p.Second - p.First));
+    }
+
+    [Fact]
+    public void Follow_ups_come_every_20_seconds_for_5_minutes_then_every_minute_up_to_30()
+    {
+        var offsets = AlarmPlanner.FollowUpOffsets;
+        Assert.Equal(40, offsets.Count);
+        Assert.Equal(TimeSpan.FromSeconds(20), offsets[0]);
+        Assert.Equal(TimeSpan.FromSeconds(280), offsets[13]);
+        Assert.Equal(TimeSpan.FromMinutes(5), offsets[14]);
+        Assert.Equal(TimeSpan.FromMinutes(6), offsets[15]);
+        Assert.Equal(TimeSpan.FromMinutes(30), offsets[^1]);
+
+        var alarm = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3 };
+        Assert.Equal(TimeSpan.FromMinutes(31), AlarmPlanner.RingWindow(alarm, RingStyle.SystemAlarms));
+        Assert.Equal(TimeSpan.Zero, AlarmPlanner.RingWindow(alarm with { Mission = NoMission }, RingStyle.SystemAlarms));
+        Assert.Equal(TimeSpan.Zero, AlarmPlanner.RingWindow(alarm, RingStyle.Single));
+    }
+
+    [Fact]
+    public void System_alarms_arm_every_ring_before_any_follow_ups()
+    {
+        // Ten mission alarms an hour apart: all ten ring (the old planner armed four whole chains and stopped), and
+        // the nearest gets the rest of the budget as follow-ups.
+        var alarms = Enumerable.Range(0, 10).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(6 + i, 30), Mission = Math3 }).ToList();
+        var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
+        Assert.Equal(10, rings.Count);
+        Assert.Equal(AlarmPlanner.MaxSystemAlarms, rings.Sum(r => r.ChainLength));
+        Assert.Equal(AlarmPlanner.MaxSystemAlarms - 9, rings[0].ChainLength);
+        Assert.All(rings.Skip(1), r => Assert.Equal(1, r.ChainLength));
+
+        // Several days: the follow-ups go to the nearest ring first, and the next days still ring.
+        var days = Enumerable.Range(0, 3).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Date = new DateOnly(2026, 12, 1 + i), Mission = Math3 }).ToList();
+        var spread = AlarmPlanner.Plan(days, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
+        Assert.Equal([AlarmPlanner.FollowUps + 1, 6, 1], spread.Select(r => r.ChainLength)); // 48 − 3 firsts = 45: 40, then 5
     }
 
     [Fact]
     public void System_alarms_stop_at_the_budget()
     {
-        var alarms = Enumerable.Range(0, 8).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(6 + i, 30), Mission = Math3 }).ToList();
+        var alarms = Enumerable.Range(0, 60).Select(i => new Alarm { Id = Guid.NewGuid(), Time = new(0, 0), Date = new DateOnly(2026, 12, 2).AddDays(i), Mission = Math3 }).ToList();
         var rings = AlarmPlanner.Plan(alarms, new AlarmRuntime(), Now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms);
-        Assert.Equal(AlarmPlanner.MaxSystemAlarms / (AlarmPlanner.FollowUps + 1), rings.Count);
-        Assert.True(rings.Sum(r => r.ChainLength) <= AlarmPlanner.MaxSystemAlarms);
+        Assert.Equal(AlarmPlanner.MaxSystemAlarms, rings.Count);
+        Assert.All(rings, r => Assert.Equal(1, r.ChainLength));
+    }
+
+    [Fact]
+    public void The_ring_in_progress_keeps_its_backup_20_seconds_ahead_on_a_10_second_grid()
+    {
+        var alarm = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), RepeatDays = [.. Enum.GetValues<DayOfWeek>()], Mission = Math3 };
+        var since = Ams(2026, 12, 1, 7);
+        var now = since + TimeSpan.FromSeconds(63);
+        var rings = AlarmPlanner.PlanWithActive([alarm], new AlarmRuntime(), now, Amsterdam, _ => "Alarm", RingStyle.SystemAlarms, alarm, since);
+
+        var active = Assert.Single(rings, r => r.IsActive);
+        Assert.Same(active, rings[0]);
+        Assert.Equal(since + TimeSpan.FromSeconds(90), active.At); // 07:01:03 + 20 s → 07:01:23, up to the grid: 07:01:30
+        var times = active.ChainTimes().ToList();
+        Assert.Equal(since + TimeSpan.FromSeconds(100), times[1]); // then the follow-ups counted from 07:00
+        Assert.Equal(AlarmPlanner.FollowUps + 1, times.Count);
+        Assert.Equal(0, active.SnoozeMinutes);
+
+        // A re-arm ten seconds later moves the lead only: the follow-ups keep their times (and AlarmKit ids).
+        var later = AlarmPlanner.PlanWithActive([alarm], new AlarmRuntime(), now + TimeSpan.FromSeconds(10), Amsterdam, _ => "Alarm", RingStyle.SystemAlarms, alarm, since);
+        var moved = later[0].ChainTimes().ToList();
+        Assert.Equal(since + TimeSpan.FromSeconds(100), moved[0]);
+        Assert.Equal(times.Skip(2).Take(10), moved.Skip(1).Take(10));
+
+        // Tomorrow's ring still has its first alarm.
+        Assert.Contains(rings, r => !r.IsActive && r.At == Ams(2026, 12, 2, 7));
     }
 
     [Fact]
@@ -153,8 +218,8 @@ public class AlarmPlannerTests
         var moved = AlarmPlanner.Plan([mission with { Time = new(7, 1) }, plain], new AlarmRuntime(), Now, Amsterdam, _ => "Wake up", RingStyle.SystemAlarms);
         Assert.NotEqual(list[0].Id, AlarmPlanner.SystemAlarms(moved, Now, "{0}")[0].Id);
 
-        // Rings in the past are left out: at 07:02, 9 follow-ups are left, plus the 09:00 alarm.
-        Assert.Equal(10, AlarmPlanner.SystemAlarms(rings, Ams(2026, 12, 1, 7, 2), "{0}").Count);
+        // Rings in the past are left out: at 07:02, 8 fast and 26 slow follow-ups are left, plus the 09:00 alarm.
+        Assert.Equal(35, AlarmPlanner.SystemAlarms(rings, Ams(2026, 12, 1, 7, 2), "{0}").Count);
     }
 
     [Fact]
@@ -471,7 +536,7 @@ public class AlarmServiceTests
         await h.Service.SaveAsync(mission);
         await h.Service.SaveAsync(plain);
         Assert.Equal(0, h.Reminders.ReservedForAlarms); // system alarms aren't notifications
-        Assert.Equal(AlarmPlanner.FollowUps + 1, h.Scheduler.Armed.Single(r => r.AlarmId == mission.Id).ChainLength);
+        Assert.Equal(AlarmPlanner.FollowUps, h.Scheduler.Armed.Single(r => r.AlarmId == mission.Id).ChainLength); // the 30:00 one is 07:30's
 
         // 07:03: "Stop" was pressed on the lock screen and the app is opened: the mission is still due.
         h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 3));
@@ -480,7 +545,7 @@ public class AlarmServiceTests
         await h.Service.RearmAsync();
         Assert.Equal(mission.Id, asked);
         var active = Assert.Single(h.Scheduler.Armed, r => r.IsActive);
-        Assert.Equal(Ams(2026, 12, 1, 7, 5), active.At); // rings again if the app is left without finishing
+        Assert.Equal(Ams(2026, 12, 1, 7, 3) + TimeSpan.FromSeconds(20), active.At); // rings again if the app is left without finishing
         await h.Service.CompleteAsync();
         Assert.DoesNotContain(h.Scheduler.Armed, r => r.AlarmId == mission.Id);
 
@@ -611,6 +676,204 @@ public class AlarmServiceTests
 
         Assert.Null(h.Service.Get(quick.Id));
         Assert.NotNull(h.Service.Get(normal.Id));
+    }
+
+    // ---------------------------------------------------------------- M25 5.0: the stuck ring
+
+    [Theory]
+    [InlineData(RingStyle.SystemAlarms)]
+    [InlineData(RingStyle.Single)]
+    public async Task A_ring_saved_by_a_process_that_died_opens_its_ringing_screen_on_the_next_start(RingStyle style)
+    {
+        var h = new Harness();
+        h.Scheduler.Style = style;
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+
+        // OnCue is closed mid-ring; a follow-up rings; OnCue is opened again eight minutes later.
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 8));
+        var restarted = h.Restart();
+        Guid? asked = null;
+        restarted.RingRequested += id => asked = id;
+        await restarted.RearmAsync();
+
+        Assert.Equal(alarm.Id, asked);
+        Assert.Equal(alarm.Id, restarted.TakePendingRing()); // also when the UI subscribes later (cold start)
+        Assert.Equal(alarm.Id, restarted.Current!.Alarm.Id);
+
+        // The screen starts the sound and shows the mission.
+        await restarted.EnsureSoundAsync();
+        Assert.Equal(alarm.Id, h.Scheduler.Ringing!.AlarmId);
+
+        // Later re-arms of the same process don't pull the screen up again by themselves.
+        asked = null;
+        await restarted.RearmAsync();
+        Assert.Null(asked);
+    }
+
+    [Fact]
+    public async Task Resume_ring_raises_the_ring_on_return_unless_its_screen_is_showing()
+    {
+        var h = new Harness();
+        h.Scheduler.Style = RingStyle.SystemAlarms;
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+
+        Guid? asked = null;
+        h.Service.RingRequested += id => asked = id;
+        h.Service.ResumeRing();
+        Assert.Equal(alarm.Id, asked);
+
+        asked = null;
+        h.Service.ScreenShowing = true;
+        h.Service.ResumeRing();
+        Assert.Null(asked);
+
+        // Nothing ringing: nothing to resume.
+        h.Service.ScreenShowing = false;
+        await h.Service.CompleteAsync();
+        h.Service.ResumeRing();
+        Assert.Null(asked);
+    }
+
+    [Fact]
+    public async Task The_follow_ups_end_once_the_mission_is_done_also_after_a_restart()
+    {
+        var h = new Harness();
+        h.Scheduler.Style = RingStyle.SystemAlarms;
+        var alarm = New(7, 0, [.. Enum.GetValues<DayOfWeek>()]);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+        Assert.Contains(h.Scheduler.Armed, r => r.IsActive);
+
+        // Every re-arm (open, resume, refresh) pushes the backup on while the mission is open…
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 20));
+        var restarted = h.Restart();
+        await restarted.RearmAsync();
+        Assert.Equal(Ams(2026, 12, 1, 7, 20) + TimeSpan.FromSeconds(20), Assert.Single(h.Scheduler.Armed, r => r.IsActive).At);
+
+        // …and once it's done, they stop: no active ring, and the next start doesn't bring it back.
+        await restarted.CompleteAsync();
+        Assert.DoesNotContain(h.Scheduler.Armed, r => r.IsActive);
+        Assert.Equal(Ams(2026, 12, 2, 7), Assert.Single(h.Scheduler.Armed).At);
+
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 21));
+        var again = h.Restart();
+        Guid? asked = null;
+        again.RingRequested += id => asked = id;
+        await again.RearmAsync();
+        Assert.Null(asked);
+        Assert.Null(again.Current);
+    }
+
+    [Fact]
+    public async Task A_ring_nobody_answers_for_hours_ends_quietly()
+    {
+        var h = new Harness();
+        h.Scheduler.Style = RingStyle.SystemAlarms;
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7) + RingGuard.GiveUpAfter);
+        var restarted = h.Restart();
+        Guid? asked = null;
+        restarted.RingRequested += id => asked = id;
+        await restarted.RearmAsync();
+        Assert.Null(asked);
+        Assert.Null(restarted.Current);
+        Assert.Empty(h.Scheduler.Armed);
+    }
+
+    [Fact]
+    public async Task A_follow_up_still_alerting_after_the_mission_is_not_taken_for_a_new_ring()
+    {
+        // The mission is done while the backup lead was already due (the app was asleep): the next re-arm mustn't
+        // treat that backup as a ring still going.
+        var h = new Harness();
+        h.Scheduler.Style = RingStyle.SystemAlarms;
+        var alarm = New(7, 0);
+        await h.Service.SaveAsync(alarm);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7));
+        await h.Service.OnRingAsync(alarm.Id);
+        h.Clock.SetUtcNow(Ams(2026, 12, 1, 7, 2));
+        await h.Service.CompleteAsync();
+
+        Guid? asked = null;
+        h.Service.RingRequested += id => asked = id;
+        await h.Service.RearmAsync();
+        Assert.Null(asked);
+        Assert.Null(h.Service.Current);
+    }
+}
+
+public class RingGuardTests
+{
+    private static readonly DateTimeOffset Since = Ams(2026, 12, 1, 7);
+    private static readonly RingState Mission = new(Guid.NewGuid(), Since, HasMission: true, IsTest: false);
+
+    [Fact]
+    public void Slide_to_stop_without_the_mission_brings_the_alert_back_in_3_seconds()
+    {
+        var now = Since + TimeSpan.FromMinutes(1);
+        Assert.Equal(new RingAction(RingActionKind.AlertAgain, now + TimeSpan.FromSeconds(3)), RingGuard.Decide(Mission, RingEvent.AlertStopped, now, RingPlatform.Ios));
+
+        // A plain alarm is stopped by the system Stop, as before.
+        Assert.Equal(RingAction.None, RingGuard.Decide(Mission with { HasMission = false }, RingEvent.AlertStopped, now, RingPlatform.Ios));
+    }
+
+    [Fact]
+    public void Done_snoozed_and_test_rings_need_nothing()
+    {
+        var now = Since + TimeSpan.FromMinutes(1);
+        foreach (var e in Enum.GetValues<RingEvent>())
+        {
+            Assert.Equal(RingAction.None, RingGuard.Decide(Mission with { Done = true }, e, now, RingPlatform.Ios));
+            Assert.Equal(RingAction.None, RingGuard.Decide(Mission with { Snoozed = true }, e, now, RingPlatform.Android));
+            Assert.Equal(RingAction.None, RingGuard.Decide(Mission with { IsTest = true }, e, now, RingPlatform.Android));
+        }
+    }
+
+    [Fact]
+    public void Closing_the_app_mid_ring_rings_again()
+    {
+        var now = Since + TimeSpan.FromMinutes(2);
+        Assert.Equal(new RingAction(RingActionKind.AlertAgain, now + RingGuard.AgainAfter), RingGuard.Decide(Mission, RingEvent.Terminating, now, RingPlatform.Ios));
+        Assert.Equal(RingActionKind.Resume, RingGuard.Decide(Mission, RingEvent.Terminating, now, RingPlatform.Android).Kind);
+        Assert.Equal(RingActionKind.Resume, RingGuard.Decide(Mission, RingEvent.ProcessRestart, now, RingPlatform.Android).Kind);
+    }
+
+    [Fact]
+    public void Ticks_keep_the_backup_ahead_per_platform()
+    {
+        var now = Since + TimeSpan.FromMinutes(3);
+        Assert.Equal(new RingAction(RingActionKind.KeepBackup, now + TimeSpan.FromSeconds(20)), RingGuard.Decide(Mission, RingEvent.Tick, now, RingPlatform.Ios));
+        Assert.Equal(new RingAction(RingActionKind.KeepBackup, now + TimeSpan.FromSeconds(10)), RingGuard.Decide(Mission, RingEvent.Tick, now, RingPlatform.Android));
+    }
+
+    [Fact]
+    public void After_30_minutes_the_sound_rests_5_minutes_then_rings_again()
+    {
+        var resting = Since + TimeSpan.FromMinutes(31);
+        Assert.Equal(new RingAction(RingActionKind.Rest, Since + TimeSpan.FromMinutes(35)), RingGuard.Decide(Mission, RingEvent.Tick, resting, RingPlatform.Android));
+        Assert.Equal(RingActionKind.Rest, RingGuard.Decide(Mission, RingEvent.ProcessRestart, resting, RingPlatform.Android).Kind);
+        Assert.Equal(RingActionKind.KeepBackup, RingGuard.Decide(Mission, RingEvent.Tick, Since + TimeSpan.FromMinutes(35), RingPlatform.Android).Kind);
+        Assert.True(RingGuard.IsResting(Since, Since + TimeSpan.FromMinutes(66), out var until));
+        Assert.Equal(Since + TimeSpan.FromMinutes(70), until);
+        Assert.False(RingGuard.IsResting(Since, Since + TimeSpan.FromMinutes(29), out _));
+    }
+
+    [Fact]
+    public void After_hours_the_ring_gives_up()
+    {
+        Assert.Equal(RingActionKind.GiveUp, RingGuard.Decide(Mission, RingEvent.Tick, Since + RingGuard.GiveUpAfter, RingPlatform.Android).Kind);
+        Assert.Equal(RingActionKind.GiveUp, RingGuard.Decide(Mission, RingEvent.ProcessRestart, Since + TimeSpan.FromHours(5), RingPlatform.Ios).Kind);
     }
 }
 

@@ -160,6 +160,9 @@
             return;
         }
 
+        // A system alert that sounds now is silenced: the mission is on screen (M25 5.0).
+        Alarms.ScreenShowing = true;
+
         var shake = Platform.IsNative ? Sensors.Shake : SensorAvailability.Unsupported;
         var steps = _session.Alarm.Mission.Kind == MissionKind.Steps ? await Sensors.GetStepsAsync(request: false) : SensorAvailability.Available;
         _mission = MissionResolver.Resolve(_session.Alarm.Mission, steps, shake);
@@ -263,6 +266,7 @@
 
     public void Dispose()
     {
+        Alarms.ScreenShowing = false;
         Alarms.Changed -= OnAlarmsChanged;
         _backHandler?.Dispose();
         _clock?.Dispose();

@@ -120,6 +120,12 @@ internal static class IosIntegration
 
     public static bool OpenUrl(NSUrl url)
     {
+        // A widget tap (oncue://open/...). Anything else with our scheme (oncue://auth) isn't ours to take.
+        if (url.Scheme == OnCue.Core.Widgets.AppLink.Scheme)
+        {
+            return IPlatformApplication.Current?.Services.GetService<AppLinks>()?.Open(url.AbsoluteString) ?? false;
+        }
+
         var incoming = IPlatformApplication.Current?.Services.GetService<IncomingImports>();
         if (incoming is null)
         {

@@ -28,6 +28,11 @@ public class MainActivity : MauiAppCompatActivity
     public static Intent ShowAlarmsIntent(Context context) =>
         new Intent(context, typeof(MainActivity)).AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop)!;
 
+    /// <summary>A widget tap (M25): opens <paramref name="link"/> (oncue://open/...) in OnCue.</summary>
+    public static Intent LinkIntent(Context context, string link) =>
+        new Intent(context, typeof(MainActivity)).SetAction(Intent.ActionView).SetData(Android.Net.Uri.Parse(link))
+            .AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop)!;
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         HandleRing(Intent); // before the window is shown, so it appears over the lock screen straight away
@@ -43,6 +48,16 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnStart();
         IsVisible = true;
+    }
+
+    /// <summary>
+    /// Back in OnCue while a ring is going (also one saved by a process that died, M25 5.0): its ringing screen
+    /// opens again, which brings the sound back if the ringing service is gone.
+    /// </summary>
+    protected override void OnResume()
+    {
+        base.OnResume();
+        IPlatformApplication.Current?.Services.GetService<OnCue.Core.Alarms.AlarmService>()?.ResumeRing();
     }
 
     protected override void OnStop()

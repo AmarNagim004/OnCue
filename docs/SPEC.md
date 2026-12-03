@@ -150,6 +150,7 @@ Added after the first iPhone builds (the user's requests):
 22. Icons and motion: OnCue's own icon pack v2 and its animations.
 23. Task reminders: reminders and repeats on tasks, as in a phone's Reminders app.
 24. Phone feedback, round 2: alarm marks on events and their alarm changed per event or series, events marked online, the next alarm, tasks and notes on Today, automatic alarms on their own page, readable descriptions with links, and fixes (page change over the tab bar, the now-line, scrolling with the keyboard up).
+25. Widgets and alarms that are hard to silence: home-screen widgets on both phones (Up next with the room, Next alarm, Tasks with a check to tick one off), links from a widget into the app, and alarms that come back when they're stopped, swiped away or turned down before the mission is done.
 After each milestone: builds for Android, iOS and web; tests pass; a short changelog; and a manual test checklist for physical devices (alarms and notifications must be tested on real phones).
 
 ## 12. Tests (xUnit)

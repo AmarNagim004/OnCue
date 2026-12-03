@@ -16,9 +16,10 @@ namespace OnCue;
 /// moment only, and can't stop it), until the alarm is stopped in OnCue. A notification on the lock screen and as a
 /// banner every half minute leads back to the ringing screen; iOS lets no app draw over others.
 /// <para>
-/// A few seconds before the ring OnCue claims it: the system alarm (AlarmKit) or notification chain for that ring is
-/// cancelled. While OnCue rings, the backup (AlarmKit follow-up or chain) is kept a minute or more ahead, so if OnCue
-/// is closed mid-ring (swiped away) the system alarm takes over within two minutes. If OnCue isn't running at the
+/// A few seconds before the ring OnCue claims it. With notification chains the chain for that ring is cancelled; a
+/// system alarm (AlarmKit) stays, so its full-screen alert shows on the lock screen too (M25 5a). While OnCue rings,
+/// the backup (AlarmKit follow-up or chain) is kept 20 s ahead and pushed on every 10 s, so if OnCue is closed
+/// mid-ring the system alarm takes over within 20 s (3 s when iOS says it's closing). If OnCue isn't running at the
 /// alarm's time (swiped away, phone restarted), nothing is claimed and the system alarm or notifications ring as before.
 /// </para>
 /// </summary>
@@ -27,11 +28,13 @@ internal sealed partial class IosAlarmScheduler
     /// <summary>How long before a ring OnCue takes it over from the system alarm.</summary>
     private static readonly TimeSpan ClaimLead = TimeSpan.FromSeconds(5);
 
-    /// <summary>While OnCue rings, the system backup for the ring stays at least this far ahead.</summary>
-    private static readonly TimeSpan InAppBackupLead = TimeSpan.FromSeconds(90);
+    /// <summary>While OnCue rings, the system backup for the ring stays at least this far ahead…</summary>
+    private static readonly TimeSpan InAppBackupLead = RingGuard.IosBackupLead;
 
     private static readonly TimeSpan NudgeEvery = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan RearmEvery = TimeSpan.FromSeconds(60);
+
+    /// <summary>…pushed on this often (only while OnCue rings), so a kill without warning is silent for 20 s at most.</summary>
+    private static readonly TimeSpan RearmEvery = RingGuard.IosBackupEvery;
 
     /// <summary>Long waits are re-checked against the clock (timers can drift while the phone sleeps).</summary>
     private static readonly TimeSpan MaxTimerWait = TimeSpan.FromMinutes(1);
@@ -113,12 +116,11 @@ internal sealed partial class IosAlarmScheduler
         _background = false;
         StopKeepAlive();
         ClearNudge();
-        if (_ringing is not null && !_ringingTest)
-        {
-            // Back in OnCue while it rings: straight to the ringing screen.
-            IPlatformApplication.Current?.Services.GetService<AlarmService>()?.RequestShowRing();
-        }
-        else if (_ringing is null && _preview is null)
+
+        // Back in OnCue while a ring is going (also one saved by a process that died, M25 5.0): straight to the
+        // ringing screen, which starts the sound and shows the mission.
+        IPlatformApplication.Current?.Services.GetService<AlarmService>()?.ResumeRing();
+        if (_ringing is null && _preview is null)
         {
             AVAudioSession.SharedInstance().SetActive(false, AVAudioSessionSetActiveOptions.NotifyOthersOnDeactivation, out _);
         }
@@ -130,7 +132,19 @@ internal sealed partial class IosAlarmScheduler
     /// </summary>
     private void OnTerminate()
     {
-        if (!HasUpcoming && (_ringing is null || _ringingTest))
+        // Mid-ring without the mission done: the system alert comes back in 3 s (M25 5e). A kill without this call
+        // (memory, a crash) is covered by the backup kept 20 s ahead.
+        var again = Task.CompletedTask;
+        if (Style == RingStyle.SystemAlarms
+            && IPlatformApplication.Current?.Services.GetService<AlarmService>() is { } alarms
+            && alarms.GuardState() is { } state && alarms.Get(state.AlarmId) is { } alarm
+            && RingGuard.Decide(state, RingEvent.Terminating, DateTimeOffset.UtcNow, RingPlatform.Ios) is { Kind: RingActionKind.AlertAgain, At: { } at })
+        {
+            var title = alarms.TitleOf(alarm);
+            again = Task.Run(() => AlertAgainAsync(alarm, title, at));
+        }
+
+        if (!HasUpcoming && (_ringing is null || _ringingTest) && again.IsCompleted)
         {
             return;
         }
@@ -146,8 +160,8 @@ internal sealed partial class IosAlarmScheduler
 
         try
         {
-            // The process ends right after this returns: wait (briefly) for iOS to take the request.
-            Task.Run(() => LocalNotificationCenter.Current.Show(request)).Wait(TimeSpan.FromSeconds(2));
+            // The process ends right after this returns: wait (briefly) for iOS to take both requests.
+            Task.WhenAll(again, Task.Run(() => LocalNotificationCenter.Current.Show(request))).Wait(TimeSpan.FromSeconds(2));
         }
         catch (Exception)
         {

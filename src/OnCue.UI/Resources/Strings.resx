@@ -432,8 +432,25 @@
   <data name="AlarmPerm_SystemAlarmsHint" xml:space="preserve"><value>Allow alarms for OnCue so they ring in silent mode and Focus, with the alarm screen on your lock screen.</value></data>
   <data name="AlarmPerm_AppearOnTop" xml:space="preserve"><value>A ringing alarm can't come back on top</value></data>
   <data name="AlarmPerm_AppearOnTopHint" xml:space="preserve"><value>Allow "Display over other apps" so the ringing screen comes back if you leave it before the alarm is stopped.</value></data>
+  <data name="Alarms_RingsAsSystem" xml:space="preserve"><value>Alarms ring as system alarms</value></data>
+  <data name="Alarms_RingsAsNotifications" xml:space="preserve"><value>Alarms ring as notifications</value></data>
+  <data name="Alarms_RingModeAbout" xml:space="preserve"><value>How alarms ring</value></data>
+  <data name="Alarms_RingMode_Allowed" xml:space="preserve"><value>OnCue may set system alarms: they show full screen on the lock screen and ring through silent mode and Focus. Stopped before the mission is done, they come back within seconds while OnCue runs, and every 20 seconds when it doesn&apos;t.</value></data>
+  <data name="Alarms_RingMode_NotAsked" xml:space="preserve"><value>OnCue hasn&apos;t asked for alarms yet. Tap Fix above to allow them; until then alarms arrive as notifications, which don&apos;t ring in silent mode or Focus.</value></data>
+  <data name="Alarms_RingMode_Denied" xml:space="preserve"><value>Alarms are turned off for OnCue in the Settings app, so they arrive as notifications, which don&apos;t ring in silent mode or Focus. Turn Alarms on in OnCue&apos;s settings.</value></data>
+  <data name="Alarms_RingMode_OsTooOld" xml:space="preserve"><value>System alarms need iOS 26 or later. On this iPhone, alarms arrive as notifications, which don&apos;t ring in silent mode or Focus.</value></data>
+  <data name="Alarms_RingMode_NotInBuild" xml:space="preserve"><value>This build of OnCue doesn&apos;t include system alarms, so alarms arrive as notifications, which don&apos;t ring in silent mode or Focus.</value></data>
+  <data name="AlarmPerm_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="AlarmPerm_Maker_samsung" xml:space="preserve"><value>Keep OnCue awake on Samsung</value></data>
+  <data name="AlarmPerm_Maker_samsungHint" xml:space="preserve"><value>Samsung can close apps to save battery. Add OnCue to Never sleeping apps (Battery → Background usage limits).</value></data>
+  <data name="AlarmPerm_Maker_xiaomi" xml:space="preserve"><value>Let OnCue start by itself</value></data>
+  <data name="AlarmPerm_Maker_xiaomiHint" xml:space="preserve"><value>Xiaomi phones close apps that aren&apos;t allowed to autostart. Turn on Autostart for OnCue.</value></data>
+  <data name="AppearOnTop_Title" xml:space="preserve"><value>Let alarms come back on top</value></data>
+  <data name="AppearOnTop_Body" xml:space="preserve"><value>Without &quot;Display over other apps&quot;, an alarm that rings while you use your phone only shows a notification, and leaving the ringing screen gets you out of it. With it, the ringing screen opens at once and comes back until the alarm is stopped.</value></data>
+  <data name="AppearOnTop_Allow" xml:space="preserve"><value>Allow</value></data>
+  <data name="AppearOnTop_Later" xml:space="preserve"><value>Not now</value></data>
   <data name="Alarm_FollowUpTitle" xml:space="preserve"><value>{0} · finish your mission in OnCue</value></data>
-  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Leave OnCue open in the background (don't swipe it away): then alarms ring at full volume, also in silent mode, and the volume buttons can't silence them. If OnCue was closed, they ring as system alarms instead. If you tap Stop before finishing the mission, the alarm rings again every {0} minutes until you finish it in OnCue.</value></data>
+  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Alarms ring as system alarms: full screen on the lock screen, also in silent mode. Leave OnCue open in the background (don&apos;t swipe it away): then it also rings at full volume, and if you stop an alarm before finishing the mission, it comes back within seconds. If OnCue was closed, the alarm rings again every 20 seconds until you finish the mission in OnCue.</value></data>
   <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Alarm</value></data>
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tap to stop</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue and finish your mission to stop the alarm.</value></data>
@@ -522,6 +539,9 @@
   <data name="Ring_NothingRinging" xml:space="preserve"><value>No alarm is ringing.</value></data>
   <data name="Ring_DoneLead" xml:space="preserve"><value>Alarm stopped. Have a good day.</value></data>
   <data name="Ring_DoneGo" xml:space="preserve"><value>Go to Today</value></data>
+  <data name="Ring_StillOn" xml:space="preserve"><value>Your alarm is still on</value></data>
+  <data name="Ring_StillOnMission" xml:space="preserve"><value>Finish the mission</value></data>
+  <data name="Ring_StillOnStop" xml:space="preserve"><value>Stop it</value></data>
   <data name="Settings_WakeUpHint" xml:space="preserve"><value>Alarms before your first event</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatic follows your device: {0}.</value></data>
@@ -923,6 +943,7 @@
   <data name="Plan_CaptureProjectSet" xml:space="preserve"><value>Project: {0}</value></data>
   <data name="Plan_CaptureNoProject" xml:space="preserve"><value>No project</value></data>
   <data name="Plan_CarriedToast" xml:space="preserve"><value>Not finished, back in their project: {0}</value></data>
+  <data name="Task_RepeatToast" xml:space="preserve"><value>Done. It repeats, next one: {0}</value></data>
   <data name="Task_CarriedFrom" xml:space="preserve"><value>Not finished: {0}</value></data>
   <data name="Task_CarriedBack" xml:space="preserve"><value>Planned: {0}. Not finished, so it went back to the project; pick a day to plan it again.</value></data>
   <data name="Task_ProjectHintNone" xml:space="preserve"><value>In a project, a task that isn't done when its day is over goes back to that project.</value></data>
@@ -1109,4 +1130,28 @@
   <data name="Today_AlarmOff" xml:space="preserve"><value>Alarm off</value></data>
   <data name="Today_AllNotes" xml:space="preserve"><value>All notes ({0})</value></data>
   <data name="Plan_MoreTasks" xml:space="preserve"><value>{0} more</value></data>
+  <data name="Widget_NothingMoreToday" xml:space="preserve"><value>Nothing more today</value></data>
+  <data name="Widget_NothingPlanned" xml:space="preserve"><value>Nothing planned</value></data>
+  <data name="Widget_NowUntil" xml:space="preserve"><value>Now · until {0}</value></data>
+  <data name="Widget_InTime" xml:space="preserve"><value>in {0}</value></data>
+  <data name="Widget_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Widget_Hours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="Widget_TasksToday" xml:space="preserve"><value>{0} tasks today</value></data>
+  <data name="Widget_TaskToday" xml:space="preserve"><value>1 task today</value></data>
+  <data name="Widget_More" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Widget_Anytime" xml:space="preserve"><value>Anytime</value></data>
+  <data name="Widget_NoAlarms" xml:space="preserve"><value>No alarms set</value></data>
+  <data name="Widget_NoTasks" xml:space="preserve"><value>No tasks today</value></data>
+  <data name="Widget_AddCalendar" xml:space="preserve"><value>Add a calendar</value></data>
+  <data name="Widget_OpenOnce" xml:space="preserve"><value>Open OnCue once</value></data>
+  <data name="Widget_Stale" xml:space="preserve"><value>Open OnCue to update</value></data>
+  <data name="Widget_Skipped" xml:space="preserve"><value>{0} skipped</value></data>
+  <data name="Widget_DayStartsWith" xml:space="preserve"><value>Your day starts with {0} at {1}</value></data>
+  <data name="Widget_AddTask" xml:space="preserve"><value>Add a task</value></data>
+  <data name="Widget_UpNextName" xml:space="preserve"><value>Up next</value></data>
+  <data name="Widget_UpNextDescription" xml:space="preserve"><value>Your current or next class or event, with its room.</value></data>
+  <data name="Widget_AlarmName" xml:space="preserve"><value>Next alarm</value></data>
+  <data name="Widget_AlarmDescription" xml:space="preserve"><value>When your next alarm rings.</value></data>
+  <data name="Widget_TasksName" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Widget_TasksDescription" xml:space="preserve"><value>Today&apos;s tasks. Tap the circle to tick one off.</value></data>
 </root>

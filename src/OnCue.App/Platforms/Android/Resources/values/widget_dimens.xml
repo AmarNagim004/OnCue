@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="oc_widget_radius">20dp</dimen>
+    <dimen name="oc_widget_padding">14dp</dimen>
+</resources>

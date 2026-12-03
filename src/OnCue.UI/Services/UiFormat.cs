@@ -104,13 +104,8 @@ public static class UiFormat
     }
 
     /// <summary>When an alarm rings, short: "Today", "Tomorrow", the weekday within six days ("Tuesday"), else "Tue 15 Dec".</summary>
-    public static string AlarmDay(DateOnly date, DateOnly today, IStringLocalizer<Strings> L)
-    {
-        if (date == today) return L["Day_Today"];
-        if (date == today.AddDays(1)) return L["Day_Tomorrow"];
-        if (date > today && date <= today.AddDays(6)) return Capitalize(date.ToString("dddd", CultureInfo.CurrentCulture));
-        return Capitalize(date.ToString("ddd d MMM", CultureInfo.CurrentCulture));
-    }
+    public static string AlarmDay(DateOnly date, DateOnly today, IStringLocalizer<Strings> L) =>
+        DayLabel.AlarmDay(date, today, L["Day_Today"], L["Day_Tomorrow"], CultureInfo.CurrentCulture); // shared with the widgets
 
     /// <summary>A date span for headers: "8–14 March 2027", "29 March – 4 April 2027", "28 Dec 2026 – 3 Jan 2027".</summary>
     public static string DateRange(DateOnly from, DateOnly to)

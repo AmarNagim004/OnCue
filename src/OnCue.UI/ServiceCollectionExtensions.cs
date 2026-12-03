@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<CalendarImportService>();
         services.TryAddSingleton<SyncCoordinator>();
         services.TryAddSingleton<IncomingImports>();
+        services.TryAddSingleton<AppLinks>();
         services.TryAddSingleton<OnCue.Core.Calendars.Manual.ManualEventService>();
         services.TryAddSingleton<OnCue.Core.Calendars.Manual.WorkScheduleService>();
         services.TryAddSingleton(sp => new OnCue.Core.Reminders.ReminderService(
@@ -70,6 +71,21 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<OnCue.Core.Planner.PlannerStore>();
         services.TryAddSingleton<OnCue.Core.Planner.PlanRolloverService>();
 
+        // Home-screen widgets (M25): the snapshot the phones' widgets draw. The heads register their IWidgetHost.
+        services.TryAddSingleton<OnCue.Core.Abstractions.IWidgetHost, OnCue.Core.Abstractions.NoWidgets>();
+        services.TryAddSingleton(sp => new OnCue.Core.Widgets.WidgetService(
+            sp.GetRequiredService<CalendarStore>(),
+            sp.GetRequiredService<OnCue.Core.Alarms.AlarmService>(),
+            sp.GetRequiredService<OnCue.Core.WakeUp.WakeUpService>(),
+            sp.GetRequiredService<OnCue.Core.Planner.PlannerStore>(),
+            sp.GetRequiredService<OnCue.Core.Abstractions.IWidgetHost>(),
+            sp.GetRequiredService<TimeProvider>())
+        {
+            Texts = LocalizedTexts.Widgets(sp.GetRequiredService<IStringLocalizer<Strings>>()),
+            Where = LocalizedTexts.Reminders(sp.GetRequiredService<IStringLocalizer<Strings>>()),
+            Culture = System.Globalization.CultureInfo.CurrentCulture,
+        });
+
         // Accounts and sync (M15)
         services.TryAddSingleton(_ => new OnCue.Core.Accounts.AccountApi(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }));
         services.TryAddSingleton<OnCue.Core.Accounts.AccountService>();
@@ -83,6 +99,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<PlanSheetService>();
         services.TryAddScoped<PlanFilterState>();
         services.TryAddScoped<CalendarViewState>();
+        services.TryAddScoped<AlarmAccessPrompt>();
         services.TryAddScoped<ShellService>();
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();

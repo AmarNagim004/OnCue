@@ -1,0 +1,7 @@
+# now|upNext|when|nothingMoreToday|alarmTime|alarmDay|skip|nextRefresh
+1796110500|Web App. Development|Now · until 09:30|0|08:00|Tomorrow|Today skipped|1796113800
+1796114280|Databases|in 22 min|0|08:00|Tomorrow|Today skipped|1796114340
+1796121180|Project meeting|in 1 h 30 min|0|08:00|Tomorrow|Today skipped|1796121300
+1796124030|Project meeting|in 40 min|0|08:00|Tomorrow|Today skipped|1796124060
+1796130300|||1|08:00|Tomorrow|Today skipped|1796166000
+1796167800|||1|08:00|Today||1796169600

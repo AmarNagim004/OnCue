@@ -21,7 +21,7 @@
         @if (Platform.CanRingAlarms && Platform.Platform == AppPlatform.iOS)
         {
             @* Was a paragraph on top; the user asked for it to go, so it sits behind the i (DECISIONS §30). *@
-            <OcInfo About="@L["Alarms_IosAbout"]" Text="@(Alarms.Scheduler.Style == RingStyle.SystemAlarms ? L["Alarms_IosSystemNote", AlarmPlanner.FollowUpEvery.TotalMinutes] : L["Alarms_IosNote"])" />
+            <OcInfo About="@L["Alarms_IosAbout"]" Text="@(Alarms.Scheduler.Style == RingStyle.SystemAlarms ? L["Alarms_IosSystemNote"] : L["Alarms_IosNote"])" />
         }
         <OcIconButton Icon="plus" Label="@L["Alarms_EmptyAction"]" OnClick="New" Class="alarms-add-desktop" />
     </Actions>
@@ -50,6 +50,31 @@
             <span>@L[$"AlarmPerm_{p}Hint"]</span>
         </span>
         <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Tonal" OnClick="() => FixAsync(p)">@L["AlarmPerm_Fix"]</OcButton>
+    </OcCard>
+}
+
+@if (_permissions?.SystemAlarmState is { } state && state != SystemAlarmState.NotApplicable)
+{
+    @* iPhone: how alarms ring here, so a phone stuck on notifications is visible (M25 5a). The why is behind the i. *@
+    <div class="alarms-mode @(state == SystemAlarmState.Allowed ? "is-system" : "is-notifications")">
+        <OcIcon Name="@(state == SystemAlarmState.Allowed ? "alarm" : "bell")" Size="16" />
+        <span class="oc-info-row">
+            <span>@(state == SystemAlarmState.Allowed ? L["Alarms_RingsAsSystem"] : L["Alarms_RingsAsNotifications"])</span>
+            <OcInfo About="@L["Alarms_RingModeAbout"]" Text="@L[$"Alarms_RingMode_{state}"]" />
+        </span>
+    </div>
+}
+
+@if (_permissions?.MakerKeepAwake is { } maker && Alarms.Alarms.Any(a => a.Enabled))
+{
+    @* Android phones that close apps for battery: the maker's own setting (it can't be read, so it's offered). *@
+    <OcCard Flat Class="alarms-problem alarms-maker">
+        <span class="alarms-problem-icon"><OcIcon Name="smartphone" Size="20" /></span>
+        <span class="alarms-problem-text">
+            <strong>@L[$"AlarmPerm_Maker_{maker}"]</strong>
+            <span>@L[$"AlarmPerm_Maker_{maker}Hint"]</span>
+        </span>
+        <OcButton Size="ButtonSize.Sm" Variant="ButtonVariant.Tonal" OnClick="() => FixAsync(AlarmPermission.MakerKeepAwake)">@L["AlarmPerm_Open"]</OcButton>
     </OcCard>
 }
 
@@ -136,6 +161,7 @@ else
 @code {
     private bool _loaded;
     private List<AlarmPermission> _problems = [];
+    private AlarmPermissions? _permissions;
     private ITimer? _tick;
     private readonly Dictionary<Guid, int> _rings = []; // times an alarm was switched on here: its icon rings once each time
 
@@ -160,13 +186,14 @@ else
 
     private async Task RefreshProblemsAsync()
     {
-        if (!Platform.CanRingAlarms || Alarms.Alarms.All(a => !a.Enabled))
+        if (!Platform.CanRingAlarms)
         {
             _problems = [];
             return;
         }
 
-        _problems = (await Alarms.Scheduler.GetPermissionsAsync()).Problems.ToList();
+        _permissions = await Alarms.Scheduler.GetPermissionsAsync();
+        _problems = Alarms.Alarms.Any(a => a.Enabled) ? _permissions.Problems.ToList() : [];
     }
 
     private async Task ToggleAsync(Alarm alarm, bool on)

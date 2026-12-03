@@ -1,0 +1,43 @@
+# The widget extension (M25), as an XcodeGen spec: build.sh generates the Xcode project from it (nothing generated is
+# committed). Xcode rather than swiftc (DECISIONS §17's choice for the AlarmKit bridge) because an extension needs
+# an asset catalog, localised strings and App Intents metadata, which only Xcode's build produces (DECISIONS §33).
+name: OnCueWidgets
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: "NO"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: "NO"
+targets:
+  OnCueWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.oncue.app.widgets
+        PRODUCT_NAME: OnCueWidgets
+        MARKETING_VERSION: "$(ONCUE_VERSION)"
+        CURRENT_PROJECT_VERSION: "$(ONCUE_BUILD)"
+        CODE_SIGN_ENTITLEMENTS: OnCueWidgets.entitlements
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: ""
+        SKIP_INSTALL: "YES"
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: OnCue
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, nl]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

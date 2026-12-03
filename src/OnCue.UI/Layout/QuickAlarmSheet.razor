@@ -2,6 +2,7 @@
 @using OnCue.Core.Alarms
 @inject AlarmService Alarms
 @inject IPlatformInfo Platform
+@inject AlarmAccessPrompt AccessPrompt
 @inject INotificationScheduler Notifications
 @inject ToastService Toasts
 @inject TimeProvider Clock
@@ -100,7 +101,7 @@
         {
             var alarm = await Alarms.AddQuickAsync(_total);
             await Close();
-            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications);
+            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications, AccessPrompt);
             Haptics.Play(HapticKind.Success);
             Toasts.Show(L["QuickAlarm_Set", alarm.Time.ToString("t", CultureInfo.CurrentCulture)], ToastKind.Success,
                 L["Common_Undo"], () => Alarms.DeleteAsync(alarm.Id));

@@ -8,6 +8,7 @@
 @inject CalendarStore Store
 @inject SyncCoordinator Coordinator
 @inject IncomingImports Incoming
+@inject AppLinks Links
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject EventSheetService Sheet
 @inject PlanSheetService PlanSheets
@@ -17,6 +18,7 @@
 @inject IPlatformInfo Platform
 @inject OnCue.Core.Planner.PlanRolloverService Rollover
 @inject ToastService PlanToasts
+@inject TimeProvider Clock
 @*
     App frame: sidebar (≥900px) or tab bar (phone), the page, the floating + (new event; on phones a menu with
     event, alarm and quick alarm), quick-add, quick-alarm and event-detail sheets and toasts. Page changes run as a View Transition where supported.
@@ -30,6 +32,19 @@
     @if (!IsImmersive)
     {
         <SideNav OnNewEvent="OpenQuickAdd" OnShortcuts="() => _shortcutsOpen = true" />
+    }
+
+    @if (!IsImmersive && AlarmRings.Current is { IsTest: false } stillOn)
+    {
+        @* A ring still going whose screen isn't open (OnCue was closed mid-ring, or the user left it): back to it. *@
+        <button type="button" class="oc-ring-banner" @onclick="ShowRing">
+            <span class="oc-ring-banner-icon"><OcAnimatedIcon Name="alarm-ring" Size="20" Loop="true" /></span>
+            <span class="oc-ring-banner-text">
+                <strong>@L["Ring_StillOn"]</strong>
+                <span>@(stillOn.Alarm.Mission.Kind == OnCue.Core.Alarms.MissionKind.None ? L["Ring_StillOnStop"] : L["Ring_StillOnMission"])</span>
+            </span>
+            <OcIcon Name="chevron-right" Size="20" />
+        </button>
     }
 
     <main class="oc-main @NavItems.WidthClass(RelativePath)" tabindex="-1" @ref="_main">
@@ -78,6 +93,7 @@
 <EventDetailSheet />
 <TaskDetailSheet />
 <RoutineSheet />
+<AppearOnTopSheet />
 <OcToastHost />
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -116,9 +132,12 @@
         Nav.LocationChanged += OnLocationChanged;
         _shortcuts = Shell.OnShortcut(OnShortcut);
         Incoming.Arrived += OnIncoming;
+        Links.Arrived += OnLink;
         Reminders.OpenRequested += OnReminderOpen;
         AlarmRings.RingRequested += OnRing;
+        AlarmRings.Changed += OnAlarmsChanged;
         Rollover.CarriedOver += OnCarriedOver;
+        Planner.Repeated += OnRepeated;
         _locationChanging = Nav.RegisterLocationChangingHandler(async context =>
         {
             // Before the first await, so a sheet opened right after NavigateTo (back from a note, a tapped reminder) stays open.
@@ -148,6 +167,7 @@
 
             OnIncoming();
             OnReminderOpen(null); // a tapped reminder that launched the app
+            OnLink(); // a widget tap that launched the app
             if (AlarmRings.TakePendingRing() is { } ringing)
             {
                 OnRing(ringing); // an alarm that launched the app (Android full-screen intent)
@@ -203,6 +223,39 @@
         }
     });
 
+    /// <summary>
+    /// A widget was tapped (M25): its event or task as a sheet (over whatever page is open), the alarms, or Plan with quick add focused.
+    /// Onboarding and a ringing alarm keep their screen; an event or task that's gone opens Today.
+    /// </summary>
+    private void OnLink() => InvokeAsync(() =>
+    {
+        if (Links.Take() is not { } link || RelativePath is "welcome" or "ringing")
+        {
+            return;
+        }
+
+        Sheet.Close();
+        PlanSheets.CloseTask();
+        switch (link.Target)
+        {
+            case OnCue.Core.Widgets.AppLinkTarget.Event when Store.GetEvent(link.Id!) is not null:
+                Sheet.Open(link.Id!);
+                break;
+            case OnCue.Core.Widgets.AppLinkTarget.Task when Guid.TryParse(link.Id, out var taskId) && Planner.GetTask(taskId) is not null:
+                PlanSheets.OpenTask(taskId);
+                break;
+            case OnCue.Core.Widgets.AppLinkTarget.QuickCapture:
+                Nav.NavigateTo("plan?add=1");
+                break;
+            case OnCue.Core.Widgets.AppLinkTarget.Alarms or OnCue.Core.Widgets.AppLinkTarget.AutomaticAlarms:
+                Nav.NavigateTo(link.Route);
+                break;
+            default:
+                Nav.NavigateTo("");
+                break;
+        }
+    });
+
     /// <summary>An alarm rings (or the user came back to one): show the ringing screen.</summary>
     private void OnRing(Guid _) => InvokeAsync(() =>
     {
@@ -213,6 +266,22 @@
             Nav.NavigateTo("ringing");
         }
     });
+
+    private void ShowRing() => OnRing(Guid.Empty);
+
+    /// <summary>The ring banner follows the ring (it starts, ends, or its screen opens).</summary>
+    private void OnAlarmsChanged() => InvokeAsync(() =>
+    {
+        // Only when it shows or hides: alarms change every few seconds while one rings.
+        var ringing = AlarmRings.Current is { IsTest: false };
+        if (ringing != _ringBanner)
+        {
+            _ringBanner = ringing;
+            StateHasChanged();
+        }
+    });
+
+    private bool _ringBanner;
 
     /// <summary>The event, task and routine sheets belong to the page they were opened on: another page closes them (a changed query doesn't).</summary>
     private void CloseSheetsWhenLeaving(string target)
@@ -284,14 +353,34 @@
     /// <summary>Unfinished tasks went back to their projects (their work/school day ended).</summary>
     private void OnCarriedOver(int count) => InvokeAsync(() => PlanToasts.Show(L["Plan_CarriedToast", count]));
 
+    /// <summary>
+    /// A repeating task was ticked off: its next one looks the same, so say when it's due (else the tick seems not to
+    /// have stuck). Undo opens the task again and drops the next one.
+    /// </summary>
+    private void OnRepeated(OnCue.Core.Planner.PlanTask done, OnCue.Core.Planner.PlanTask next) => InvokeAsync(() =>
+    {
+        var today = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+        var when = next.Reminder is { } r ? TaskReminderFormat.When(r.Date, r.Time, today, L)
+            : next.Date is { } d ? PlanFormat.Due(d, today, L) : null;
+        if (when is null)
+        {
+            return;
+        }
+
+        PlanToasts.Show(L["Task_RepeatToast", when], ToastKind.Neutral, L["Common_Undo"], () => Planner.SetDoneAsync(done.Id, false));
+    });
+
     public void Dispose()
     {
         Nav.LocationChanged -= OnLocationChanged;
         Chrome.InsetsChanged -= OnInsetsChanged;
         Incoming.Arrived -= OnIncoming;
+        Links.Arrived -= OnLink;
         Reminders.OpenRequested -= OnReminderOpen;
         AlarmRings.RingRequested -= OnRing;
+        AlarmRings.Changed -= OnAlarmsChanged;
         Rollover.CarriedOver -= OnCarriedOver;
+        Planner.Repeated -= OnRepeated;
         _locationChanging?.Dispose();
         _shortcuts?.Dispose();
     }

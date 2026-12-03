@@ -50,6 +50,23 @@
   font-size: var(--text-footnote);
 }
 
+.alarms-mode {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-footnote);
+}
+
+.alarms-mode.is-notifications {
+  color: var(--color-warning-text);
+}
+
+::deep .alarms-maker {
+  background: var(--color-surface-sunken, var(--color-primary-soft));
+}
+
 .alarms-list {
   display: flex;
   flex-direction: column;

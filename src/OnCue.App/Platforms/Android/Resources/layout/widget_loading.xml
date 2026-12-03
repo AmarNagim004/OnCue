@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before OnCue has written its first widget snapshot. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/oc_widget_background" android:clipToOutline="true"
+    android:gravity="center" android:orientation="vertical" android:padding="@dimen/oc_widget_padding">
+    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/oc_widget_calendar"
+        android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+        android:gravity="center" android:text="@string/widget_open_once" android:textColor="@color/oncue_widget_muted"
+        android:textSize="13sp" />
+</LinearLayout>

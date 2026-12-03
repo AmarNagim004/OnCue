@@ -58,8 +58,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
 #if ANDROID
         builder.Services.AddSingleton<IAlarmScheduler, AndroidAlarmScheduler>();
+        builder.Services.AddSingleton<IWidgetHost, OnCue.Widgets.AndroidWidgetHost>();
 #elif IOS
         builder.Services.AddSingleton<IAlarmScheduler, IosAlarmScheduler>();
+        builder.Services.AddSingleton<IWidgetHost, IosWidgetHost>();
 #endif
         builder.Services.AddSingleton<IMotionSensors, MauiMotionSensors>();
         builder.Services.TryAddEnumerable(ServiceDescriptor.Transient<IMauiInitializeService, NotificationBridge>());

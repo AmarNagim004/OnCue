@@ -6,6 +6,7 @@
 @inject AlarmService Alarms
 @inject WakeUpService WakeUp
 @inject IPlatformInfo Platform
+@inject AlarmAccessPrompt AccessPrompt
 @inject TimeProvider Clock
 @inject NavigationManager Nav
 @inject ToastService Toasts
@@ -193,7 +194,7 @@ else
             await Alarms.SaveAsync(_draft.WakeUp is null ? _draft with { Enabled = true } : _draft);
 
             // Ask now (once) for what ringing needs, not at 07:00 (iOS 26+: alarms; elsewhere: notifications).
-            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications);
+            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications, AccessPrompt);
             Haptics.Play(HapticKind.Success);
             if (Alarms.Get(_draft.Id) is { } saved && Alarms.NextRing(saved) is { } next)
             {

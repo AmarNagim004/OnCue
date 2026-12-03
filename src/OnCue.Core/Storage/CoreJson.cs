@@ -25,4 +25,6 @@ namespace OnCue.Core.Storage;
 [JsonSerializable(typeof(OnCue.Core.Planner.Routine))]
 [JsonSerializable(typeof(OnCue.Core.Planner.RoutineDay))]
 [JsonSerializable(typeof(OnCue.Core.Planner.Sprint))]
+[JsonSerializable(typeof(OnCue.Core.Widgets.WidgetSnapshot))]
+[JsonSerializable(typeof(List<OnCue.Core.Widgets.WidgetAction>))]
 public sealed partial class CoreJson : JsonSerializerContext;

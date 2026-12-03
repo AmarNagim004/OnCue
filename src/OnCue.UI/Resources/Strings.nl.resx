@@ -432,8 +432,25 @@
   <data name="AlarmPerm_SystemAlarmsHint" xml:space="preserve"><value>Sta wekkers toe voor OnCue, zodat ze ook in stille modus en Focus afgaan, met het wekkerscherm op je vergrendelscherm.</value></data>
   <data name="AlarmPerm_AppearOnTop" xml:space="preserve"><value>Een afgaande wekker kan niet terugkomen op de voorgrond</value></data>
   <data name="AlarmPerm_AppearOnTopHint" xml:space="preserve"><value>Sta "Weergeven vóór andere apps" toe, zodat het wekkerscherm terugkomt als je het verlaat voordat de wekker gestopt is.</value></data>
+  <data name="Alarms_RingsAsSystem" xml:space="preserve"><value>Wekkers gaan af als systeemwekkers</value></data>
+  <data name="Alarms_RingsAsNotifications" xml:space="preserve"><value>Wekkers komen als meldingen</value></data>
+  <data name="Alarms_RingModeAbout" xml:space="preserve"><value>Hoe wekkers afgaan</value></data>
+  <data name="Alarms_RingMode_Allowed" xml:space="preserve"><value>OnCue mag systeemwekkers zetten: ze verschijnen schermvullend op het toegangsscherm en gaan af in de stille modus en met een focus. Zet je ze uit voordat de opdracht klaar is, dan komen ze binnen een paar seconden terug als OnCue draait, en elke 20 seconden als het niet draait.</value></data>
+  <data name="Alarms_RingMode_NotAsked" xml:space="preserve"><value>OnCue heeft nog niet om wekkers gevraagd. Tik hierboven op Oplossen om ze toe te staan; tot dan komen wekkers als meldingen, die niet afgaan in de stille modus of met een focus.</value></data>
+  <data name="Alarms_RingMode_Denied" xml:space="preserve"><value>Wekkers staan uit voor OnCue in de Instellingen-app, dus ze komen als meldingen, die niet afgaan in de stille modus of met een focus. Zet Wekkers aan in de instellingen van OnCue.</value></data>
+  <data name="Alarms_RingMode_OsTooOld" xml:space="preserve"><value>Systeemwekkers hebben iOS 26 of nieuwer nodig. Op deze iPhone komen wekkers als meldingen, die niet afgaan in de stille modus of met een focus.</value></data>
+  <data name="Alarms_RingMode_NotInBuild" xml:space="preserve"><value>Deze versie van OnCue heeft geen systeemwekkers, dus wekkers komen als meldingen, die niet afgaan in de stille modus of met een focus.</value></data>
+  <data name="AlarmPerm_Open" xml:space="preserve"><value>Openen</value></data>
+  <data name="AlarmPerm_Maker_samsung" xml:space="preserve"><value>Houd OnCue wakker op Samsung</value></data>
+  <data name="AlarmPerm_Maker_samsungHint" xml:space="preserve"><value>Samsung kan apps sluiten om de batterij te sparen. Zet OnCue bij Nooit slapende apps (Batterij → Limieten voor gebruik op achtergrond).</value></data>
+  <data name="AlarmPerm_Maker_xiaomi" xml:space="preserve"><value>Laat OnCue vanzelf starten</value></data>
+  <data name="AlarmPerm_Maker_xiaomiHint" xml:space="preserve"><value>Xiaomi-telefoons sluiten apps die niet automatisch mogen starten. Zet Automatisch starten aan voor OnCue.</value></data>
+  <data name="AppearOnTop_Title" xml:space="preserve"><value>Laat wekkers terugkomen</value></data>
+  <data name="AppearOnTop_Body" xml:space="preserve"><value>Zonder &quot;Weergeven over andere apps&quot; geeft een wekker die afgaat terwijl je je telefoon gebruikt alleen een melding, en kom je eruit door het wekkerscherm te verlaten. Met deze toestemming opent het wekkerscherm meteen en komt het terug tot de wekker is uitgezet.</value></data>
+  <data name="AppearOnTop_Allow" xml:space="preserve"><value>Toestaan</value></data>
+  <data name="AppearOnTop_Later" xml:space="preserve"><value>Niet nu</value></data>
   <data name="Alarm_FollowUpTitle" xml:space="preserve"><value>{0} · maak je missie af in OnCue</value></data>
-  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Laat OnCue open op de achtergrond (niet wegvegen): dan gaan wekkers af op vol volume, ook in stille modus, en kunnen de volumeknoppen ze niet stilzetten. Was OnCue gesloten, dan gaan ze af als systeemwekkers. Tik je op Stop voordat je de missie af hebt, dan gaat de wekker elke {0} minuten opnieuw af tot je de missie in OnCue afmaakt.</value></data>
+  <data name="Alarms_IosSystemNote" xml:space="preserve"><value>Wekkers gaan af als systeemwekkers: schermvullend op het toegangsscherm, ook in de stille modus. Laat OnCue op de achtergrond open (veeg het niet weg): dan gaat het ook op vol volume af, en zet je een wekker uit voordat de opdracht klaar is, dan komt hij binnen een paar seconden terug. Was OnCue gesloten, dan gaat de wekker elke 20 seconden opnieuw af tot je de opdracht in OnCue afmaakt.</value></data>
   <data name="Alarm_DefaultTitle" xml:space="preserve"><value>Wekker</value></data>
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tik om te stoppen</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue en maak je missie af om de wekker te stoppen.</value></data>
@@ -522,6 +539,9 @@
   <data name="Ring_NothingRinging" xml:space="preserve"><value>Er gaat geen wekker af.</value></data>
   <data name="Ring_DoneLead" xml:space="preserve"><value>Wekker gestopt. Fijne dag!</value></data>
   <data name="Ring_DoneGo" xml:space="preserve"><value>Naar Vandaag</value></data>
+  <data name="Ring_StillOn" xml:space="preserve"><value>Je wekker gaat nog</value></data>
+  <data name="Ring_StillOnMission" xml:space="preserve"><value>Maak de opdracht af</value></data>
+  <data name="Ring_StillOnStop" xml:space="preserve"><value>Zet hem uit</value></data>
   <data name="Settings_WakeUpHint" xml:space="preserve"><value>Wekkers vóór je eerste afspraak</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatisch volgt je apparaat: {0}.</value></data>
@@ -923,6 +943,7 @@
   <data name="Plan_CaptureProjectSet" xml:space="preserve"><value>Project: {0}</value></data>
   <data name="Plan_CaptureNoProject" xml:space="preserve"><value>Geen project</value></data>
   <data name="Plan_CarriedToast" xml:space="preserve"><value>Niet af, terug in hun project: {0}</value></data>
+  <data name="Task_RepeatToast" xml:space="preserve"><value>Klaar. Herhaalt, de volgende: {0}</value></data>
   <data name="Task_CarriedFrom" xml:space="preserve"><value>Niet af: {0}</value></data>
   <data name="Task_CarriedBack" xml:space="preserve"><value>Gepland: {0}. Niet af, dus terug naar het project; kies een dag om de taak opnieuw te plannen.</value></data>
   <data name="Task_ProjectHintNone" xml:space="preserve"><value>In een project gaat een taak die aan het eind van de geplande dag niet af is terug naar dat project.</value></data>
@@ -1109,4 +1130,28 @@
   <data name="Today_AlarmOff" xml:space="preserve"><value>Wekker uit</value></data>
   <data name="Today_AllNotes" xml:space="preserve"><value>Alle notities ({0})</value></data>
   <data name="Plan_MoreTasks" xml:space="preserve"><value>Nog {0}</value></data>
+  <data name="Widget_NothingMoreToday" xml:space="preserve"><value>Niets meer vandaag</value></data>
+  <data name="Widget_NothingPlanned" xml:space="preserve"><value>Niets gepland</value></data>
+  <data name="Widget_NowUntil" xml:space="preserve"><value>Nu · tot {0}</value></data>
+  <data name="Widget_InTime" xml:space="preserve"><value>over {0}</value></data>
+  <data name="Widget_Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Widget_Hours" xml:space="preserve"><value>{0} u</value></data>
+  <data name="Widget_TasksToday" xml:space="preserve"><value>{0} taken vandaag</value></data>
+  <data name="Widget_TaskToday" xml:space="preserve"><value>1 taak vandaag</value></data>
+  <data name="Widget_More" xml:space="preserve"><value>+{0} meer</value></data>
+  <data name="Widget_Anytime" xml:space="preserve"><value>Ooit</value></data>
+  <data name="Widget_NoAlarms" xml:space="preserve"><value>Geen wekkers gezet</value></data>
+  <data name="Widget_NoTasks" xml:space="preserve"><value>Geen taken vandaag</value></data>
+  <data name="Widget_AddCalendar" xml:space="preserve"><value>Voeg een agenda toe</value></data>
+  <data name="Widget_OpenOnce" xml:space="preserve"><value>Open OnCue één keer</value></data>
+  <data name="Widget_Stale" xml:space="preserve"><value>Open OnCue om bij te werken</value></data>
+  <data name="Widget_Skipped" xml:space="preserve"><value>{0} overgeslagen</value></data>
+  <data name="Widget_DayStartsWith" xml:space="preserve"><value>Je dag begint met {0} om {1}</value></data>
+  <data name="Widget_AddTask" xml:space="preserve"><value>Taak toevoegen</value></data>
+  <data name="Widget_UpNextName" xml:space="preserve"><value>Hierna</value></data>
+  <data name="Widget_UpNextDescription" xml:space="preserve"><value>Je huidige of volgende les of afspraak, met het lokaal.</value></data>
+  <data name="Widget_AlarmName" xml:space="preserve"><value>Volgende wekker</value></data>
+  <data name="Widget_AlarmDescription" xml:space="preserve"><value>Wanneer je volgende wekker afgaat.</value></data>
+  <data name="Widget_TasksName" xml:space="preserve"><value>Taken</value></data>
+  <data name="Widget_TasksDescription" xml:space="preserve"><value>De taken van vandaag. Tik op het rondje om er een af te vinken.</value></data>
 </root>

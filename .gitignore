@@ -430,3 +430,6 @@ src/OnCue.AlarmKit/build/
 
 # Server data (accounts database, Data Protection keys)
 src/OnCue.Web/App_Data/
+
+# Widget extension (M25): built by src/OnCue.Widgets/build.sh (CI, on a Mac); the Xcode project is generated there
+src/OnCue.Widgets/build/

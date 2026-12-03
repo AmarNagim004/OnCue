@@ -91,6 +91,16 @@
                 <string>webcals</string>
             </array>
         </dict>
+        <!-- Widget taps (M25): oncue://open/... OnCue's own sign-in return (oncue://auth) is caught by the
+             web authentication session itself and never arrives here. -->
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.oncue.app.open</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>oncue</string>
+            </array>
+        </dict>
     </array>
 
     <!-- "Open in OnCue" for calendar files (.ics, .vcs). -->

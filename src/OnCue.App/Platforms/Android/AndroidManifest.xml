@@ -32,5 +32,9 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- M25: the phone maker's keep-apps-running screens (Samsung "Never sleeping apps", Xiaomi "Autostart"). -->
+        <package android:name="com.samsung.android.lool" />
+        <package android:name="com.samsung.android.sm" />
+        <package android:name="com.miui.securitycenter" />
     </queries>
 </manifest>

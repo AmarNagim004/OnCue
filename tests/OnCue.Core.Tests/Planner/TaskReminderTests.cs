@@ -244,6 +244,30 @@ public sealed class TaskReminderTests
     }
 
     [Fact]
+    public async Task Ticking_off_a_repeating_task_says_which_next_one_it_made()
+    {
+        var repeats = await _planner.SaveTaskAsync(new PlanTask { Title = "Water plants", Reminder = At(Wed, 18, new() { Frequency = ReminderFrequency.Daily }) });
+        var once = await _planner.SaveTaskAsync(new PlanTask { Title = "Call", Reminder = At(Wed, 18) });
+        var seen = new List<(PlanTask Done, PlanTask Next)>();
+        _planner.Repeated += (done, next) => seen.Add((done, next));
+
+        await _planner.SetDoneAsync(once.Id, true);
+        await _planner.SetDoneAsync(repeats.Id, true);
+
+        var (done, next) = Assert.Single(seen);
+        Assert.Equal(repeats.Id, done.Id);
+        Assert.True(done.IsDone);
+        Assert.Equal(TaskRepeat.NextId(repeats.Id), next.Id);
+        Assert.Equal(new DateOnly(2026, 12, 3), next.Reminder!.Date); // an Anytime task: back in Anytime, due tomorrow
+        Assert.Null(next.Date);
+
+        // Undo (unticking) drops the untouched next one; ticking again makes it again and says so again.
+        await _planner.SetDoneAsync(repeats.Id, false);
+        await _planner.SetDoneAsync(repeats.Id, true);
+        Assert.Equal(2, seen.Count);
+    }
+
+    [Fact]
     public async Task A_next_task_that_was_edited_stays_when_unticking()
     {
         var task = await _planner.SaveTaskAsync(new PlanTask { Title = "a", Date = Wed, Reminder = At(Wed, 18, new() { Frequency = ReminderFrequency.Daily }) });

@@ -17,6 +17,29 @@ public enum AlarmPermission
     SystemAlarms,
     /// <summary>Android: "Display over other apps", so the ringing screen comes back on top when the user leaves it.</summary>
     AppearOnTop,
+
+    /// <summary>
+    /// Android: the phone maker's own setting that keeps apps running (Samsung "Never sleeping apps", Xiaomi
+    /// "Autostart"). It can't be read, so it is offered, never listed as a problem.
+    /// </summary>
+    MakerKeepAwake,
+}
+
+/// <summary>iOS: whether alarms can be system alarms (AlarmKit), and if not, why.</summary>
+public enum SystemAlarmState
+{
+    /// <summary>Not iOS.</summary>
+    NotApplicable,
+
+    /// <summary>iOS older than 26.</summary>
+    OsTooOld,
+
+    /// <summary>This build has no AlarmKit bridge.</summary>
+    NotInBuild,
+
+    NotAsked,
+    Denied,
+    Allowed,
 }
 
 /// <summary>How the platform makes a ring keep going until the mission is done.</summary>
@@ -51,6 +74,12 @@ public sealed record AlarmPermissions
 
     /// <summary>Android: may bring the ringing screen back over other apps. True where it doesn't apply.</summary>
     public bool AppearOnTop { get; init; } = true;
+
+    /// <summary>iOS: how alarms ring here (system alarms or notifications) and why.</summary>
+    public SystemAlarmState SystemAlarmState { get; init; } = SystemAlarmState.NotApplicable;
+
+    /// <summary>Android: the phone maker whose keep-apps-running setting OnCue can open ("samsung", "xiaomi"), or null.</summary>
+    public string? MakerKeepAwake { get; init; }
 
     public IEnumerable<AlarmPermission> Problems
     {

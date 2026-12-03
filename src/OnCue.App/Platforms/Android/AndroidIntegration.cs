@@ -97,6 +97,19 @@ public sealed class SyncJobService : JobService
                 // Pending reminders stay as they were; the next run or app open tries again.
             }
 
+            try
+            {
+                // The widgets follow what the sync brought in (M25).
+                if (IPlatformApplication.Current?.Services.GetService<OnCue.Core.Widgets.WidgetService>() is { } widgets)
+                {
+                    await widgets.RefreshNowAsync();
+                }
+            }
+            catch (Exception)
+            {
+                // They keep the last snapshot.
+            }
+
             JobFinished(parameters, retry);
         });
         return true; // work continues on a background thread
@@ -114,6 +127,18 @@ internal static class AndroidIncoming
     {
         if (intent is null)
         {
+            return;
+        }
+
+        // A widget tap (M25): MainActivity is named explicitly in the widget's PendingIntent, so no filter for the
+        // oncue scheme is exported (oncue://auth stays with AuthCallbackActivity).
+        if (intent.Action == Intent.ActionView && intent.Data is { Scheme: OnCue.Core.Widgets.AppLink.Scheme } link)
+        {
+            if (IPlatformApplication.Current?.Services.GetService<AppLinks>()?.Open(link.ToString()) == true)
+            {
+                ClearIntent(activity);
+            }
+
             return;
         }
 

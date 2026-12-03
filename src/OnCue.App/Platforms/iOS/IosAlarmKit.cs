@@ -21,6 +21,9 @@ internal static unsafe class IosAlarmKit
 #if ONCUE_ALARMKIT
     private static Action<string>? _onAlerting;
 
+    /// <summary>The Swift bridge is in this build.</summary>
+    public static bool Linked => true;
+
     public static AlarmKitState State => (AlarmKitState)oncue_alarmkit_state();
 
     public static Task<AlarmKitState> RequestAsync()
@@ -105,7 +108,30 @@ internal static unsafe class IosAlarmKit
 
     [DllImport("__Internal")]
     private static extern void oncue_alarmkit_observe(delegate* unmanaged<byte*, void> callback);
+
+    /// <summary>Reloads one widget kind (M25): WidgetKit has no .NET binding, so the bridge does it.</summary>
+    public static void ReloadWidgets(string kind)
+    {
+        var text = Marshal.StringToCoTaskMemUTF8(kind);
+        try
+        {
+            oncue_widgets_reload((byte*)text);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(text);
+        }
+    }
+
+    [DllImport("__Internal")]
+    private static extern void oncue_widgets_reload(byte* kind);
 #else
+    public static void ReloadWidgets(string kind)
+    {
+    }
+
+    public static bool Linked => false;
+
     public static AlarmKitState State => AlarmKitState.Unavailable;
 
     public static Task<AlarmKitState> RequestAsync() => Task.FromResult(AlarmKitState.Unavailable);

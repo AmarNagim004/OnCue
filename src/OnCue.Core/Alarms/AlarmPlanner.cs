@@ -33,16 +33,35 @@ public sealed record ScheduledRing
 
     public TimeSpan ChainEvery { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// System alarms: the exact times of the ring and its follow-ups (the first is <see cref="At"/>), when they aren't
+    /// evenly spaced. Null = <see cref="ChainLength"/> rings <see cref="ChainEvery"/> apart.
+    /// </summary>
+    public IReadOnlyList<DateTimeOffset>? Times { get; init; }
+
     /// <summary>The ring in progress (kept going while its mission is open), not a planned one.</summary>
     public bool IsActive => Key.EndsWith(":active", StringComparison.Ordinal);
 
     public IEnumerable<DateTimeOffset> ChainTimes()
     {
+        if (Times is not null)
+        {
+            foreach (var at in Times)
+            {
+                yield return at;
+            }
+
+            yield break;
+        }
+
         for (var i = 0; i < ChainLength; i++)
         {
             yield return At + ChainEvery * i;
         }
     }
+
+    /// <summary>When the last ring of the chain sounds.</summary>
+    public DateTimeOffset LastTime => Times is { Count: > 0 } t ? t[^1] : At + ChainEvery * Math.Max(0, ChainLength - 1);
 
     public static string MakeKey(Guid alarmId, bool snooze) => $"{alarmId:N}:{(snooze ? "snooze" : "next")}";
 
@@ -79,8 +98,10 @@ public sealed record AlarmRuntime
 /// <summary>
 /// Which rings to arm. Android arms one AlarmManager alarm-clock per ring. iOS with AlarmKit arms one system alarm
 /// per ring, plus follow-ups for alarms with a mission (they ring again after "Stop" until the mission is done in
-/// the app). iOS without AlarmKit can't keep a sound going, so each ring becomes a chain of notifications one minute
-/// apart; chains count against the 64-notification budget, so they are sized to fit <see cref="MaxChainSlots"/>.
+/// the app): every 20 s for the first 5 minutes, then every minute up to 30 minutes (DECISIONS §33). Every ring's
+/// first alarm is armed before any ring's follow-ups, so long chains never push the next days' alarms out. iOS
+/// without AlarmKit can't keep a sound going, so each ring becomes a chain of notifications one minute apart; chains
+/// count against the 64-notification budget, so they are sized to fit <see cref="MaxChainSlots"/>.
 /// </summary>
 public static class AlarmPlanner
 {
@@ -91,11 +112,23 @@ public static class AlarmPlanner
 
     public const int MinChainLength = 3;
 
-    /// <summary>System alarms (AlarmKit): follow-ups after a mission alarm's first ring…</summary>
-    public const int FollowUps = 10;
+    /// <summary>System alarms (AlarmKit): a mission alarm's follow-ups come every this often at first…</summary>
+    public static readonly TimeSpan FollowUpFast = TimeSpan.FromSeconds(20);
 
-    /// <summary>…this far apart (an unanswered alarm keeps ringing by itself; this is for after "Stop").</summary>
-    public static readonly TimeSpan FollowUpEvery = TimeSpan.FromMinutes(2);
+    /// <summary>…for this long…</summary>
+    public static readonly TimeSpan FollowUpFastFor = TimeSpan.FromMinutes(5);
+
+    /// <summary>…then every this often…</summary>
+    public static readonly TimeSpan FollowUpSlow = TimeSpan.FromMinutes(1);
+
+    /// <summary>…up to this long after the ring (an unanswered alarm keeps ringing by itself; this is for after "Stop").</summary>
+    public static readonly TimeSpan FollowUpWindow = TimeSpan.FromMinutes(30);
+
+    /// <summary>When each follow-up rings, after the ring itself (20 s, 40 s, … 4:40, then 5:00, 6:00, … 30:00).</summary>
+    public static readonly IReadOnlyList<TimeSpan> FollowUpOffsets = MakeOffsets(FollowUpWindow);
+
+    /// <summary>Follow-ups after a mission alarm's first ring.</summary>
+    public static int FollowUps => FollowUpOffsets.Count;
 
     /// <summary>System alarms armed at once (AlarmKit documents no limit; later rings are armed on the next re-arm).</summary>
     public const int MaxSystemAlarms = 48;
@@ -121,23 +154,74 @@ public static class AlarmPlanner
         return rings.Count == 0 ? rings : style switch
         {
             RingStyle.NotificationChain => Chains(rings),
-            RingStyle.SystemAlarms => FollowUpSeries(rings),
+            RingStyle.SystemAlarms => FollowUpSeries(rings, null),
             _ => rings,
         };
     }
 
     /// <summary>
+    /// The planned rings plus the ring in progress (<paramref name="active"/>, from <see cref="ActiveRing"/>) first.
+    /// With system alarms both share one budget: every ring's first alarm before any follow-ups.
+    /// </summary>
+    public static IReadOnlyList<ScheduledRing> PlanWithActive(IEnumerable<Alarm> alarms, AlarmRuntime runtime, DateTimeOffset now,
+        TimeZoneInfo zone, Func<Alarm, string> title, RingStyle style, Alarm? active, DateTimeOffset since)
+    {
+        if (style != RingStyle.SystemAlarms)
+        {
+            var planned = Plan(alarms, runtime, now, zone, title, style).ToList();
+            if (style != RingStyle.Single && active is not null)
+            {
+                planned.Insert(0, ActiveRing(active, since, now, title(active), style, planned));
+            }
+
+            return planned;
+        }
+
+        var rings = Plan(alarms, runtime, now, zone, title, RingStyle.Single).ToList();
+        if (active is null)
+        {
+            return rings.Count == 0 ? rings : FollowUpSeries(rings, null);
+        }
+
+        return FollowUpSeries(rings, ActiveRing(active, since, now, title(active), style, rings));
+    }
+
+    /// <summary>
     /// The ring in progress, kept going while its mission is open in the app. Notification chains continue from when
-    /// it started; system alarms ring again from <see cref="FollowUpEvery"/> after now, in case the user leaves the
-    /// app without finishing (while the ringing screen is in front, the app silences them itself).
+    /// it started. System alarms ring again <see cref="RingGuard.IosBackupLead"/> from now (on a 10 s grid, so a
+    /// re-arm moves one alarm only), then on the follow-up times counted from when it started: if OnCue is closed
+    /// without finishing, the system takes over within half a minute. While OnCue rings, it pushes this on every
+    /// <see cref="RingGuard.IosBackupEvery"/>, so the backup never sounds on top.
     /// </summary>
     public static ScheduledRing ActiveRing(Alarm alarm, DateTimeOffset since, DateTimeOffset now, string title, RingStyle style,
         IReadOnlyList<ScheduledRing> planned)
     {
         var ring = Ring(alarm, since, snooze: false, _ => title, new AlarmRuntime()) with { Key = ScheduledRing.ActiveKey(alarm.Id) };
-        return style == RingStyle.SystemAlarms
-            ? ring with { At = now + FollowUpEvery, ChainLength = FollowUps, ChainEvery = FollowUpEvery, SnoozeMinutes = 0 }
-            : ring with { ChainLength = planned.Count == 0 ? MaxChainLength : planned[0].ChainLength };
+        if (style != RingStyle.SystemAlarms)
+        {
+            return ring with { ChainLength = planned.Count == 0 ? MaxChainLength : planned[0].ChainLength };
+        }
+
+        var grid = (long)RingGuard.IosBackupEvery.TotalSeconds;
+        var leadSeconds = (now + RingGuard.IosBackupLead).ToUnixTimeSeconds();
+        var lead = DateTimeOffset.FromUnixTimeSeconds((leadSeconds + grid - 1) / grid * grid);
+        var next = planned.Count == 0 ? DateTimeOffset.MaxValue : planned[0].At;
+        var times = new List<DateTimeOffset> { lead };
+        foreach (var offset in ActiveOffsets)
+        {
+            var at = since + offset;
+            if (times.Count > FollowUps || at >= next)
+            {
+                break;
+            }
+
+            if (at > lead)
+            {
+                times.Add(at);
+            }
+        }
+
+        return ring with { At = lead, Times = times, ChainLength = times.Count, SnoozeMinutes = 0 };
     }
 
     /// <summary>
@@ -147,9 +231,28 @@ public static class AlarmPlanner
     public static TimeSpan RingWindow(Alarm alarm, RingStyle style) => style switch
     {
         RingStyle.NotificationChain => TimeSpan.FromMinutes(MaxChainLength),
-        RingStyle.SystemAlarms when alarm.Mission.Kind != MissionKind.None => FollowUpEvery * (FollowUps + 1),
+        RingStyle.SystemAlarms when alarm.Mission.Kind != MissionKind.None => FollowUpWindow + FollowUpSlow,
         _ => TimeSpan.Zero,
     };
+
+    /// <summary>The ring in progress keeps its follow-ups going every minute after the first half hour.</summary>
+    private static readonly IReadOnlyList<TimeSpan> ActiveOffsets = MakeOffsets(RingGuard.GiveUpAfter);
+
+    private static List<TimeSpan> MakeOffsets(TimeSpan window)
+    {
+        var offsets = new List<TimeSpan>();
+        for (var t = FollowUpFast; t < FollowUpFastFor; t += FollowUpFast)
+        {
+            offsets.Add(t);
+        }
+
+        for (var t = FollowUpFastFor; t <= window; t += FollowUpSlow)
+        {
+            offsets.Add(t);
+        }
+
+        return offsets;
+    }
 
     /// <summary>
     /// The system alarms for these rings: each ring's chain from now on. A ring with a mission has no snooze button
@@ -188,32 +291,56 @@ public static class AlarmPlanner
         return new Guid(hash.AsSpan(0, 16));
     }
 
-    private static List<ScheduledRing> FollowUpSeries(List<ScheduledRing> rings)
+    private static List<ScheduledRing> FollowUpSeries(List<ScheduledRing> rings, ScheduledRing? active)
     {
-        // Follow-ups stop where the next ring starts (a wake-up series takes over from itself), and rings that
-        // don't fit wait for the next re-arm (open, resume, background refresh).
-        var planned = new List<ScheduledRing>(rings.Count);
-        var count = 0;
-        for (var i = 0; i < rings.Count; i++)
+        // Each ring's candidates: its first alarm, then (with a mission) its follow-ups up to where the next ring
+        // starts (a wake-up series takes over from itself). The budget goes to every ring's first alarm before any
+        // follow-ups, then to the follow-ups of the nearest ring first. Rings that don't fit wait for the next re-arm
+        // (open, resume, background refresh).
+        var all = new List<ScheduledRing>(rings.Count + 1);
+        if (active is not null)
         {
-            var length = 1;
-            if (rings[i].HasMission)
+            all.Add(active);
+        }
+
+        all.AddRange(rings);
+        var candidates = new List<IReadOnlyList<DateTimeOffset>>(all.Count);
+        for (var i = 0; i < all.Count; i++)
+        {
+            var ring = all[i];
+            if (ring.IsActive)
             {
-                length = FollowUps + 1;
-                if (i + 1 < rings.Count)
+                candidates.Add(ring.Times ?? [ring.At]);
+                continue;
+            }
+
+            var times = new List<DateTimeOffset> { ring.At };
+            if (ring.HasMission)
+            {
+                var next = i + 1 < all.Count ? all[i + 1].At : DateTimeOffset.MaxValue;
+                foreach (var offset in FollowUpOffsets)
                 {
-                    var gap = (int)Math.Floor((rings[i + 1].At - rings[i].At) / FollowUpEvery);
-                    length = Math.Clamp(gap, 1, length);
+                    if (ring.At + offset >= next)
+                    {
+                        break;
+                    }
+
+                    times.Add(ring.At + offset);
                 }
             }
 
-            if (count + length > MaxSystemAlarms)
-            {
-                break;
-            }
+            candidates.Add(times);
+        }
 
-            count += length;
-            planned.Add(rings[i] with { ChainLength = length, ChainEvery = FollowUpEvery });
+        var firsts = Math.Min(all.Count, MaxSystemAlarms);
+        var left = MaxSystemAlarms - firsts;
+        var planned = new List<ScheduledRing>(firsts);
+        for (var i = 0; i < firsts; i++)
+        {
+            var take = 1 + Math.Min(left, candidates[i].Count - 1);
+            left -= take - 1;
+            var times = candidates[i].Take(take).ToList();
+            planned.Add(all[i] with { Times = times, ChainLength = times.Count });
         }
 
         return planned;

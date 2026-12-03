@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/oc_widget_background" android:clipToOutline="true"
+    android:orientation="vertical" android:padding="@dimen/oc_widget_padding">
+    <!-- Up next (M25), wide and short: the current or next event left, the next ones today right. -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+        <TextView android:id="@+id/up_header" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:singleLine="true" android:ellipsize="end" android:textColor="@color/oncue_widget_muted"
+            android:textSize="12sp" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/up_main" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:orientation="horizontal">
+            <ImageView android:id="@+id/up_bar" android:layout_width="4dp" android:layout_height="match_parent"
+                android:scaleType="fitXY" android:src="@drawable/oc_widget_bar" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="10dp" android:orientation="vertical">
+                <TextView android:id="@+id/up_when" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:singleLine="true" android:ellipsize="end" android:textColor="@color/oncue_widget_accent_text"
+                    android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/up_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:maxLines="2" android:ellipsize="end" android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/oncue_widget_text" android:textSize="17sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView android:id="@+id/up_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:singleLine="true" android:textColor="@color/oncue_widget_muted" android:textSize="13sp" />
+                    <ImageView android:id="@+id/up_alarm" android:layout_width="14dp" android:layout_height="14dp"
+                        android:layout_marginStart="6dp" android:src="@drawable/oc_widget_alarm" android:tint="@color/oncue_widget_accent_text" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/up_where_row" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <ImageView android:id="@+id/up_where_icon" android:layout_width="14dp" android:layout_height="14dp"
+                        android:src="@drawable/oc_widget_pin" android:tint="@color/oncue_widget_muted" android:importantForAccessibility="no" />
+                    <TextView android:id="@+id/up_where" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp" android:singleLine="true" android:ellipsize="end"
+                        android:textColor="@color/oncue_widget_muted" android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/up_rows" android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical" />
+    </LinearLayout>
+    <TextView android:id="@+id/up_footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:singleLine="true" android:ellipsize="end"
+        android:textColor="@color/oncue_widget_muted" android:textSize="12sp" />
+</LinearLayout>

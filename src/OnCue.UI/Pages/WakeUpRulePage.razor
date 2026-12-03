@@ -5,6 +5,7 @@
 @inject WakeUpService WakeUp
 @inject CalendarStore Store
 @inject IPlatformInfo Platform
+@inject AlarmAccessPrompt AccessPrompt
 @inject INotificationScheduler Notifications
 @inject OnCue.Core.Alarms.AlarmService Alarms
 @inject TimeProvider Clock
@@ -216,7 +217,7 @@ else
             await WakeUp.SaveRuleAsync(_draft);
 
             // Ask now, once, for what ringing needs (iOS 26+: alarms; elsewhere: notifications).
-            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications);
+            await AlarmAccess.AskOnceAsync(Platform, Alarms.Scheduler, Notifications, AccessPrompt);
 
             Haptics.Play(HapticKind.Success);
             var count = WakeUp.LastPlan.Where(p => p.Rule.Id == _draft.Id).Sum(p => p.Times.Count(t => t > Clock.GetUtcNow()));

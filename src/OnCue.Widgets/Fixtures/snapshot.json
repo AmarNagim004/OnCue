@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "writtenAt": 1796110500,
+  "culture": "en-GB",
+  "timeZone": "Europe/Amsterdam",
+  "clock24h": true,
+  "state": "Ready",
+  "texts": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nothingMoreToday": "Nothing more today",
+    "nothingPlanned": "Nothing planned",
+    "nowUntil": "Now \u00B7 until {0}",
+    "inTime": "in {0}",
+    "minutes": "{0} min",
+    "hours": "{0} h",
+    "allDay": "All day",
+    "tasksToday": "{0} tasks today",
+    "taskToday": "1 task today",
+    "more": "\u002B{0} more",
+    "anytime": "Anytime",
+    "noAlarms": "No alarms set",
+    "noTasks": "No tasks today",
+    "addCalendar": "Add a calendar",
+    "openOnce": "Open OnCue once",
+    "stale": "Open OnCue to update",
+    "skipped": "{0} skipped",
+    "dayStartsWith": "Your day starts with {0} at {1}",
+    "addTask": "Add a task",
+    "nextAlarm": "Next alarm",
+    "upNext": "Up next",
+    "tasks": "Tasks"
+  },
+  "days": [
+    {
+      "date": "2026-12-01",
+      "label": "Today",
+      "start": 1796079600,
+      "end": 1796166000
+    },
+    {
+      "date": "2026-12-02",
+      "label": "Tomorrow",
+      "start": 1796166000,
+      "end": 1796252400
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Thursday",
+      "start": 1796252400,
+      "end": 1796338800
+    }
+  ],
+  "events": [
+    {
+      "id": "11111111111111111111111111111111:a",
+      "title": "Web App. Development",
+      "start": 1796110200,
+      "end": 1796113800,
+      "allDay": false,
+      "day": "2026-12-01",
+      "color": "coral",
+      "time": "08:30\u201309:30",
+      "startTime": "08:30",
+      "endTime": "09:30",
+      "where": "WD.04.002 \u00B7 Floor 4",
+      "online": false,
+      "alarm": true
+    },
+    {
+      "id": "11111111111111111111111111111111:b",
+      "title": "Databases",
+      "start": 1796115600,
+      "end": 1796121000,
+      "allDay": false,
+      "day": "2026-12-01",
+      "color": "sky",
+      "time": "10:00\u201311:30",
+      "startTime": "10:00",
+      "endTime": "11:30",
+      "where": "WD.04.002 \u00B7 Floor 4",
+      "online": false,
+      "alarm": false
+    },
+    {
+      "id": "11111111111111111111111111111111:c",
+      "title": "Project meeting",
+      "start": 1796126400,
+      "end": 1796130000,
+      "allDay": false,
+      "day": "2026-12-01",
+      "color": "green",
+      "time": "13:00\u201314:00",
+      "startTime": "13:00",
+      "endTime": "14:00",
+      "where": "Online",
+      "online": true,
+      "alarm": false
+    },
+    {
+      "id": "11111111111111111111111111111111:d",
+      "title": "Open day",
+      "start": 1796169600,
+      "end": 1796256000,
+      "allDay": true,
+      "day": "2026-12-02",
+      "color": "violet",
+      "time": "All day",
+      "startTime": "",
+      "endTime": "",
+      "where": "",
+      "online": false,
+      "alarm": false
+    }
+  ],
+  "alarms": [
+    {
+      "alarmId": "33333333333333333333333333333333",
+      "at": 1796194800,
+      "time": "08:00",
+      "day": "Tomorrow",
+      "date": "2026-12-02",
+      "title": "Your day starts with Web App. Development at 09:00",
+      "wakeUp": true,
+      "series": [
+        "08:10"
+      ],
+      "link": "oncue://open/alarms/automatic"
+    }
+  ],
+  "skipped": [
+    {
+      "date": "2026-12-01",
+      "day": "Today"
+    }
+  ],
+  "tasks": {
+    "today": [
+      {
+        "id": "44444444444444444444444444444444",
+        "title": "Hand in report",
+        "color": "coral",
+        "done": false
+      },
+      {
+        "id": "55555555555555555555555555555555",
+        "title": "Buy milk",
+        "done": false
+      }
+    ],
+    "anytime": [
+      {
+        "id": "66666666666666666666666666666666",
+        "title": "Read chapter 4",
+        "done": false
+      }
+    ],
+    "todayTotal": 2,
+    "anytimeTotal": 1
+  },
+  "boundaries": [
+    1796113800,
+    1796115600,
+    1796121000,
+    1796126400,
+    1796130000,
+    1796166000,
+    1796169600,
+    1796194800,
+    1796252400,
+    1796256000
+  ]
+}

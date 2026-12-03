@@ -22,6 +22,7 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   XCODE_VERSION: '27.2'
+  XCODEGEN_VERSION: '2.42.0'
   SIM_RUNTIME: 'iOS-27-2'
   SIM_DEVICE: 'iPhone 17'
 
@@ -48,6 +49,20 @@ jobs:
 
       - name: Build the AlarmKit bridge (Swift xcframework)
         run: bash src/OnCue.AlarmKit/build.sh
+
+      - name: Build the widget extension (XcodeGen + Xcode)
+        # M25: embedded as PlugIns/OnCueWidgets.appex when it built (src/OnCue.Widgets, DECISIONS §33). A failure
+        # here leaves the app without widgets, not without alarms, so it warns instead of failing the build.
+        continue-on-error: true
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+              && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen" \
+              && export PATH="$(dirname "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -n 1)"):$PATH" \
+              || brew install xcodegen
+          fi
+          xcodegen --version
+          bash src/OnCue.Widgets/build.sh || { echo "::warning::The widget extension didn't build: this app has no widgets"; exit 1; }
 
       - name: Build for the simulator
         run: >
@@ -80,6 +95,8 @@ jobs:
           app=$(find src/OnCue.App/bin/${{ matrix.configuration }}/net10.0-ios/iossimulator-arm64 -maxdepth 1 -name '*.app' -type d | head -n 1)
           bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
           echo "Installing $app ($bundle)"
+          # M25: the app must still launch with the widget extension inside (the widgets themselves are checked on a phone).
+          if [ -d "$app/PlugIns/OnCueWidgets.appex" ]; then echo "Widget extension embedded"; else echo "::warning::No widget extension in this build"; fi
           xcrun simctl install "$UDID" "$app"
           # Console output of the app (stdout/stderr: .NET exceptions end up here).
           xcrun simctl launch --console-pty "$UDID" "$bundle" > out/console.log 2>&1 &

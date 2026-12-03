@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widgets (M25): Paper / Midnight with the launcher's corner radius on Android 12+. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/oncue_widget_bg" />
+    <corners android:radius="@dimen/oc_widget_radius" />
+</shape>

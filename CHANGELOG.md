@@ -1,5 +1,44 @@
 # Changelog
 
+## Fix: a ticked task that seemed to come back (2026-12-03)
+- **Repeating tasks:** ticking off a task whose reminder repeats makes its next one straight away, with the same title. It showed up in the list without a word (for a task without a day, back in the same place), so the tick looked like it hadn't stuck. Now a toast says so: "Done. It repeats, next one: Sunday, 19:00", with **Undo** (opens the task again and removes the next one).
+- **A tick during sync:** when another device's changes came in, the Plan was read again from storage; a tick saved during that read was undone on screen (it was stored, and came back at the next start). The read now starts over when something was saved meanwhile.
+
+### Tests
+- 2 new Core tests (the next one being reported, a tick saved during a reload), 580 in total.
+
+### Verified
+- Core and Web tests; the web and Android Release builds.
+- Web, in the browser at phone size: a daily task ticked in the Plan list shows the toast with the next day and time; Undo brings the ticked task back and removes the next one. The reload test fails without the fix.
+- **Not verified:** on the iPhone, where you saw it. Whether your task's reminder repeated (then it was the first cause) or the second cause, I couldn't tell from here.
+
+## Milestone 25: Widgets and alarms that are hard to silence (2026-12-03)
+
+The plan is in `docs/plans/m25-widgets.md`; the decisions are DECISIONS §33.
+
+### Alarms
+- **Fixed: an alarm that kept coming back without its mission.** After OnCue was closed while an alarm rang, the alarm came back later, but OnCue opened on Today and the follow-ups never ended. Now a ring that's still going always opens the ringing screen (on start and on every return to OnCue), and while it's going an orange **"Your alarm is still on"** banner on every page opens the mission. A finished mission no longer leaves a backup alarm that counts as a new ring.
+- **iPhone: the system alarm screen always shows**, also while OnCue runs in the background (the full-screen alert on the lock screen, as in Alarmy). Stopping it without the mission (slide, volume or side button) starts OnCue's own sound and brings the alert back after 3 seconds. Swiping OnCue away mid-ring rings again within about 20 s.
+- **Follow-ups when OnCue isn't running:** every 20 s for the first 5 minutes, then every minute up to 30 minutes (was every 2 minutes for 20 minutes). Every alarm's first ring is armed before any follow-ups, so tomorrow's alarm can't be pushed out.
+- **Android: the ring survives being swiped away, killed or a restart.** The ring is saved and resumed, the ringing screen comes back, and a backup alarm restarts it within 10 s if the process dies. After 30 minutes the sound pauses for 5 minutes and comes back while the mission isn't done; after 3 hours it gives up.
+- **"Show alarms over other apps"** (Android) is asked at the first alarm save with OnCue's own explanation. The Alarms page links to Samsung's and Xiaomi's battery setting where they apply, and on the iPhone says whether alarms ring as system alarms or as notifications.
+
+### Widgets
+- **Up next** (Android 2×2 to 4×4; iPhone small, medium, large, lock screen): the current or next event with "in 25 min" or "Now · until 10:30", the time, the room and floor (or Online), the calendar colour and the alarm mark; wider and taller sizes add the next events or today's agenda and "3 tasks today". After the last event: "Nothing more today" with tomorrow's first.
+- **Next alarm** (Android 2×1 to 2×2; iPhone small and lock screen): the day and time, the label or "Your day starts with … at …", the rest of a wake-up series and a skipped day.
+- **Tasks** (Android 4×2 to 4×4; iPhone medium and large): today's tasks, then Anytime, with a check that ticks one off, "+3 more", and + for quick add.
+- Taps open the right place: the event's or task's sheet, Alarms or Automatic alarms, quick add on Plan (`oncue://open/...` links).
+- The widgets follow OnCue's language, the phone's light or dark theme and the clock: countdowns and Today/Tomorrow stay right without opening OnCue. After a day without OnCue they say "Open OnCue to update".
+- On the iPhone a tick in the widget reaches OnCue (and the other devices) when OnCue is next opened.
+
+### Tests
+- 55 new Core tests: the ring guard and the stuck-ring fix, the follow-up spacing and budget, the widget snapshot (current and next, rooms, all-day, alarms and skipped days, tasks, DST, Dutch, which widgets reload), the redraw moments, day words after midnight, the links, the widget service (debounce, language, midnight, queued ticks), and the generated widget resources. 578 in total; 33 Web tests unchanged.
+
+### Verified
+- Core and Web tests; the Android Release, iOS (compile) and web builds.
+- Android emulator (Release build): the widget gallery shows "OnCue · 3 widgets" with names and descriptions; all three placed on the home screen and drawn in the light and dark phone theme (Paper or Midnight, rounded corners, Midnight + on the orange button). Next alarm "No alarms set", Up next "Add a calendar". On Tasks, two tasks added in OnCue appeared in the widget; ticking one in the widget showed it ticked and struck through, folded it away, and OnCue had it done ("Done today: 1"). Tapping a task opened its sheet, + opened Plan with quick add focused, and `oncue://open/alarms/automatic` opened Automatic alarms. A widget tap during onboarding stays on Welcome, by design.
+- **Not verified:** everything on real phones (`docs/test-checklists/m25-widgets.md`), including all of the alarm part (5a–5e). Up next with real events, resizing, the minute countdown and midnight on Android. **The iOS widget extension:** the Swift code has never been compiled (it builds only in the CI step "Build the widget extension"), and whether sideloading keeps the App Group is the go/no-go on the phone. Google sign-in with the `oncue` scheme now registered for links. The spikes 5f (AlarmKit stop button running an OnCue action) and 5g (diagnostics build).
+
 ## Calendar: Timeline view and cleaner phone timelines (2026-12-03)
 - **Timeline view:** the coming days as one scrolling list, first in the switcher (key `L`). Each day has its date on the left, which stays in sight while you scroll through that day (tap it to open the day). Events are cards in their calendar's colour with the time and rooms. Free days in a row fold into one line ("Sat 5 – Sun 6 Dec · Free"), weeks and months get a header with the week number, and today has a now marker. More weeks load as you scroll; **Earlier** shows the two weeks before.
 - **Cleaner timelines on the phone:** no colour bar on the left of events in the day and week views. The block itself carries the colour (stronger fill, fine edge, title in a shade of the colour). Past events are dimmed.

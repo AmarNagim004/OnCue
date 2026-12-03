@@ -73,6 +73,20 @@
     </NativeReference>
   </ItemGroup>
 
+  <!-- Home-screen widgets (M25): the widget extension (src/OnCue.Widgets/build.sh, built by CI on a Mac) is embedded
+       as PlugIns/OnCueWidgets.appex when it has been built. Without it the app builds without widgets. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <OnCueWidgetsBuild>$(MSBuildThisFileDirectory)..\OnCue.Widgets\build</OnCueWidgetsBuild>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('$(OnCueWidgetsBuild)\Release-iphoneos\OnCueWidgets.appex')">
+    <AdditionalAppExtensions Include="$(OnCueWidgetsBuild)">
+      <Name>OnCueWidgets</Name>
+      <BuildOutput Condition="'$(ComputedPlatform)' == 'iPhone'">Release-iphoneos</BuildOutput>
+      <BuildOutput Condition="'$(ComputedPlatform)' == 'iPhoneSimulator'">Release-iphonesimulator</BuildOutput>
+      <CodesignEntitlements>$(MSBuildThisFileDirectory)..\OnCue.Widgets\OnCueWidgets.entitlements</CodesignEntitlements>
+    </AdditionalAppExtensions>
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Native window background behind the WebView (no white flash), read at runtime via BrandColors. -->
     <AssemblyMetadata Include="OnCue.BrandSurfaceLight" Value="$(BrandSurfaceLight)" />
