@@ -22,7 +22,7 @@ else
 }
 
 @code {
-    private RenderFragment Card => @<button type="button" class="oc-event @(Event.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(IsNow ? "is-now" : null) @(IsPast ? "is-past" : null) @(Compact ? "oc-event--compact" : null) @Class"
+    private RenderFragment Card => @<button type="button" class="oc-event @(Event.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(IsNow ? "is-now" : null) @(IsPast ? "is-past" : null) @(Compact ? "oc-event--compact" : null) @(Tinted ? "oc-event--tinted" : null) @Class"
         style="--event-color: var(--event-@Store.ColorFor(Event)); @Style" @onclick="Open">
     <span class="oc-event-bar" aria-hidden="true"></span>
     <span class="oc-event-body">
@@ -76,6 +76,8 @@ else
 @code {
     [Parameter, EditorRequired] public CalendarEvent Event { get; set; } = default!;
     [Parameter] public bool Compact { get; set; }
+    /// <summary>Timeline view: a card in the event's colour, title first, without the colour bar.</summary>
+    [Parameter] public bool Tinted { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Style { get; set; }
 

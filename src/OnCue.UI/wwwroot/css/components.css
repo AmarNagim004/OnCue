@@ -252,7 +252,10 @@ a.oc-card:hover { text-decoration: none; }
   background: var(--color-fill);
   isolation: isolate;
 }
-.oc-segmented--block { display: grid; width: 100%; }
+/* Full width: every segment gets an equal share even when a label is wider (five views on a phone). */
+.oc-segmented--block { display: grid; width: 100%; grid-auto-columns: minmax(0, 1fr); }
+.oc-segmented--block .oc-segmented-item { padding: 0 var(--space-1); }
+.oc-segmented--block .oc-segmented-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .oc-segmented-thumb {
   position: absolute;
   z-index: -1;
@@ -983,7 +986,7 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
   text-align: start;
   color: var(--color-text);
   transition: transform var(--dur-base) var(--ease-spring);
-  animation: oc-fade-in var(--dur-base) var(--ease-out) both;
+  animation: oc-fade-in var(--dur-base) var(--ease-out) backwards; /* not "both": that would hold opacity at 1 over is-past and is-cancelled */
 }
 .oc-timeline-event:active { transform: scale(0.97); }
 .oc-timeline-event.is-cancelled { opacity: 0.55; }
@@ -1000,6 +1003,7 @@ html.has-keyboard .oc-sheet-body { padding-bottom: var(--space-4); }
   line-height: 1.25;
   overflow: hidden;
   overflow-wrap: break-word;
+  -webkit-hyphens: auto;
   hyphens: auto;
 }
 .oc-timeline-meta { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1888,3 +1892,143 @@ kbd {
 .account-or { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-tertiary); font-size: var(--text-footnote); }
 .account-or::before, .account-or::after { content: ""; flex: 1; height: 1px; background: var(--color-separator); }
 .account-google { flex: none; }
+
+/* ======================= Timeline view (Calendar) ======================= */
+.oc-agenda { --agenda-rail: 56px; display: flex; flex-direction: column; }
+.oc-agenda-month {
+  margin: var(--space-6) 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-title2);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-display);
+}
+/* The page header already names the first month. */
+.oc-agenda-month:first-child { display: none; }
+.oc-agenda-week {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+  padding-left: var(--agenda-rail);
+  font-size: var(--text-caption);
+  color: var(--color-text-tertiary);
+}
+.oc-agenda-week::after { content: ""; flex: 1; height: 1px; background: var(--color-separator); }
+.oc-agenda-week-num { font-weight: var(--weight-bold); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
+.oc-agenda-day {
+  display: grid;
+  grid-template-columns: var(--agenda-rail) minmax(0, 1fr);
+  padding: 2px 0 var(--space-3);
+  animation: oc-fade-in var(--dur-base) var(--ease-out) both;
+}
+/* The date stays in sight while the day's events scroll past; tapping it opens that day. */
+.oc-agenda-date {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--safe-top) + var(--space-2));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 44px;
+  padding: 4px 0 6px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-spring);
+}
+.oc-agenda-date:active { transform: scale(0.94); }
+@media (hover: hover) { .oc-agenda-date:hover { background: var(--color-fill); } }
+.oc-agenda-dow { font-size: 11px; font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
+.oc-agenda-num {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: var(--text-title3);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.oc-agenda-day.is-today .oc-agenda-dow { color: var(--color-accent-text); }
+.oc-agenda-day.is-today .oc-agenda-num { background: var(--color-primary); color: var(--color-on-primary); }
+.oc-agenda-day.is-past .oc-agenda-date { opacity: 0.55; }
+.oc-agenda-events { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.oc-agenda-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-subhead);
+}
+.oc-agenda-free {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2) var(--agenda-rail);
+  padding: 6px var(--space-3);
+  border: 1px dashed var(--color-separator);
+  border-radius: var(--radius-md);
+  font-size: var(--text-footnote);
+  color: var(--color-text-tertiary);
+}
+.oc-agenda-free-dates { font-weight: var(--weight-semibold); color: var(--color-text-secondary); }
+.oc-agenda-free-label::before { content: "·"; margin-right: var(--space-2); }
+.oc-agenda-week.is-free { margin-block: var(--space-2); }
+/* Now, between what has started and what's still to come. */
+/* The time sits at the start of the line: the + button covers the right side on phones. */
+.oc-agenda-now { position: relative; height: 2px; margin: 9px 0; border-radius: 1px; background: var(--color-now-line); }
+.oc-agenda-now-time {
+  position: absolute;
+  left: 0;
+  top: -9px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-now-line);
+  color: var(--oc-midnight);
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+/* The Timeline's event card: in the event's colour, title first, no colour bar. */
+.oc-event--tinted {
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--event-color) 15%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--event-color) 22%, transparent);
+}
+.oc-event--tinted.oc-event--compact { padding-block: var(--space-2); }
+.oc-event--tinted .oc-event-bar { display: none; }
+.oc-event--tinted .oc-event-title { order: -1; font-size: var(--text-callout); color: color-mix(in srgb, var(--event-color) 28%, var(--color-text)); }
+.oc-event--tinted .oc-event-time { font-weight: var(--weight-medium); }
+.oc-event--tinted .oc-event-meta { margin-top: 4px; }
+.oc-event--tinted.is-now { box-shadow: 0 0 0 2px var(--color-now-line); }
+.oc-event--tinted.is-cancelled { background: var(--color-fill); box-shadow: none; }
+@media (hover: hover) { .oc-event--tinted:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--event-color) 45%, transparent); } }
+
+/* Over: an event's time has passed on the day and week timelines. */
+.oc-timeline-event.is-past { opacity: 0.7; }
+
+/* Phones: no colour bar on the timeline blocks (it takes room a narrow column hasn't got). The block itself carries the
+   colour instead: a stronger fill, a fine edge and the title in a shade of the event's colour. */
+@media (max-width: 899px) {
+  .oc-timeline-event {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--event-color) 22%, var(--color-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--event-color) 30%, transparent);
+  }
+  .oc-timeline-event.is-over { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--event-color) 30%, transparent), 0 0 0 2px var(--color-bg); }
+  .oc-timeline-title { color: color-mix(in srgb, var(--event-color) 30%, var(--color-text)); }
+  .oc-week-col .oc-timeline-event.is-open { box-shadow: 0 0 0 2px var(--event-color); }
+  .oc-week--compact .oc-week-col { margin: 0; }
+  .oc-week--compact .oc-week-col .oc-timeline-event { width: calc(var(--width) - 2px); margin-left: 1px; padding: 3px 4px; border-radius: 6px; }
+  /* Words are hyphenated where the phone can; a word that still doesn't fit fades out at the edge instead of breaking
+     after any letter ("Mathe / matic / s"). */
+  .oc-week--compact .oc-timeline-title { font-size: 11px; font-weight: var(--weight-semibold); line-height: 1.2; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
+  .oc-week--compact .oc-timeline-text { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 6px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 6px), transparent); }
+  /* Side by side in a phone column there's no room for a word: the block alone (tap it for the details). */
+  .oc-week--compact .oc-week-col .oc-timeline-event.is-thin { padding: 0; }
+  .oc-week--compact .oc-timeline-event.is-thin .oc-timeline-text { display: none; }
+  .oc-week--compact .oc-week-chip { border-radius: 5px; background: color-mix(in srgb, var(--event-color) 26%, var(--color-surface)); }
+}

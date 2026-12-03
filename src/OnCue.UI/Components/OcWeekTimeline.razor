@@ -58,7 +58,7 @@
                     var (top, height) = Position(e, day.Date);
                     var tally = TallyOf(e);
                     <button type="button" role="listitem"
-                            class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(TimelineStyle.IsShort(height) ? "is-short" : null) @(slot.IsOnTop ? "is-over" : null) @(slot.IsUnder ? "is-under" : null) @(tally.Any ? "has-tasks" : null) @(Sheet.OpenEventId == e.Id ? "is-open" : null)"
+                            class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(e.End <= Clock.GetUtcNow() ? "is-past" : null) @(TimelineStyle.IsShort(height) ? "is-short" : null) @(slot.IsOnTop ? "is-over" : null) @(slot.IsUnder ? "is-under" : null) @(Compact && slot.Width < 0.5 ? "is-thin" : null) @(tally.Any ? "has-tasks" : null) @(Sheet.OpenEventId == e.Id ? "is-open" : null)"
                             style="--event-color: var(--event-@Store.ColorFor(e)); @TimelineStyle.Place(slot, top, height)"
                             title="@Title(e) · @UiFormat.TimeRange(e, Zone, L)" @onclick="() => Sheet.Open(e.Id)">
                         <span class="oc-timeline-text">

@@ -110,6 +110,11 @@
   <data name="Calendar_ViewWeek" xml:space="preserve"><value>Week</value></data>
   <data name="Calendar_ViewMonth" xml:space="preserve"><value>Month</value></data>
   <data name="Calendar_ViewYear" xml:space="preserve"><value>Year</value></data>
+  <data name="Calendar_ViewTimeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="Calendar_WeekNumber" xml:space="preserve"><value>Week {0}</value></data>
+  <data name="Calendar_FreeDays" xml:space="preserve"><value>Free</value></data>
+  <data name="Calendar_Earlier" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Calendar_ShowLater" xml:space="preserve"><value>Show more</value></data>
   <data name="Calendar_PrevYear" xml:space="preserve"><value>Previous year</value></data>
   <data name="Calendar_NextYear" xml:space="preserve"><value>Next year</value></data>
   <data name="Calendars_Add" xml:space="preserve"><value>Add calendar</value></data>
@@ -644,7 +649,7 @@
   <data name="Shortcuts_Today" xml:space="preserve"><value>Go to today</value></data>
   <data name="Shortcuts_New" xml:space="preserve"><value>New event</value></data>
   <data name="Shortcuts_Arrows" xml:space="preserve"><value>Previous / next day, week, month or year (Calendar)</value></data>
-  <data name="Shortcuts_Views" xml:space="preserve"><value>Day, week, month or year view (Calendar)</value></data>
+  <data name="Shortcuts_Views" xml:space="preserve"><value>Timeline, day, week, month or year view (Calendar)</value></data>
   <data name="Shortcuts_Search" xml:space="preserve"><value>Search</value></data>
   <data name="Shortcuts_Help" xml:space="preserve"><value>Show these shortcuts</value></data>
   <data name="Shortcuts_Close" xml:space="preserve"><value>Close the open panel or sheet</value></data>

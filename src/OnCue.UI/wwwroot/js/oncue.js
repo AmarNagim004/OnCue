@@ -29,7 +29,7 @@ export function setLanguage(lang) { document.documentElement.lang = lang; }
 /* ------------------------------------------------------------------ */
 
 const WIDE = "(min-width: 900px)";
-const SHORTCUTS = new Set(["t", "n", "/", "?", "d", "w", "m", "y", "ArrowLeft", "ArrowRight"]);
+const SHORTCUTS = new Set(["t", "n", "/", "?", "d", "w", "m", "y", "l", "ArrowLeft", "ArrowRight"]);
 let shellReady = false;
 
 /** Reports desktop-layout changes and shortcut keys to .NET (ShellService). Returns whether the layout is wide now. */
@@ -669,6 +669,27 @@ export function scrollTimelineTo(el, offsetPx, smooth) {
 
 /** Back to the top of the page (a view without a timeline of its own, e.g. the Calendar month or year). */
 export function scrollPageTop() { window.scrollTo({ top: 0, behavior: "instant" }); }
+
+/* One element at a time (the end of the Calendar timeline): calls `method` on `dotnet` once it comes within 600 px of
+   the screen. Observing again reports at once when it's still in sight, so the page re-observes after each load. */
+let nearObserver = null;
+
+export function observeNearView(el, dotnet, method) {
+  unobserveNearView();
+  if (!(el instanceof Element) || !("IntersectionObserver" in window)) return;
+  nearObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      unobserveNearView();
+      dotnet.invokeMethodAsync(method);
+    }
+  }, { rootMargin: "0px 0px 600px 0px", threshold: 0 });
+  nearObserver.observe(el);
+}
+
+export function unobserveNearView() {
+  nearObserver?.disconnect();
+  nearObserver = null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Large title → compact bar                                            */

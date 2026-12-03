@@ -1,5 +1,19 @@
 # Changelog
 
+## Calendar: Timeline view and cleaner phone timelines (2026-12-03)
+- **Timeline view:** the coming days as one scrolling list, first in the switcher (key `L`). Each day has its date on the left, which stays in sight while you scroll through that day (tap it to open the day). Events are cards in their calendar's colour with the time and rooms. Free days in a row fold into one line ("Sat 5 – Sun 6 Dec · Free"), weeks and months get a header with the week number, and today has a now marker. More weeks load as you scroll; **Earlier** shows the two weeks before.
+- **Cleaner timelines on the phone:** no colour bar on the left of events in the day and week views. The block itself carries the colour (stronger fill, fine edge, title in a shade of the colour). Past events are dimmed.
+- **Phone week view:** events side by side in a narrow day column show just their block instead of one letter per line; long words are hyphenated where the phone can, or fade out at the edge.
+- See DECISIONS §32.
+
+### Tests
+- 6 new Core tests for the timeline list (folding free days, week and month headers, events over midnight, week numbers, the now marker) plus the new view in the view tests, 523 in total; 33 Web tests unchanged.
+
+### Verified
+- Core and Web tests; the Android, iOS (compile) and web builds.
+- Web, in the browser, with an imported test calendar: the Timeline at 375 px (dark and light) and at 1280 px, the sticky date, free lines and free weeks, loading more by scrolling, Earlier, Today, `D`/`L`, a date opening its day; the day and week views at 375 px without bars, thin side-by-side events, past events dimmed.
+- **Not verified:** real phones (`docs/test-checklists/calendar-timeline.md`); hyphenation (the preview browser has no hyphenation dictionary, so long words faded there); Dutch on screen.
+
 ## Milestone 24: Phone feedback, round 2 (2026-12-03)
 
 Fixes and changes from using OnCue on the iPhone. The plan is in `docs/plans/m24-phone-feedback-2.md`.

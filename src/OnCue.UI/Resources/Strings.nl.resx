@@ -110,6 +110,11 @@
   <data name="Calendar_ViewWeek" xml:space="preserve"><value>Week</value></data>
   <data name="Calendar_ViewMonth" xml:space="preserve"><value>Maand</value></data>
   <data name="Calendar_ViewYear" xml:space="preserve"><value>Jaar</value></data>
+  <data name="Calendar_ViewTimeline" xml:space="preserve"><value>Tijdlijn</value></data>
+  <data name="Calendar_WeekNumber" xml:space="preserve"><value>Week {0}</value></data>
+  <data name="Calendar_FreeDays" xml:space="preserve"><value>Vrij</value></data>
+  <data name="Calendar_Earlier" xml:space="preserve"><value>Eerder</value></data>
+  <data name="Calendar_ShowLater" xml:space="preserve"><value>Meer laten zien</value></data>
   <data name="Calendar_PrevYear" xml:space="preserve"><value>Vorig jaar</value></data>
   <data name="Calendar_NextYear" xml:space="preserve"><value>Volgend jaar</value></data>
   <data name="Calendars_Add" xml:space="preserve"><value>Agenda toevoegen</value></data>
@@ -644,7 +649,7 @@
   <data name="Shortcuts_Today" xml:space="preserve"><value>Naar vandaag</value></data>
   <data name="Shortcuts_New" xml:space="preserve"><value>Nieuwe afspraak</value></data>
   <data name="Shortcuts_Arrows" xml:space="preserve"><value>Vorige / volgende dag, week, maand of jaar (Agenda)</value></data>
-  <data name="Shortcuts_Views" xml:space="preserve"><value>Dag-, week-, maand- of jaarweergave (Agenda)</value></data>
+  <data name="Shortcuts_Views" xml:space="preserve"><value>Tijdlijn-, dag-, week-, maand- of jaarweergave (Agenda)</value></data>
   <data name="Shortcuts_Search" xml:space="preserve"><value>Zoeken</value></data>
   <data name="Shortcuts_Help" xml:space="preserve"><value>Deze sneltoetsen tonen</value></data>
   <data name="Shortcuts_Close" xml:space="preserve"><value>Het open paneel of venster sluiten</value></data>

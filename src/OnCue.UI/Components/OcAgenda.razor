@@ -1,0 +1,101 @@
+@implements IDisposable
+@inject TimeProvider Clock
+@*
+    Calendar Timeline view: the coming days as a list (CalendarAgenda). Each day has a date column that stays in sight
+    while its events scroll by (tap it for that day); free days in a row fold into one line; months and weeks get a
+    header. Today has a now marker between what has started and what's still to come.
+*@
+<div class="oc-agenda">
+    @foreach (var entry in Entries)
+    {
+        switch (entry)
+        {
+            case AgendaMonth month:
+                var first = new DateOnly(month.Year, month.Month, 1);
+                <h2 class="oc-agenda-month">@UiFormat.Capitalize(first.ToString(month.Year == Today.Year ? "MMMM" : "MMMM yyyy", Culture))</h2>
+                break;
+
+            case AgendaWeek week:
+                <div class="oc-agenda-week @(week.Free ? "is-free" : null)">
+                    <span class="oc-agenda-week-num">@L["Calendar_WeekNumber", week.Number]</span>
+                    <span class="oc-agenda-week-range tabular">@WeekRange(week)</span>
+                    @if (week.Free)
+                    {
+                        <span class="oc-agenda-free-label">@L["Calendar_FreeDays"]</span>
+                    }
+                </div>
+                break;
+
+            case AgendaFree free:
+                <div class="oc-agenda-free">
+                    <span class="oc-agenda-free-dates">@FreeDates(free)</span>
+                    <span class="oc-agenda-free-label">@L["Calendar_FreeDays"]</span>
+                </div>
+                break;
+
+            case AgendaDay day:
+                var isToday = day.Date == Today;
+                <section class="oc-agenda-day @(isToday ? "is-today" : null) @(day.Date < Today ? "is-past" : null)" aria-label="@day.Date.ToString("D", Culture)">
+                    <button type="button" class="oc-agenda-date" aria-label="@day.Date.ToString("D", Culture)" @onclick="() => OnPickDay.InvokeAsync(day.Date)">
+                        <span class="oc-agenda-dow">@Culture.DateTimeFormat.GetAbbreviatedDayName(day.Date.DayOfWeek)</span>
+                        <span class="oc-agenda-num tabular">@day.Date.Day</span>
+                    </button>
+                    <div class="oc-agenda-events">
+                        @foreach (var e in day.AllDay)
+                        {
+                            <OcEventCard @key="e.Id" Event="e" Tinted Compact Swipeable />
+                        }
+
+                        @{ var nowAt = isToday ? CalendarAgenda.NowIndex(day.Timed, Clock.GetUtcNow()) : -1; }
+                        @for (var i = 0; i < day.Timed.Count; i++)
+                        {
+                            if (i == nowAt)
+                            {
+                                @NowMarker
+                            }
+
+                            var e = day.Timed[i];
+                            <OcEventCard @key="e.Id" Event="e" Tinted Swipeable />
+                        }
+
+                        @if (day.IsEmpty)
+                        {
+                            <p class="oc-agenda-empty"><OcAnimatedIcon Name="sparkles" Size="16" Loop="true" /> @L["Calendar_DayFree"]</p>
+                        }
+                        else if (nowAt == day.Timed.Count && day.Timed.Count > 0)
+                        {
+                            @NowMarker
+                        }
+                    </div>
+                </section>
+                break;
+        }
+    }
+</div>
+
+@code {
+    private ITimer? _timer;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AgendaEntry> Entries { get; set; } = [];
+    [Parameter] public EventCallback<DateOnly> OnPickDay { get; set; }
+
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    protected override void OnInitialized() =>
+        _timer = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+
+    /// <summary>"7–13 Dec", or "28 Dec – 3 Jan" across two months.</summary>
+    private static string WeekRange(AgendaWeek week) => week.Start.Month == week.End.Month
+        ? $"{week.Start.Day}–{week.End.ToString("d MMM", Culture)}"
+        : $"{week.Start.ToString("d MMM", Culture)} – {week.End.ToString("d MMM", Culture)}";
+
+    /// <summary>"Fri 4 Dec", or "Fri 4 – Sun 6 Dec" (a free stretch never crosses a month).</summary>
+    private static string FreeDates(AgendaFree free) => free.From == free.To
+        ? UiFormat.Capitalize(free.From.ToString("ddd d MMM", Culture))
+        : $"{UiFormat.Capitalize(free.From.ToString("ddd d", Culture))} – {free.To.ToString("ddd d MMM", Culture)}";
+
+    private RenderFragment NowMarker => @<div class="oc-agenda-now" role="note" aria-label="@L["Event_Now"]"><span class="oc-agenda-now-time tabular">@UiFormat.Time(Clock.GetUtcNow(), Clock.LocalTimeZone)</span></div>;
+
+    public void Dispose() => _timer?.Dispose();
+}

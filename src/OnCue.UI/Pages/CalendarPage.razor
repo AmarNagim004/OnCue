@@ -49,6 +49,21 @@ else if (!HasCalendars)
         </OcEmptyState>
     </OcCard>
 }
+else if (View == CalendarView.Timeline)
+{
+    <div class="cal-agenda">
+        <div class="cal-agenda-earlier">
+            <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ShowEarlier">@L["Calendar_Earlier"]</OcButton>
+        </div>
+        <OcAgenda Entries="_agenda" OnPickDay="date => OpenAsync(CalendarView.Day, date)" />
+        @if (_agendaDays < MaxAgendaDays)
+        {
+            <div class="cal-agenda-more" @ref="_agendaEnd">
+                <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" OnClick="ShowLater">@L["Calendar_ShowLater"]</OcButton>
+            </div>
+        }
+    </div>
+}
 else if (View == CalendarView.Year)
 {
     <div class="cal-month-nav">
@@ -119,6 +134,15 @@ else
     private List<CalendarEvent> _timed = [];
     private List<CalendarEvent> _allDay = [];
     private List<CalendarEvent> _week = [];
+    private IReadOnlyList<AgendaEntry> _agenda = [];
+    private int _agendaDays = AgendaChunk;
+    private int _agendaObserved;
+    private ElementReference _agendaEnd;
+    private DotNetObjectReference<CalendarPage>? _self;
+
+    /// <summary>The timeline shows four weeks at first and four more each time the end comes near, up to a year.</summary>
+    private const int AgendaChunk = 28;
+    private const int MaxAgendaDays = 366;
     private string? _slide;
     private IDisposable? _shortcuts;
     private IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> _busy = new Dictionary<DateOnly, IReadOnlyList<string>>();
@@ -135,6 +159,7 @@ else
 
     private IReadOnlyList<SegmentOption<CalendarView>> ViewOptions =>
     [
+        new(CalendarView.Timeline, L["Calendar_ViewTimeline"]),
         new(CalendarView.Day, L["Calendar_ViewDay"]),
         new(CalendarView.Week, L["Calendar_ViewWeek"]),
         new(CalendarView.Month, L["Calendar_ViewMonth"]),
@@ -191,6 +216,10 @@ else
                 var gridStart = OcMonthGrid.GridStart(_selected);
                 _busy = Store.BusyDays(gridStart, gridStart.AddDays(41), zone);
                 break;
+            case CalendarView.Timeline:
+                var agendaEvents = Store.EventsBetween(CalendarStore.ToInstant(_selected, zone), CalendarStore.ToInstant(_selected.AddDays(_agendaDays), zone), zone);
+                _agenda = CalendarAgenda.Build(agendaEvents, _selected, _agendaDays, Today, zone, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+                break;
             case CalendarView.Week:
                 _week = Store.EventsBetween(CalendarStore.ToInstant(WeekStart, zone), CalendarStore.ToInstant(WeekStart.AddDays(7), zone), zone).ToList();
                 break;
@@ -211,7 +240,61 @@ else
         Compute();
     }
 
-    private void GoToToday() => SelectDay(Today);
+    private void GoToToday()
+    {
+        if (View == CalendarView.Timeline)
+        {
+            // The list starts at today again, four weeks long, from the top.
+            _selected = Today;
+            _agendaDays = AgendaChunk;
+            Compute();
+            _ = Ui.TryInvokeVoidAsync("scrollPageTop");
+            return;
+        }
+
+        SelectDay(Today);
+    }
+
+    /// <summary>Two more weeks above the list; the browser keeps what's on screen where it is.</summary>
+    private void ShowEarlier()
+    {
+        _selected = _selected.AddDays(-14);
+        _agendaDays = Math.Min(_agendaDays + 14, MaxAgendaDays);
+        Compute();
+    }
+
+    private void ShowLater()
+    {
+        _agendaDays = Math.Min(_agendaDays + AgendaChunk, MaxAgendaDays);
+        Compute();
+    }
+
+    /// <summary>The end of the timeline came near the screen (oncue.js observeNearView): load the next weeks.</summary>
+    [JSInvokable]
+    public Task OnNearEnd() => InvokeAsync(() =>
+    {
+        if (View == CalendarView.Timeline && _agendaDays < MaxAgendaDays)
+        {
+            ShowLater();
+            StateHasChanged();
+        }
+    });
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Watch the end of the list again after each load: observing anew reports at once if it's still in sight.
+        if (View == CalendarView.Timeline && HasCalendars && _agendaDays < MaxAgendaDays && _agendaObserved != _agendaDays)
+        {
+            _agendaObserved = _agendaDays;
+            _self ??= DotNetObjectReference.Create(this);
+            await Ui.TryInvokeVoidAsync("observeNearView", _agendaEnd, _self, nameof(OnNearEnd));
+        }
+        else if (View != CalendarView.Timeline && _agendaObserved != 0)
+        {
+            _agendaObserved = 0;
+            await Ui.TryInvokeVoidAsync("unobserveNearView");
+        }
+    }
 
     /// <summary>Previous/next: a day, a week, a month or a year, whichever the view shows.</summary>
     private void Shift(int delta) => SelectDay(CalendarViews.Shift(View, _selected, delta));
@@ -269,7 +352,7 @@ else
         Compute();
         StateHasChanged();
         await Task.Yield();
-        if (view is CalendarView.Month or CalendarView.Year)
+        if (view is CalendarView.Month or CalendarView.Year or CalendarView.Timeline)
         {
             // The day and week timelines scroll to the time themselves; the grids start at the top.
             await Ui.InvokeVoidAsync("scrollPageTop");
@@ -290,5 +373,7 @@ else
         Store.Changed -= OnDataChanged;
         Shell.WideChanged -= OnDataChanged;
         _shortcuts?.Dispose();
+        _ = Ui.TryInvokeVoidAsync("unobserveNearView");
+        _self?.Dispose();
     }
 }

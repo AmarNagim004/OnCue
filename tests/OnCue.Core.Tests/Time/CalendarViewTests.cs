@@ -11,6 +11,7 @@ public class CalendarViewTests
     [InlineData(CalendarView.Week, -2, "2026-11-19")]
     [InlineData(CalendarView.Month, 1, "2027-01-03")]
     [InlineData(CalendarView.Year, -1, "2025-12-03")]
+    [InlineData(CalendarView.Timeline, 1, "2026-12-10")]
     public void Shift_moves_by_the_views_period(CalendarView view, int delta, string expected)
     {
         Assert.Equal(DateOnly.Parse(expected), CalendarViews.Shift(view, new DateOnly(2026, 12, 3), delta));
@@ -28,6 +29,7 @@ public class CalendarViewTests
     [InlineData("Week", CalendarView.Week)]
     [InlineData("MONTH", CalendarView.Month)]
     [InlineData("year", CalendarView.Year)]
+    [InlineData("timeline", CalendarView.Timeline)]
     public void Parse_reads_the_stored_name(string value, CalendarView expected)
     {
         Assert.Equal(expected, CalendarViews.Parse(value));
@@ -56,6 +58,7 @@ public class CalendarViewTests
         Assert.Equal(CalendarView.Week, CalendarViews.FromShortcut("w"));
         Assert.Equal(CalendarView.Month, CalendarViews.FromShortcut("m"));
         Assert.Equal(CalendarView.Year, CalendarViews.FromShortcut("y"));
+        Assert.Equal(CalendarView.Timeline, CalendarViews.FromShortcut("l"));
         Assert.Null(CalendarViews.FromShortcut("t"));
     }
 }

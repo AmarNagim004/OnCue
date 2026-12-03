@@ -54,3 +54,12 @@
 .cal-views {
   margin-bottom: var(--space-3);
 }
+
+/* Timeline view: a readable column, also on a computer. */
+.cal-agenda { max-width: 760px; margin-inline: auto; }
+.cal-agenda-earlier,
+.cal-agenda-more { display: flex; justify-content: center; padding: var(--space-2) 0 var(--space-4); }
+.cal-agenda-earlier { padding: 0; margin-top: calc(-1 * var(--space-2)); }
+
+/* Five views on a phone: a size smaller, so "Timeline" fits on a 375 px screen. */
+.cal-views ::deep .oc-segmented-item { padding-inline: 2px; font-size: var(--text-footnote); }

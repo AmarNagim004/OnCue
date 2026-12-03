@@ -19,7 +19,7 @@
             var e = slot.Item;
             var (top, height) = Position(e);
             var tally = _tallies.GetValueOrDefault(e.Id);
-            <button type="button" class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(TimelineStyle.IsShort(height) ? "is-short" : null) @(slot.IsOnTop ? "is-over" : null) @(tally.Any ? "has-tasks" : null)"
+            <button type="button" class="oc-timeline-event @(e.Status == EventStatus.Cancelled ? "is-cancelled" : null) @(e.End <= Clock.GetUtcNow() ? "is-past" : null) @(TimelineStyle.IsShort(height) ? "is-short" : null) @(slot.IsOnTop ? "is-over" : null) @(tally.Any ? "has-tasks" : null)"
                     style="--event-color: var(--event-@Store.ColorFor(e)); @TimelineStyle.Place(slot, top, height)"
                     @onclick="() => Sheet.Open(e.Id)">
                 <span class="oc-timeline-text">
