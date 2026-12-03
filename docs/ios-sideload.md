@@ -25,5 +25,14 @@ and on iOS 16+ turn on **Settings → Privacy & Security → Developer Mode** (t
 - **Time-sensitive notifications** need an entitlement that free accounts don't get, so alarm notifications are
   delivered as normal ("active") notifications: they don't break through Focus. See DECISIONS §10.
 
+## Widgets
+The widgets get OnCue's data through a shared **App Group**. The sideloading tool has to grant it to both the app
+and its widget extension (they count as two App IDs on a free account). It may rename the group; OnCue reads the
+real name from the installed app. To check: **Settings → About → Widgets** in OnCue.
+- "Updated …": the widgets have data. If one still says "Open OnCue once", remove it and add it again.
+- "Not connected": the installer didn't grant the App Group. Reinstall, and with Sideloadly check that it doesn't
+  remove app extensions or entitlements (advanced options). AltStore registers the group itself.
+- "Couldn't update": the reason is shown under it.
+
 ## What to test
 Follow `docs/test-checklists/m4-reminders.md` and `docs/test-checklists/m5-alarms.md` (iPhone sections).

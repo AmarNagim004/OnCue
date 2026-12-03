@@ -42,6 +42,7 @@ Update the phones (no server update needed). On the iPhone, first check the CI r
 
 ## Widgets: iPhone
 - [ ] **App Group under sideloading (the go/no-go):** after installing with Sideloadly, the gallery shows OnCue's widgets and they show your data, not "Open OnCue once" (open OnCue once first). Note how many App IDs the install used. AltStore too, if you use it.
+- [ ] **Settings → About → Widgets** says "Updated …" with a recent time. "Not connected" means the installer didn't grant the App Group; the widget then says "Can't reach OnCue's data".
 - [ ] After a re-install or the 7-day refresh the widgets still show data.
 - [ ] Up next small, medium and large; lock screen rectangular and inline. The titles are hidden while the phone is locked (if "Allow access when locked" is off for widgets).
 - [ ] Next alarm small; lock screen circular, rectangular, inline.

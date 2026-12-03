@@ -51,6 +51,12 @@
   <data name="Settings_Theme" xml:space="preserve"><value>Thema</value></data>
   <data name="Settings_About" xml:space="preserve"><value>Over</value></data>
   <data name="Settings_Version" xml:space="preserve"><value>Versie</value></data>
+  <data name="Settings_Widgets" xml:space="preserve"><value>Widgets</value></data>
+  <data name="Settings_WidgetsUpdated" xml:space="preserve"><value>Bijgewerkt {0}</value></data>
+  <data name="Settings_WidgetsNotYet" xml:space="preserve"><value>Nog niet bijgewerkt</value></data>
+  <data name="Settings_WidgetsFailed" xml:space="preserve"><value>Bijwerken lukte niet</value></data>
+  <data name="Settings_WidgetsNoGroup" xml:space="preserve"><value>Niet verbonden</value></data>
+  <data name="Settings_WidgetsNoGroupHint" xml:space="preserve"><value>De installer gaf OnCue en de widgets geen gedeelde App Group, dus de widgets kunnen de gegevens van OnCue niet lezen.</value></data>
   <data name="Settings_Licenses" xml:space="preserve"><value>Opensourcelicenties</value></data>
   <data name="Settings_Developer" xml:space="preserve"><value>Ontwikkelaar</value></data>
   <data name="Settings_Gallery" xml:space="preserve"><value>Componentengalerij</value></data>
@@ -1144,6 +1150,7 @@
   <data name="Widget_NoTasks" xml:space="preserve"><value>Geen taken vandaag</value></data>
   <data name="Widget_AddCalendar" xml:space="preserve"><value>Voeg een agenda toe</value></data>
   <data name="Widget_OpenOnce" xml:space="preserve"><value>Open OnCue één keer</value></data>
+  <data name="Widget_NoAccess" xml:space="preserve"><value>Kan de gegevens van OnCue niet bereiken</value></data>
   <data name="Widget_Stale" xml:space="preserve"><value>Open OnCue om bij te werken</value></data>
   <data name="Widget_Skipped" xml:space="preserve"><value>{0} overgeslagen</value></data>
   <data name="Widget_DayStartsWith" xml:space="preserve"><value>Je dag begint met {0} om {1}</value></data>

@@ -6,6 +6,8 @@
 @inject CalendarStore Store
 @inject OnCue.Core.WakeUp.WakeUpService WakeUp
 @inject OnCue.Core.Accounts.AccountService Account
+@inject OnCue.Core.Widgets.WidgetService Widgets
+@inject TimeProvider Clock
 
 <PageTitle>@L["Settings_Title"] · @AppInfo.Name</PageTitle>
 
@@ -42,6 +44,12 @@
 
 <OcListGroup Header="@L["Settings_About"]">
     <OcListRow Icon="info" IconTone="Tone.Neutral" Title="@AppInfo.Name" Value="@($"{L["Settings_Version"]} {Platform.AppVersion}")" Chevron="false" />
+    @if (Platform.IsNative)
+    {
+        var widgets = Widgets.Status;
+        <OcListRow Icon="smartphone" IconTone="@(widgets.Available && widgets.Error is null ? Tone.Neutral : Tone.Warning)" Title="@L["Settings_Widgets"]"
+                   Value="@WidgetsValue(widgets)" Subtitle="@(!widgets.Available ? L["Settings_WidgetsNoGroupHint"].Value : widgets.Error)" Chevron="false" />
+    }
 </OcListGroup>
 
 @if (ShowDeveloperTools)
@@ -72,6 +80,17 @@
             var on = s.Rules.Count(r => r.Enabled);
             return on > 0 ? on.ToString(CultureInfo.CurrentCulture) : L["Reminders_Off"];
         }
+    }
+
+    /// <summary>When the widgets last got new data, or what's in the way (DECISIONS §33).</summary>
+    private string WidgetsValue(OnCue.Core.Widgets.WidgetStatus status)
+    {
+        if (!status.Available) return L["Settings_WidgetsNoGroup"];
+        if (status.Error is not null) return L["Settings_WidgetsFailed"];
+        if (status.LastWrite is not { } at) return L["Settings_WidgetsNotYet"];
+        var local = TimeZoneInfo.ConvertTime(at, Clock.LocalTimeZone);
+        var today = TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Clock.LocalTimeZone).Date == local.Date;
+        return L["Settings_WidgetsUpdated", local.ToString(today ? "t" : "g", CultureInfo.CurrentCulture)];
     }
 
 #if DEBUG

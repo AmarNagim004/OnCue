@@ -6,3 +6,4 @@
 "Widget_TasksName" = "Taken";
 "Widget_TasksDescription" = "De taken van vandaag. Tik op het rondje om er een af te vinken.";
 "Widget_OpenOnce" = "Open OnCue één keer";
+"Widget_NoAccess" = "Kan de gegevens van OnCue niet bereiken";

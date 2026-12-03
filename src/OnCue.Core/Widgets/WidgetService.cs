@@ -32,6 +32,7 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
     private WidgetSnapshot? _last;
     private string? _lastKey;
     private DateTimeOffset _lastWrite;
+    private string? _error;
     private WidgetStrings _texts = new();
 
     /// <summary>The labels in OnCue's language; setting them (a language switch) rebuilds.</summary>
@@ -58,6 +59,21 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
             lock (_lock)
             {
                 return _last;
+            }
+        }
+    }
+
+    /// <summary>
+    /// For Settings: whether this phone can feed widgets at all (iOS: the App Group was found), when the snapshot was
+    /// last written and why the last write failed (cleared by the next one that works).
+    /// </summary>
+    public WidgetStatus Status
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return new WidgetStatus(host.Supported, _lastWrite == default ? null : _lastWrite, _error);
             }
         }
     }
@@ -165,7 +181,20 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
                 }
             }
 
-            await host.WriteAsync(JsonSerializer.Serialize(snapshot, CoreJson.Default.WidgetSnapshot)).ConfigureAwait(false);
+            try
+            {
+                await host.WriteAsync(JsonSerializer.Serialize(snapshot, CoreJson.Default.WidgetSnapshot)).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                lock (_lock)
+                {
+                    _error = e.Message;
+                }
+
+                throw;
+            }
+
             var kinds = WidgetSnapshotBuilder.Changed(before, snapshot);
             if (kinds != WidgetKinds.None)
             {
@@ -177,6 +206,7 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
                 _last = snapshot;
                 _lastKey = key;
                 _lastWrite = now;
+                _error = null;
                 ScheduleMidnight(now);
             }
 
@@ -263,3 +293,8 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
         _midnight?.Dispose();
     }
 }
+
+/// <param name="Available">Widgets can get OnCue's data here (false on iOS without a shared App Group).</param>
+/// <param name="LastWrite">When the snapshot was last written, or null before the first.</param>
+/// <param name="Error">Why the last write failed, or null.</param>
+public sealed record WidgetStatus(bool Available, DateTimeOffset? LastWrite, string? Error);

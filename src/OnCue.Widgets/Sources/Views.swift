@@ -35,7 +35,8 @@ extension View {
     }
 }
 
-/// "Open OnCue once": no snapshot yet (or the group can't be reached).
+/// "Open OnCue once": no snapshot yet. "Can't reach OnCue's data": the App Group can't be reached at all (the
+/// installer didn't grant it), so opening OnCue won't help; Settings in the app says the same.
 struct OpenOnceView: View {
     @Environment(\.widgetFamily) private var family
 
@@ -43,7 +44,7 @@ struct OpenOnceView: View {
         VStack(spacing: 6) {
             OcIcon(name: "oc-calendar", size: 22)
             if family != .accessoryCircular {
-                Text("Widget_OpenOnce").font(.footnote).multilineTextAlignment(.center)
+                Text(LocalizedStringKey(SharedStore.unreachable ? "Widget_NoAccess" : "Widget_OpenOnce")).font(.footnote).multilineTextAlignment(.center)
             }
         }
         .foregroundStyle(Brand.muted)

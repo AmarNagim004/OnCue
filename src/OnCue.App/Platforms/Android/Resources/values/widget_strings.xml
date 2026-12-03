@@ -8,4 +8,5 @@
     <string name="widget_tasks_name">Tasks</string>
     <string name="widget_tasks_description">Today\'s tasks. Tap the circle to tick one off.</string>
     <string name="widget_open_once">Open OnCue once</string>
+    <string name="widget_no_access">Can\'t reach OnCue\'s data</string>
 </resources>

@@ -6,3 +6,4 @@
 "Widget_TasksName" = "Tasks";
 "Widget_TasksDescription" = "Today's tasks. Tap the circle to tick one off.";
 "Widget_OpenOnce" = "Open OnCue once";
+"Widget_NoAccess" = "Can't reach OnCue's data";

@@ -1,5 +1,19 @@
 # Changelog
 
+## Fix: iPhone widgets stuck on "Open OnCue once" (2026-12-03)
+- **Cause (most likely):** the sideloading tool signs OnCue with your own Apple ID and can rename the App Group the app and its widgets share (for example by adding your team id). Both sides only tried three fixed names, so neither found the shared folder. The app then never wrote the widgets' data, and opening it changed nothing.
+- **Fix:** the app and the widget extension now read the group the installer really granted from the signed profile in their own bundle (`embedded.mobileprovision`) first (`AppGroups` in Core, `SharedStore.swift`), then try the names from before. The app only takes a folder it can actually write to.
+- **So it can be told apart next time:**
+  - Settings → About has a **Widgets** row: "Updated 18:32", "Not updated yet", "Couldn't update" (with the reason), or "Not connected" (no shared App Group: the installer didn't grant one).
+  - The widget itself says "Can't reach OnCue's data" instead of "Open OnCue once" when it has no shared folder.
+
+### Tests
+- 6 new Core tests (reading the groups out of a profile, the order of the candidates, the status after a failed write), 586 in total.
+
+### Verified
+- Core tests; Android Release and the iOS compile check (Windows); the widget gallery strings regenerated.
+- **Not verified:** on the iPhone. The Swift change only compiles in the iOS sideload build. If the widget still says "Open OnCue once", the Widgets row in Settings tells which side is stuck.
+
 ## Fix: a ticked task that seemed to come back (2026-12-03)
 - **Repeating tasks:** ticking off a task whose reminder repeats makes its next one straight away, with the same title. It showed up in the list without a word (for a task without a day, back in the same place), so the tick looked like it hadn't stuck. Now a toast says so: "Done. It repeats, next one: Sunday, 19:00", with **Undo** (opens the task again and removes the next one).
 - **A tick during sync:** when another device's changes came in, the Plan was read again from storage; a tick saved during that read was undone on screen (it was stored, and came back at the next start). The read now starts over when something was saved meanwhile.

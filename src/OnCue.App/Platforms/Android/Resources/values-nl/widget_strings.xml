@@ -8,4 +8,5 @@
     <string name="widget_tasks_name">Taken</string>
     <string name="widget_tasks_description">De taken van vandaag. Tik op het rondje om er een af te vinken.</string>
     <string name="widget_open_once">Open OnCue één keer</string>
+    <string name="widget_no_access">Kan de gegevens van OnCue niet bereiken</string>
 </resources>

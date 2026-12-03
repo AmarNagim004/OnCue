@@ -1,11 +1,13 @@
 // The App Group the app and the widgets share (M25). Sideloading tools may rename the group, so it is looked up at
-// run time in the same order as the app does (IosWidgetHost.cs): ALTAppGroups in the app's Info.plist (AltStore),
-// then "group.<the app's actual bundle id>", then "group.com.oncue.app".
+// run time in the same order as the app does (AppGroups.Candidates in C#): the groups in the signed profile
+// (embedded.mobileprovision, the extension's own and then the app's), ALTAppGroups (AltStore), then
+// "group.<the app's actual bundle id>", then "group.com.oncue.app". Only a container that exists is taken.
 import Foundation
 
 enum SharedStore {
     static let snapshotFile = "widgets.json"
     static let actionsFile = "actions.json"
+    static let defaultGroup = "group.com.oncue.app"
 
     /// The containing app's bundle: two folders up from the extension (OnCue.app/PlugIns/OnCueWidgets.appex).
     private static var hostBundle: Bundle? {
@@ -13,19 +15,37 @@ enum SharedStore {
     }
 
     static let container: URL? = {
-        var candidates: [String] = []
-        for bundle in [hostBundle, Bundle.main].compactMap({ $0 }) {
+        let bundles = [Bundle.main, hostBundle].compactMap { $0 }
+        var candidates: [String] = bundles.flatMap(profileGroups)
+        for bundle in bundles.reversed() {
             candidates += (bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String]) ?? []
         }
         if let id = hostBundle?.bundleIdentifier { candidates.append("group.\(id)") }
-        candidates.append("group.com.oncue.app")
-        for group in candidates {
-            if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+        candidates.append(defaultGroup)
+        var seen = Set<String>()
+        for group in candidates.map({ $0.trimmingCharacters(in: .whitespaces) })
+        where !group.isEmpty && !group.contains("*") && seen.insert(group).inserted {
+            if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+               FileManager.default.fileExists(atPath: url.path) {
                 return url
             }
         }
         return nil
     }()
+
+    /// No shared container: the installer didn't grant the App Group, so the app can't hand the widgets anything.
+    static var unreachable: Bool { container == nil }
+
+    /// The App Groups in a bundle's signed profile: a signature envelope around an XML property list.
+    private static func profileGroups(_ bundle: Bundle) -> [String] {
+        guard let url = bundle.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(from: data.subdata(in: start.lowerBound..<end.upperBound), format: nil),
+              let entitlements = (plist as? [String: Any])?["Entitlements"] as? [String: Any] else { return [] }
+        return entitlements["com.apple.security.application-groups"] as? [String] ?? []
+    }
 
     static func load() -> WidgetSnapshot? {
         guard let url = container?.appendingPathComponent(snapshotFile),

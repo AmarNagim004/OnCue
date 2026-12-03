@@ -9,7 +9,7 @@ namespace OnCue;
 /// The iOS side of the widgets (M25, DECISIONS §33): writes <c>widgets.json</c> into the App Group shared with the
 /// widget extension (src/OnCue.Widgets) and reloads the widgets through the Swift bridge. Ticks made in the widget
 /// wait in <c>actions.json</c> until OnCue takes them. Without the App Group (a sideload that didn't register it)
-/// there are no widgets: <see cref="Supported"/> is false.
+/// there are no widgets: <see cref="Supported"/> is false, and Settings says so.
 /// </summary>
 public sealed class IosWidgetHost : IWidgetHost
 {
@@ -105,37 +105,69 @@ public sealed class IosWidgetHost : IWidgetHost
     }
 
     /// <summary>
-    /// Sideloading tools may rename the group: ALTAppGroups (AltStore), then "group.{the actual bundle id}", then
-    /// "group.com.oncue.app". The widget extension looks it up the same way (SharedStore.swift).
+    /// Sideloading tools may rename the group, so the candidates come from <see cref="AppGroups.Candidates"/>: the
+    /// signed profile first. A container is only taken when it can be written to. The widget extension looks it up in
+    /// the same order (SharedStore.swift).
     /// </summary>
     private static string? FindContainer()
     {
-        var candidates = new List<string>();
-        if (NSBundle.MainBundle.ObjectForInfoDictionary("ALTAppGroups") is NSArray groups)
-        {
-            for (nuint i = 0; i < groups.Count; i++)
-            {
-                if (groups.GetItem<NSString>(i) is { } group)
-                {
-                    candidates.Add(group.ToString());
-                }
-            }
-        }
-
-        if (NSBundle.MainBundle.BundleIdentifier is { } bundleId)
-        {
-            candidates.Add($"group.{bundleId}");
-        }
-
-        candidates.Add("group.com.oncue.app");
+        var bundle = NSBundle.MainBundle;
+        var candidates = AppGroups.Candidates(ProfileGroups(bundle.BundlePath), AltStoreGroups(bundle), bundle.BundleIdentifier);
         foreach (var group in candidates)
         {
-            if (NSFileManager.DefaultManager.GetContainerUrl(group) is { Path: { } path })
+            if (NSFileManager.DefaultManager.GetContainerUrl(group) is { Path: { } path } && Writable(path))
             {
                 return path;
             }
         }
 
         return null;
+    }
+
+    private static IReadOnlyList<string> ProfileGroups(string bundlePath)
+    {
+        try
+        {
+            var path = Path.Combine(bundlePath, "embedded.mobileprovision");
+            return File.Exists(path) ? AppGroups.FromProfile(File.ReadAllBytes(path)) : [];
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    private static List<string> AltStoreGroups(NSBundle bundle)
+    {
+        var list = new List<string>();
+        if (bundle.ObjectForInfoDictionary("ALTAppGroups") is NSArray groups)
+        {
+            for (nuint i = 0; i < groups.Count; i++)
+            {
+                if (groups.GetItem<NSObject>(i) is NSString group)
+                {
+                    list.Add(group.ToString());
+                }
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>A group the app isn't entitled to can still give a path; writing there fails.</summary>
+    private static bool Writable(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var probe = Path.Combine(dir, ".oncue-probe");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 }

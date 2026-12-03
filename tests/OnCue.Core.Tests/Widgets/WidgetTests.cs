@@ -409,9 +409,15 @@ public class WidgetServiceTests
         public List<WidgetKinds> Reloads { get; } = [];
         public List<WidgetAction> Queued { get; } = [];
         public bool Supported => true;
+        public Exception? Fail { get; set; }
 
         public Task WriteAsync(string json)
         {
+            if (Fail is { } fail)
+            {
+                throw fail;
+            }
+
             lock (Writes)
             {
                 Writes.Add(json);
@@ -548,6 +554,23 @@ public class WidgetServiceTests
         h.Clock.Advance(WidgetService.RewriteAfter);
         await h.Service.UpdateAsync();
         Assert.Equal(4, h.Writes);
+    }
+
+    [Fact]
+    public async Task Status_says_when_it_was_written_and_why_a_write_failed()
+    {
+        var h = new Harness();
+        await h.LoadAsync();
+        Assert.Equal(new WidgetStatus(true, null, null), h.Service.Status);
+
+        h.Host.Fail = new IOException("widgets.json could not be written");
+        await Assert.ThrowsAsync<IOException>(h.Service.UpdateAsync);
+        Assert.Equal(new WidgetStatus(true, null, "widgets.json could not be written"), h.Service.Status);
+
+        h.Host.Fail = null;
+        h.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(WidgetKinds.All, await h.Service.UpdateAsync());
+        Assert.Equal(new WidgetStatus(true, h.Clock.GetUtcNow(), null), h.Service.Status);
     }
 
     [Fact]
