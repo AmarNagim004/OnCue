@@ -9,12 +9,15 @@ After installing, Settings → About shows **Last alarm** once an alarm has rung
 ## 1. Alarms through the speaker
 
 ### iPhone
+- [ ] **Loudness (fix after the first test):** volume at 100 %, a quick alarm with OnCue in the background and the phone locked: is it as loud as a video at full volume? Last alarm shows "… · Speaker", with or without "interrupted".
+- [ ] The same with OnCue in front.
+- [ ] Turn the volume buttons down while it rings: it goes back up within a second.
 - [ ] Nothing connected, OnCue in front: a test alarm rings through the speaker. Last alarm: "… · Speaker".
 - [ ] **AirPods in your ears**, OnCue in front: the ring comes from the phone's speaker, not the AirPods. Last alarm: "… · AirPods … → Speaker".
 - [ ] The same with **wired headphones** (or a USB-C/Lightning adapter).
 - [ ] The same with the alarm ringing **in the background** (OnCue open, then the home screen) and **locked**.
 - [ ] Connect or disconnect the AirPods **while it rings**: it stays on (or goes back to) the speaker within a few seconds.
-- [ ] Music or a podcast playing before the alarm: it pauses for the ring and can be resumed after.
+- [ ] Music or a podcast playing before the alarm: it's turned down (ducked) for the ring.
 - [ ] **A sleep tracker or another app that records** (the case from 4 Dec), running before the alarm: the ring is loud through the bottom speaker, not quiet in the ear speaker.
 - [ ] During a phone call: the alarm plays in the call (as Apple's Clock does); Last alarm shows what iOS gave.
 - [ ] With AirPods connected, the first ring: does iOS ask for the **microphone**, or show the **orange dot**? (Write down which. Saying no must not change the sound.)
@@ -39,17 +42,18 @@ After installing, Settings → About shows **Last alarm** once an alarm has rung
 - [ ] On your phone: the same with a PIN or fingerprint lock, and with Samsung's or Xiaomi's battery settings.
 
 ### iPhone (only with the intent registered, see the top)
-- [ ] A **mission** alarm rings with OnCue closed or in the background, phone **locked**: the alert has **Stop** and **Open OnCue**.
+- [ ] **Any** alarm (with or without a mission), OnCue in the background, phone **locked**: Stop, then unlock: OnCue is in front on the ringing screen. Settings → About → Last alarm: does it say **Stop opened OnCue**? (Shown but OnCue didn't come up: iOS ran the intent without opening the app. Missing: iOS didn't run it.)
+- [ ] An alarm without snooze has **Stop** and **Open OnCue**; one with snooze has **Stop** and **Snooze**.
 - [ ] **Stop** asks for Face ID and opens OnCue on the ringing screen with the mission. Note whether the alert really stopped.
 - [ ] If Stop doesn't open OnCue: **Open OnCue** does.
 - [ ] The same with OnCue not running at all (swiped away, or after a restart): OnCue starts on the mission.
 - [ ] Phone unlocked, another app in front: the banner or Dynamic Island's Stop opens OnCue.
-- [ ] An alarm **without** a mission still has Stop and **Snooze**, and Stop doesn't open OnCue.
+- [ ] Snooze on an alarm with snooze still snoozes on the lock screen without opening OnCue.
 - [ ] Without the intent (the build warned): alarms ring as before (follow-ups, own sound, "Tap to stop" every 30 s).
 
 ## 3. The project ring
-- [x] Web at phone size: a project's ring grows from the old percentage to the new one when you tick a task (0 → 50 → 100 %); no burst icon at 100 %; opening the project doesn't fill it from empty.
-- [x] The small rings on the Plan tiles still fill from empty when they appear.
+- [x] Web at phone size (after the first test): ticking a task in a project throws the checkbox sparks; the last one brings the party popper over the ring and the confetti splash from it (20 pieces).
+- [ ] On the phones: the same, and with reduced motion on there's no confetti.
 - [ ] iPhone and Android: ticking the last task still gives the success haptic.
 
 ## 4. iPhone widgets

@@ -65,7 +65,9 @@
   <data name="Settings_LastAlarm" xml:space="preserve"><value>Last alarm</value></data>
   <data name="Settings_LastAlarmValue" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Settings_LastAlarmSystemOnly" xml:space="preserve"><value>System alarm only</value></data>
-  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Where the last alarm&apos;s sound went: the phone&apos;s speaker, a Bluetooth device or headphones. OnCue moves its alarm to the speaker; if an alarm ever rings in the wrong place, this shows where. "System alarm only": iOS rang it and OnCue&apos;s own sound didn&apos;t play.</value></data>
+  <data name="Settings_LastAlarmInterrupted" xml:space="preserve"><value>interrupted</value></data>
+  <data name="Settings_LastAlarmOpened" xml:space="preserve"><value>Stop opened OnCue</value></data>
+  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Where the last alarm&apos;s sound went: the phone&apos;s speaker, a Bluetooth device or headphones. OnCue moves its alarm to the speaker; if an alarm ever rings in the wrong place, this shows where. "System alarm only": iOS rang it and OnCue&apos;s own sound didn&apos;t play. "Interrupted": iOS paused OnCue&apos;s sound for a moment (a call, Siri). "Stop opened OnCue": the system alarm&apos;s Stop handed over to OnCue.</value></data>
   <data name="Route_Speaker" xml:space="preserve"><value>Speaker</value></data>
   <data name="Route_EarSpeaker" xml:space="preserve"><value>Ear speaker</value></data>
   <data name="Route_Headphones" xml:space="preserve"><value>Headphones</value></data>

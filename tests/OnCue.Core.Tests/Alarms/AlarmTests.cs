@@ -223,7 +223,7 @@ public class AlarmPlannerTests
     }
 
     [Fact]
-    public void Only_mission_rings_open_OnCue_and_only_when_the_build_can()
+    public void Every_system_alarm_opens_OnCue_when_the_build_can()
     {
         var snooze = new SnoozeSettings { Enabled = true, Minutes = 9 };
         var mission = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3, Snooze = snooze };
@@ -234,13 +234,11 @@ public class AlarmPlannerTests
         Assert.All(without, a => Assert.False(a.OpensApp));
 
         var with = AlarmPlanner.SystemAlarms(rings, Now, "{0}", canOpenApp: true);
-        Assert.All(with.Where(a => a.AlarmId == mission.Id), a => Assert.True(a.OpensApp)); // the ring and its follow-ups
-        Assert.False(with.Single(a => a.AlarmId == plain.Id).OpensApp); // stop and snooze stay on the lock screen
-        Assert.Equal(9, with.Single(a => a.AlarmId == plain.Id).SnoozeMinutes);
+        Assert.All(with, a => Assert.True(a.OpensApp)); // as Alarmy: Stop opens OnCue, with or without a mission
+        Assert.Equal(9, with.Single(a => a.AlarmId == plain.Id).SnoozeMinutes); // snooze stays the second button
 
-        // An alarm that now opens OnCue is a new system alarm (AlarmKit can't change buttons); the plain one keeps its id.
-        Assert.NotEqual(without[0].Id, with[0].Id);
-        Assert.Equal(without[^1].Id, with[^1].Id);
+        // An alarm that now opens OnCue is a new system alarm (AlarmKit can't change buttons).
+        Assert.All(without.Zip(with), pair => Assert.NotEqual(pair.First.Id, pair.Second.Id));
     }
 
     [Fact]

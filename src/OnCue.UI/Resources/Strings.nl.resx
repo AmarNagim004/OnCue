@@ -65,7 +65,9 @@
   <data name="Settings_LastAlarm" xml:space="preserve"><value>Laatste wekker</value></data>
   <data name="Settings_LastAlarmValue" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Settings_LastAlarmSystemOnly" xml:space="preserve"><value>Alleen de systeemwekker</value></data>
-  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Waar het geluid van de laatste wekker heen ging: de luidspreker van je telefoon, een bluetoothapparaat of een koptelefoon. OnCue zet de wekker op de luidspreker; gaat een wekker ooit op de verkeerde plek af, dan zie je hier waar. ‘Alleen de systeemwekker’: iOS liet hem afgaan en het eigen geluid van OnCue speelde niet.</value></data>
+  <data name="Settings_LastAlarmInterrupted" xml:space="preserve"><value>onderbroken</value></data>
+  <data name="Settings_LastAlarmOpened" xml:space="preserve"><value>Stop opende OnCue</value></data>
+  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Waar het geluid van de laatste wekker heen ging: de luidspreker van je telefoon, een bluetoothapparaat of een koptelefoon. OnCue zet de wekker op de luidspreker; gaat een wekker ooit op de verkeerde plek af, dan zie je hier waar. ‘Alleen de systeemwekker’: iOS liet hem afgaan en het eigen geluid van OnCue speelde niet. ‘Onderbroken’: iOS zette het geluid van OnCue even stil (een gesprek, Siri). ‘Stop opende OnCue’: Stop op de systeemwekker gaf het door aan OnCue.</value></data>
   <data name="Route_Speaker" xml:space="preserve"><value>Luidspreker</value></data>
   <data name="Route_EarSpeaker" xml:space="preserve"><value>Oorspeaker</value></data>
   <data name="Route_Headphones" xml:space="preserve"><value>Koptelefoon</value></data>

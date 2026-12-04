@@ -1,5 +1,25 @@
 # Changelog
 
+## Fix: quiet iPhone alarm, project confetti, Stop opens OnCue on every alarm (2026-12-04)
+Feedback on the first M26 build (DECISIONS §34, "After the first iPhone test").
+
+### The iPhone alarm was quiet with the volume at 100 %
+- **Most likely cause:** M26 made OnCue's ring take the audio over (not mixable). In the background the system alarm (AlarmKit) alerts next to OnCue's sound, and a session that doesn't mix gets interrupted by it. What was left was the system alarm alone, at the **ringer** volume, while the volume OnCue holds at 100 % is the **media** volume. A second suspect: the recording mode used to reach the speaker can play quieter, and a route that iOS reported empty for a moment counted as "not the speaker" and switched to it.
+- **Fix:** the ring mixes again (as in M11-M25), so the system alarm can't silence it. Only when the sound really doesn't come from the speaker (the ear speaker because a recording app holds the audio, AirPods, headphones) does it switch to the mode that takes the audio over and picks the speaker. An empty route decides nothing. After an interruption the sound comes back at once, mixing from then on.
+- **Settings → About → Last alarm** now also says "interrupted" when iOS paused OnCue's sound, and "Stop opened OnCue" (next point). It turns orange when it was interrupted.
+
+### Stop opens OnCue on every alarm
+- As Alarmy does: **Stop** on any system alarm now opens OnCue on the ringing screen after you unlock (Face ID), not only on mission alarms. Alarms without snooze also get the **Open OnCue** button; alarms with snooze keep Snooze as the second button.
+- The CI log of the build you tested shows the App Intent was in the app ("OpenOnCueIntent registered"). If OnCue still doesn't come to the front, the new "Stop opened OnCue" in Last alarm says whether iOS ran it: shown means iOS ran it but didn't open OnCue; missing means iOS didn't run it at all.
+
+### The project confetti is back
+- Ticking the last task of a project brings back the M22 celebration over the ring (the party popper), the ring fills again as in M22, and there's a confetti splash from the ring, the one Today shows when the day is done, a bit bigger. Reverts the M26 change to the project ring. Reduced motion turns it off.
+
+### Tests and checks
+- Core 600 (new: interruptions and "opened OnCue" are kept once per ring and shown; the newest ring gets the mark; every system alarm opens OnCue when the build can) and Web 33 pass. Android (Release), iOS (compile check) and web build.
+- In the browser at phone size: ticking tasks in a project still throws the small sparks from the checkbox; the last one brings the popper and 20 confetti pieces over the hero.
+- **Not verified:** everything on the iPhone (the loudness, the interruption, Stop opening OnCue). The checklist has the new checks.
+
 ## Milestone 26: Phone feedback, round 3 (2026-12-04)
 
 The plan is in `docs/plans/m26-phone-feedback-3.md`; the decisions are DECISIONS §34.

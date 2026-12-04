@@ -59,13 +59,25 @@ public sealed record RingRouteLog
 
 /// <summary>A ring as the Settings row shows it: when, and every place its sound went, in order.</summary>
 /// <param name="Routes">Each route's outputs (see <see cref="RingRoute.Parts"/>), without repeats in a row.</param>
-public sealed record RingRouteSummary(DateTimeOffset RingAt, bool OwnSound, IReadOnlyList<IReadOnlyList<RingOutput>> Routes);
+/// <param name="Interrupted">iOS paused OnCue's own sound during the ring (a call, Siri, another app's audio).</param>
+/// <param name="OpenedApp">Stop (or "Open OnCue") on the system alarm ran OnCue's App Intent (iPhone).</param>
+public sealed record RingRouteSummary(
+    DateTimeOffset RingAt, bool OwnSound, IReadOnlyList<IReadOnlyList<RingOutput>> Routes, bool Interrupted = false, bool OpenedApp = false);
 
 /// <summary>The pure part of the route log: what a route is called, and which entries belong to the last ring.</summary>
 public static class RingRoute
 {
     /// <summary>At most this many entries are kept (a few rings' worth).</summary>
     public const int Keep = 40;
+
+    /// <summary>The note of an entry that says iOS paused OnCue's own sound.</summary>
+    public const string InterruptedNote = "interrupted";
+
+    /// <summary>The note of an entry that says the system alarm's Stop ran OnCue's App Intent.</summary>
+    public const string OpenedAppNote = "opened OnCue";
+
+    /// <summary>Notes that are kept even when the route didn't change (they mark something that happened).</summary>
+    private static bool IsMarker(string? note) => note is InterruptedNote or OpenedAppNote;
 
     /// <summary>
     /// The outputs worth naming, in a stable order: the speaker first, then named devices, without repeats. An
@@ -119,15 +131,27 @@ public static class RingRoute
             routes.Add(parts);
         }
 
-        return new RingRouteSummary(newest.RingAt, ring.Any(e => e.OwnSound), routes);
+        return new RingRouteSummary(newest.RingAt, ring.Any(e => e.OwnSound), routes,
+            Interrupted: ring.Any(e => e.Note == InterruptedNote), OpenedApp: ring.Any(e => e.Note == OpenedAppNote));
     }
 
-    /// <summary>The log with one more entry, trimmed to <see cref="Keep"/>; a repeat of the ring's last route adds nothing.</summary>
+    /// <summary>
+    /// The log with one more entry, trimmed to <see cref="Keep"/>; a repeat of the ring's last route adds nothing. A
+    /// marker (interrupted, opened OnCue) is kept once per ring whatever the route.
+    /// </summary>
     public static List<RingRouteEntry> Append(IReadOnlyList<RingRouteEntry> entries, RingRouteEntry entry)
     {
         var list = entries.ToList();
-        var previous = list.LastOrDefault(e => e.AlarmId == entry.AlarmId && e.RingAt == entry.RingAt);
-        if (previous is not null && previous.OwnSound == entry.OwnSound && Parts(previous.Outputs ?? []).SequenceEqual(Parts(entry.Outputs ?? [])))
+        var ring = list.Where(e => e.AlarmId == entry.AlarmId && e.RingAt == entry.RingAt).ToList();
+        if (IsMarker(entry.Note))
+        {
+            if (ring.Any(e => e.Note == entry.Note))
+            {
+                return list;
+            }
+        }
+        else if (ring.LastOrDefault(e => !IsMarker(e.Note)) is { } previous && previous.OwnSound == entry.OwnSound
+                 && Parts(previous.Outputs ?? []).SequenceEqual(Parts(entry.Outputs ?? [])))
         {
             return list;
         }
@@ -212,6 +236,16 @@ public sealed class RingRouteLogService(IKeyValueStore storage, TimeProvider clo
         catch (Exception)
         {
             // A log that can't be written is no reason to disturb a ring.
+        }
+    }
+
+    /// <summary>Marks the newest ring in the log (<see cref="RingRoute.OpenedAppNote"/>); nothing without one.</summary>
+    public async Task MarkLastAsync(string note)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        if (Entries.Count > 0 && Entries.MaxBy(e => (e.RingAt, e.At)) is { } newest)
+        {
+            await RecordAsync(newest.AlarmId, newest.RingAt, ownSound: false, [], note).ConfigureAwait(false);
         }
     }
 

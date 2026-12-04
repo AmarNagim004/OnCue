@@ -72,8 +72,8 @@ public sealed record ScheduledRing
 /// <param name="Id">Stable for the same alarm, time and look, so re-arming leaves unchanged alarms alone.</param>
 /// <param name="SnoozeMinutes">The system snooze button's length; 0 = no snooze button.</param>
 /// <param name="OpensApp">
-/// Stop opens OnCue on the ringing screen, and the second button is "Open OnCue" (M26, DECISIONS §34): a ring with a
-/// mission and its follow-ups, when this build has the App Intent for it.
+/// Stop opens OnCue on the ringing screen, and without snooze the second button is "Open OnCue" (M26, DECISIONS §34):
+/// every system alarm, as Alarmy does, when this build has the App Intent for it.
 /// </param>
 public sealed record SystemAlarm(Guid Id, Guid AlarmId, DateTimeOffset At, string Title, string Sound, int SnoozeMinutes, bool IsFollowUp, bool OpensApp = false);
 
@@ -281,7 +281,7 @@ public static class AlarmPlanner
                 var title = followUp ? string.Format(System.Globalization.CultureInfo.CurrentCulture, followUpTitle, ring.Title) : ring.Title;
                 var sound = AlarmSounds.FileName(ring.Sound);
                 var snooze = followUp || ring.HasMission ? 0 : ring.SnoozeMinutes;
-                var opens = canOpenApp && (followUp || ring.HasMission);
+                var opens = canOpenApp;
                 result.Add(new SystemAlarm(SystemAlarmId(ring.AlarmId, at, title, sound, snooze, opens), ring.AlarmId, at, title, sound, snooze, followUp, opens));
             }
         }

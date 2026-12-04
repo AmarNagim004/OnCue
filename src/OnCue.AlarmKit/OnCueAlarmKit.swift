@@ -13,8 +13,9 @@
 //   oncue_widgets_reload         reloads one home-screen widget kind after the app wrote a new snapshot (M25;
 //                                WidgetKit isn't bound in .NET, so it rides along in this bridge)
 //
-// M26 (DECISIONS §34): an alarm with "opens" (a mission ring or a follow-up) gets OpenOnCueIntent as its stop intent,
-// and "Open OnCue" (the same intent) as its second button: stopping the system alarm opens OnCue on the ringing screen.
+// M26 (DECISIONS §34): an alarm with "opens" (every alarm, as Alarmy does) gets OpenOnCueIntent as its stop intent,
+// and without snooze "Open OnCue" (the same intent) as its second button: stopping the system alarm opens OnCue on the
+// ringing screen. The intent leaves a note in UserDefaults ("oncue_open_intent") so OnCue can tell that it ran.
 // iOS only knows the intent through Metadata.appintents in OnCue.app, which build.sh makes with Xcode (a stub app
 // target of this same module, see IntentsStub/); the app only sends "opens" when that metadata is in its bundle.
 // Without it the follow-up alarms still enforce the mission (DECISIONS §17).
@@ -105,13 +106,13 @@ public func oncue_widgets_reload(_ kind: UnsafePointer<CChar>) {
 
 #if canImport(AlarmKit)
 
-/// Stop (and "Open OnCue") on a system alarm whose mission is done in OnCue: stops the alert and opens OnCue, which
-/// shows the ringing screen with the mission (AlarmService.ResumeRing, or the ring window on a cold start). On a
+/// Stop (and "Open OnCue") on a system alarm: stops the alert and opens OnCue, which shows the ringing screen (with the
+/// mission, if the alarm has one: AlarmService.ResumeRing, or the ring window on a cold start). On a
 /// locked phone iOS asks for Face ID first. Runs in the app's process (a LiveActivityIntent), started if need be.
 @available(iOS 26.0, *)
 public struct OpenOnCueIntent: LiveActivityIntent {
     public static let title: LocalizedStringResource = "Open OnCue"
-    public static let description = IntentDescription("Stops the alarm and opens OnCue on its mission.")
+    public static let description = IntentDescription("Stops the alarm and opens OnCue.")
     public static let openAppWhenRun: Bool = true
     public static let isDiscoverable: Bool = false
 
@@ -127,6 +128,8 @@ public struct OpenOnCueIntent: LiveActivityIntent {
     }
 
     public func perform() async throws -> some IntentResult {
+        // For the route log (Settings → About → Last alarm): iOS ran the intent, whether or not OnCue came to the front.
+        UserDefaults.standard.set("\(Date().timeIntervalSince1970)|\(alarmID)", forKey: "oncue_open_intent")
         if let id = UUID(uuidString: alarmID) {
             try? AlarmManager.shared.stop(id: id)
         }

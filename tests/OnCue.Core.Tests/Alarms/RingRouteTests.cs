@@ -106,6 +106,44 @@ public class RingRouteTests
     }
 
     [Fact]
+    public void An_interruption_and_an_opened_OnCue_are_kept_once_and_shown()
+    {
+        var log = RingRoute.Append([], Entry(AlarmA, Seven, 0, true, Speaker));
+        var pause = Entry(AlarmA, Seven, 2, true) with { Note = RingRoute.InterruptedNote };
+        log = RingRoute.Append(log, pause);
+        Assert.Equal(2, log.Count);
+        Assert.Equal(2, RingRoute.Append(log, pause with { At = Seven.AddSeconds(9) }).Count); // once per ring
+
+        // The route after a marker is compared with the last route, not with the marker.
+        Assert.Equal(2, RingRoute.Append(log, Entry(AlarmA, Seven, 3, true, Speaker)).Count);
+
+        var last = RingRoute.Last(log)!;
+        Assert.True(last.Interrupted);
+        Assert.False(last.OpenedApp);
+        Assert.Equal([[Speaker]], last.Routes.Select(r => r.ToArray()).ToArray());
+        Assert.False(RingRoute.Last([Entry(AlarmA, Seven, 0, true, Speaker)])!.Interrupted);
+    }
+
+    [Fact]
+    public async Task Stop_opening_OnCue_marks_the_newest_ring()
+    {
+        var clock = new FakeTimeProvider(Seven);
+        var log = new RingRouteLogService(new InMemoryKeyValueStore(), clock);
+        await log.MarkLastAsync(RingRoute.OpenedAppNote); // no ring yet: nothing to mark
+        Assert.Empty(log.Entries);
+
+        await log.RecordAsync(AlarmB, Seven.AddDays(-1), ownSound: true, [Speaker]);
+        await log.RecordAsync(AlarmA, Seven, ownSound: false, [], "system alarm");
+        clock.Advance(TimeSpan.FromSeconds(20));
+        await log.MarkLastAsync(RingRoute.OpenedAppNote);
+
+        var last = log.Last!;
+        Assert.Equal(Seven, last.RingAt);
+        Assert.True(last.OpenedApp);
+        Assert.False(last.OwnSound);
+    }
+
+    [Fact]
     public async Task The_log_is_kept_on_the_device_and_survives_a_restart()
     {
         var store = new InMemoryKeyValueStore();

@@ -192,7 +192,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
 
         StopPlayer();
         StopKeepAlive();
-        // Not mixable (M26): the ring takes the audio over, so its route is OnCue's own (IosAlarms.Route.cs).
+        // Mixable, so the system alarm next to it can't silence it; another route than the speaker switches mode (IosAlarms.Route.cs).
         UseRingSession();
 
         _player = Load(sound.Sound);

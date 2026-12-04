@@ -47,10 +47,10 @@ except a shared App Group, so if the installer signs the widgets without one, no
 - A free Apple ID allows 10 App IDs per 7 days; OnCue with its widgets uses 2 per install.
 
 ## Alarms: Stop opens OnCue (M26)
-When the build has the App Intents metadata (the workflow log says "OpenOnCueIntent registered"), a system alarm with
-a mission shows **Stop** and **Open OnCue**: both stop the alert and open OnCue on the mission (after Face ID when
-locked). Alarms without a mission keep Stop and Snooze. Without the metadata, the follow-up alarms enforce the
-mission as before.
+When the build has the App Intents metadata (the workflow log says "OpenOnCueIntent registered"), **Stop** on any
+system alarm stops the alert and opens OnCue on the ringing screen (after Face ID when locked). The second button is
+**Snooze** on alarms with snooze, otherwise **Open OnCue**. Settings → About → Last alarm says "Stop opened OnCue"
+when iOS ran it. Without the metadata, the follow-up alarms enforce the mission as before.
 
 ## What to test
 Follow `docs/test-checklists/m4-reminders.md` and `docs/test-checklists/m5-alarms.md` (iPhone sections).

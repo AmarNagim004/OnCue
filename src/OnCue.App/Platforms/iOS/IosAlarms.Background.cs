@@ -89,8 +89,15 @@ internal sealed partial class IosAlarmScheduler
             _observers.Add(UIApplication.Notifications.ObserveDidEnterBackground((_, _) => OnBackground()));
             _observers.Add(UIApplication.Notifications.ObserveWillEnterForeground((_, _) => OnForeground()));
             _observers.Add(UIApplication.Notifications.ObserveWillTerminate((_, _) => OnTerminate()));
+            // The system alarm's App Intent may run just before or just after OnCue comes up: look on both sides.
+            _observers.Add(UIApplication.Notifications.ObserveDidBecomeActive((_, _) =>
+            {
+                CheckOpenIntent();
+                NSTimer.CreateScheduledTimer(3, _ => CheckOpenIntent());
+            }));
             _observers.Add(AVAudioSession.Notifications.ObserveInterruption((_, e) => OnInterruption(e)));
             _observers.Add(AVAudioSession.Notifications.ObserveRouteChange((_, e) => OnRouteChange(e)));
+            NSTimer.CreateScheduledTimer(3, _ => CheckOpenIntent()); // a cold start by the intent
             if (_background)
             {
                 OnBackground();
@@ -154,14 +161,18 @@ internal sealed partial class IosAlarmScheduler
     }
 
     /// <summary>
-    /// A call, Siri or another alarm (AlarmKit's own alert, now that the ring doesn't mix: M26) took the audio; when
-    /// it's over, ringing or the keep-alive resumes. The route log records each pause.
+    /// A call, Siri or another app's audio took the audio: the ring tries to come back at once (mixable), else when the
+    /// interruption ends; the keep-alive resumes after it. The route log marks the ring as interrupted.
     /// </summary>
     private void OnInterruption(AVAudioSessionInterruptionEventArgs e)
     {
         if (e.InterruptionType != AVAudioSessionInterruptionType.Ended)
         {
-            MainThread.BeginInvokeOnMainThread(() => LogRoute([], "interrupted"));
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                LogRoute([], RingRoute.InterruptedNote);
+                ResumeAfterInterruption("resumed at once");
+            });
             return;
         }
 
@@ -169,10 +180,7 @@ internal sealed partial class IosAlarmScheduler
         {
             if (_ringing is not null && _player is not null)
             {
-                AVAudioSession.SharedInstance().SetActive(true, out _);
-                _player.Play();
-                KeepVolumeUp();
-                RouteToSpeaker("resumed", force: true);
+                ResumeAfterInterruption("resumed");
             }
             else if (_background && HasUpcoming)
             {
