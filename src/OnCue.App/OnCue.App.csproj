@@ -73,6 +73,18 @@
     </NativeReference>
   </ItemGroup>
 
+  <!-- M26: the App Intents metadata for OpenOnCueIntent (Stop on a system alarm opens OnCue), made by
+       src/OnCue.AlarmKit/build.sh with Xcode. It goes to OnCue.app/Metadata.appintents; IosAlarmKit.CanOpenApp
+       only uses the intent when it's there. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <OnCueIntentsSdk Condition="$(RuntimeIdentifier.StartsWith('iossimulator'))">iphonesimulator</OnCueIntentsSdk>
+    <OnCueIntentsSdk Condition="'$(OnCueIntentsSdk)' == ''">iphoneos</OnCueIntentsSdk>
+    <OnCueIntentsMetadata>$(MSBuildThisFileDirectory)..\OnCue.AlarmKit\build\intents\$(OnCueIntentsSdk)\Metadata.appintents</OnCueIntentsMetadata>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And Exists('$(OnCueAlarmKitFramework)') And Exists('$(OnCueIntentsMetadata)\extract.actionsdata')">
+    <BundleResource Include="$(OnCueIntentsMetadata)\**\*" LogicalName="Metadata.appintents/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- Home-screen widgets (M25): the widget extension (src/OnCue.Widgets/build.sh, built by CI on a Mac) is embedded
        as PlugIns/OnCueWidgets.appex when it has been built (its binary and Info.plist are there: a failed Xcode build
        can leave an empty appex folder). Without it the app builds without widgets. -->

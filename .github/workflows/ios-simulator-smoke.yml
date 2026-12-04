@@ -54,7 +54,19 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install maui-ios
 
+      - name: Install XcodeGen
+        # The widget extension (M25) and the App Intents stub of the AlarmKit bridge (M26) are XcodeGen specs.
+        continue-on-error: true
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+              && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen" \
+              && dirname "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -n 1)" >> "$GITHUB_PATH" \
+              || brew install xcodegen
+          fi
+
       - name: Build the AlarmKit bridge (Swift xcframework)
+        # Also the App Intents metadata that lets Stop open OnCue (M26, DECISIONS §34; warns if it can't).
         run: bash src/OnCue.AlarmKit/build.sh
 
       - name: Build the widget extension (XcodeGen + Xcode)
@@ -62,12 +74,6 @@ jobs:
         # here leaves the app without widgets, not without alarms, so it warns instead of failing the build.
         continue-on-error: true
         run: |
-          if ! command -v xcodegen >/dev/null; then
-            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
-              && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen" \
-              && export PATH="$(dirname "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -n 1)"):$PATH" \
-              || brew install xcodegen
-          fi
           xcodegen --version
           bash src/OnCue.Widgets/build.sh || { echo "::warning::The widget extension didn't build: this app has no widgets"; exit 1; }
 
@@ -105,6 +111,8 @@ jobs:
           echo "Installing $app ($bundle)"
           # M25: the app must still launch with the widget extension inside (the widgets themselves are checked on a phone).
           if [ -d "$app/PlugIns/OnCueWidgets.appex" ]; then echo "Widget extension embedded"; else echo "::warning::No widget extension in this build"; fi
+          # M26: the App Intents metadata that lets Stop on a system alarm open OnCue (the app logs whether it found it).
+          if grep -q OpenOnCueIntent "$app/Metadata.appintents/extract.actionsdata" 2>/dev/null; then echo "OpenOnCueIntent registered"; else echo "::warning::No App Intents metadata for OpenOnCueIntent in this build"; fi
           xcrun simctl install "$UDID" "$app"
           # Console output of the app (stdout/stderr: .NET exceptions end up here).
           xcrun simctl launch --console-pty "$UDID" "$bundle" > out/console.log 2>&1 &
@@ -121,6 +129,7 @@ jobs:
           xcrun simctl spawn "$UDID" log show --last 8m --style compact \
             --predicate 'process CONTAINS "OnCue" OR eventMessage CONTAINS "OnCue"' > out/oslog.txt 2>&1 || true
           cp ~/Library/Logs/DiagnosticReports/*OnCue* out/ 2>/dev/null || true
+          grep -h "open-app intent" out/console.log out/oslog.txt 2>/dev/null | head -n 3 || true
           echo "---- console (tail) ----"; tail -n 80 out/console.log || true
           echo "---- crash reports ----"; ls -1 out/ || true
 

@@ -223,6 +223,27 @@ public class AlarmPlannerTests
     }
 
     [Fact]
+    public void Only_mission_rings_open_OnCue_and_only_when_the_build_can()
+    {
+        var snooze = new SnoozeSettings { Enabled = true, Minutes = 9 };
+        var mission = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3, Snooze = snooze };
+        var plain = new Alarm { Id = Guid.NewGuid(), Time = new(9, 0), Snooze = snooze, Mission = NoMission };
+        var rings = AlarmPlanner.Plan([mission, plain], new AlarmRuntime(), Now, Amsterdam, _ => "Wake up", RingStyle.SystemAlarms);
+
+        var without = AlarmPlanner.SystemAlarms(rings, Now, "{0}");
+        Assert.All(without, a => Assert.False(a.OpensApp));
+
+        var with = AlarmPlanner.SystemAlarms(rings, Now, "{0}", canOpenApp: true);
+        Assert.All(with.Where(a => a.AlarmId == mission.Id), a => Assert.True(a.OpensApp)); // the ring and its follow-ups
+        Assert.False(with.Single(a => a.AlarmId == plain.Id).OpensApp); // stop and snooze stay on the lock screen
+        Assert.Equal(9, with.Single(a => a.AlarmId == plain.Id).SnoozeMinutes);
+
+        // An alarm that now opens OnCue is a new system alarm (AlarmKit can't change buttons); the plain one keeps its id.
+        Assert.NotEqual(without[0].Id, with[0].Id);
+        Assert.Equal(without[^1].Id, with[^1].Id);
+    }
+
+    [Fact]
     public void Volume_ramps_and_stays_full_without_gradual()
     {
         Assert.Equal(RingVolume.RampStart, RingVolume.Level(TimeSpan.Zero, true), 3);

@@ -18,6 +18,7 @@ namespace OnCue.Core.Storage;
 [JsonSerializable(typeof(OnCue.Core.Reminders.ReminderState))]
 [JsonSerializable(typeof(OnCue.Core.Alarms.Alarm))]
 [JsonSerializable(typeof(OnCue.Core.Alarms.AlarmRuntime))]
+[JsonSerializable(typeof(OnCue.Core.Alarms.RingRouteLog))]
 [JsonSerializable(typeof(OnCue.Core.WakeUp.WakeUpSettings))]
 [JsonSerializable(typeof(OnCue.Core.Planner.PlanTask))]
 [JsonSerializable(typeof(OnCue.Core.Planner.PlanProject))]

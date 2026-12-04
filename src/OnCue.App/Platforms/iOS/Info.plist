@@ -74,6 +74,10 @@
     <!-- Steps mission (CMPedometer). -->
     <key>NSMotionUsageDescription</key>
     <string>OnCue counts your steps for the Steps alarm mission, so the alarm only stops once you're up and walking.</string>
+    <!-- M26: an alarm switches to the play-and-record mode when that's the only way iOS lets it choose the phone's
+         speaker over headphones or AirPods. OnCue never records; iOS wants this text for that mode anyway. -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>OnCue doesn't record anything. iOS asks because an alarm uses the call audio mode to ring through the phone's speaker when headphones or AirPods are connected.</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>com.oncue.app.refresh</string>

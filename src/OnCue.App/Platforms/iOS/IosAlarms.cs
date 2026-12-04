@@ -192,9 +192,8 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
 
         StopPlayer();
         StopKeepAlive();
-        var session = AVAudioSession.SharedInstance();
-        session.SetCategory(AVAudioSessionCategory.Playback, AVAudioSessionCategoryOptions.DuckOthers, out _);
-        session.SetActive(true, out _);
+        // Not mixable (M26): the ring takes the audio over, so its route is OnCue's own (IosAlarms.Route.cs).
+        UseRingSession();
 
         _player = Load(sound.Sound);
         if (_player is null)
@@ -203,6 +202,8 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         }
 
         _ringing = sound.AlarmId;
+        _ringAt = RingStart(sound.AlarmId);
+        _lastRouteTry = default;
         _ringingTitle = sound.Title;
         _ringingTest = sound.IsTest;
         MainThread.BeginInvokeOnMainThread(HoldMaxVolume);
@@ -212,11 +213,13 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         _player.NumberOfLoops = -1;
         ApplyVolume();
         _player.Play();
+        RouteToSpeaker("start", force: true);
 
         _timer = NSTimer.CreateRepeatingScheduledTimer(1.0, _ =>
         {
             ApplyVolume();
             KeepVolumeUp();
+            CheckRoute();
             if (_vibrate && (DateTime.UtcNow - _startedAt).TotalSeconds % 2 < 1)
             {
                 SystemSound.Vibrate.PlaySystemSound();
@@ -231,6 +234,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     {
         IosAlarmKit.StopAlerting();
         StopPlayer();
+        ReleaseRoute();
         MainThread.BeginInvokeOnMainThread(ReleaseVolume);
         AVAudioSession.SharedInstance().SetActive(false, AVAudioSessionSetActiveOptions.NotifyOthersOnDeactivation, out _);
         OnRingingStopped();
@@ -247,8 +251,9 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     {
         _preview?.Stop();
         _preview = null;
-        if (soundKey is not null)
+        if (soundKey is not null && _ringing is null)
         {
+            // The normal route (headphones play it): a preview is not an alarm.
             AVAudioSession.SharedInstance().SetCategory(AVAudioSessionCategory.Playback, (AVAudioSessionCategoryOptions)0, out _);
             _preview = Load(soundKey);
             _preview?.Play();
@@ -265,7 +270,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         // Rings OnCue claimed stay armed too: AlarmKit presents every ring (full screen on the lock screen, a banner
         // in use, the Dynamic Island), next to OnCue's own sound. In front the app silences it (M25 5a).
         var now = DateTimeOffset.UtcNow;
-        var alarms = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle")).ToList();
+        var alarms = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), IosAlarmKit.CanOpenApp).ToList();
         lock (_sync)
         {
             alarms.AddRange(_again.Where(a => a.At > now && alarms.All(x => x.Id != a.Id)));
@@ -294,6 +299,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
             json.WriteString("ink", OnCue.Services.BrandColors.InkHex);
             json.WriteString("stop", OnCue.UI.Resources.Strings.Get("Ring_Stop"));
             json.WriteString("snooze", OnCue.UI.Resources.Strings.Get("Alarm_Snooze"));
+            json.WriteString("open", OnCue.UI.Resources.Strings.Get("Alarm_OpenOnCue"));
             json.WriteStartArray("alarms");
             foreach (var a in alarms)
             {
@@ -303,6 +309,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
                 json.WriteString("title", a.Title);
                 json.WriteString("sound", a.Sound);
                 json.WriteNumber("snooze", a.SnoozeMinutes);
+                json.WriteBoolean("opens", a.OpensApp);
                 json.WriteEndObject();
             }
 
@@ -374,7 +381,14 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
             return;
         }
 
-        if (!inFront || IPlatformApplication.Current?.Services.GetService<AlarmService>() is not { } alarms)
+        if (!inFront)
+        {
+            // iOS plays this one and picks its route; OnCue's sound may take over (OnAlertStoppedAsync).
+            LogSystemOnly(ringing);
+            return;
+        }
+
+        if (IPlatformApplication.Current?.Services.GetService<AlarmService>() is not { } alarms)
         {
             return;
         }
@@ -448,7 +462,8 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     {
         var text = string.Format(System.Globalization.CultureInfo.CurrentCulture, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), title);
         var sound = AlarmSounds.FileName(alarm.Sound);
-        var again = new SystemAlarm(AlarmPlanner.SystemAlarmId(alarm.Id, at, text, sound, 0), alarm.Id, at, text, sound, 0, IsFollowUp: true);
+        var opens = IosAlarmKit.CanOpenApp;
+        var again = new SystemAlarm(AlarmPlanner.SystemAlarmId(alarm.Id, at, text, sound, 0, opens), alarm.Id, at, text, sound, 0, IsFollowUp: true, opens);
         IReadOnlyList<ScheduledRing> armed;
         lock (_sync)
         {

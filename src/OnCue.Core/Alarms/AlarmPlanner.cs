@@ -71,7 +71,11 @@ public sealed record ScheduledRing
 /// <summary>One iOS system alarm (AlarmKit) to schedule: a ring or one of its follow-ups.</summary>
 /// <param name="Id">Stable for the same alarm, time and look, so re-arming leaves unchanged alarms alone.</param>
 /// <param name="SnoozeMinutes">The system snooze button's length; 0 = no snooze button.</param>
-public sealed record SystemAlarm(Guid Id, Guid AlarmId, DateTimeOffset At, string Title, string Sound, int SnoozeMinutes, bool IsFollowUp);
+/// <param name="OpensApp">
+/// Stop opens OnCue on the ringing screen, and the second button is "Open OnCue" (M26, DECISIONS §34): a ring with a
+/// mission and its follow-ups, when this build has the App Intent for it.
+/// </param>
+public sealed record SystemAlarm(Guid Id, Guid AlarmId, DateTimeOffset At, string Title, string Sound, int SnoozeMinutes, bool IsFollowUp, bool OpensApp = false);
 
 /// <summary>Snoozes and the ring in progress, persisted so a restart (or the Android service process) keeps them.</summary>
 public sealed record AlarmRuntime
@@ -259,7 +263,8 @@ public static class AlarmPlanner
     /// (it would collide with its follow-ups; the app's ringing screen snoozes), and its follow-ups say what to do.
     /// </summary>
     /// <param name="followUpTitle">{0} = the ring's title.</param>
-    public static IReadOnlyList<SystemAlarm> SystemAlarms(IEnumerable<ScheduledRing> rings, DateTimeOffset now, string followUpTitle)
+    /// <param name="canOpenApp">This build can make Stop open OnCue (its App Intent is registered, M26).</param>
+    public static IReadOnlyList<SystemAlarm> SystemAlarms(IEnumerable<ScheduledRing> rings, DateTimeOffset now, string followUpTitle, bool canOpenApp = false)
     {
         var result = new List<SystemAlarm>();
         foreach (var ring in rings)
@@ -276,17 +281,21 @@ public static class AlarmPlanner
                 var title = followUp ? string.Format(System.Globalization.CultureInfo.CurrentCulture, followUpTitle, ring.Title) : ring.Title;
                 var sound = AlarmSounds.FileName(ring.Sound);
                 var snooze = followUp || ring.HasMission ? 0 : ring.SnoozeMinutes;
-                result.Add(new SystemAlarm(SystemAlarmId(ring.AlarmId, at, title, sound, snooze), ring.AlarmId, at, title, sound, snooze, followUp));
+                var opens = canOpenApp && (followUp || ring.HasMission);
+                result.Add(new SystemAlarm(SystemAlarmId(ring.AlarmId, at, title, sound, snooze, opens), ring.AlarmId, at, title, sound, snooze, followUp, opens));
             }
         }
 
         return result;
     }
 
-    /// <summary>A stable id from everything the system alarm shows, so an unchanged alarm keeps its id.</summary>
-    public static Guid SystemAlarmId(Guid alarmId, DateTimeOffset at, string title, string sound, int snoozeMinutes)
+    /// <summary>
+    /// A stable id from everything the system alarm shows and does, so an unchanged alarm keeps its id (and one that
+    /// now opens OnCue gets a new one: AlarmKit can't change an alarm's buttons, only replace it).
+    /// </summary>
+    public static Guid SystemAlarmId(Guid alarmId, DateTimeOffset at, string title, string sound, int snoozeMinutes, bool opensApp = false)
     {
-        var text = $"{alarmId:N}|{at.ToUnixTimeSeconds()}|{title}|{sound}|{snoozeMinutes}";
+        var text = $"{alarmId:N}|{at.ToUnixTimeSeconds()}|{title}|{sound}|{snoozeMinutes}" + (opensApp ? "|open" : "");
         var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text));
         return new Guid(hash.AsSpan(0, 16));
     }

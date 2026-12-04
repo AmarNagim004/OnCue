@@ -1,5 +1,39 @@
 # Changelog
 
+## Milestone 26: Phone feedback, round 3 (2026-12-04)
+
+The plan is in `docs/plans/m26-phone-feedback-3.md`; the decisions are DECISIONS §34.
+
+### Alarms ring through the phone's speaker
+- **iPhone, the cause of "only the ear speaker, at full volume":** OnCue's alarm mixed in with whatever audio was already active. An app that records (a sleep tracker, a baby monitor, a call app left open) sends that to the ear speaker, so the alarm went along with it.
+- **Fix:** the alarm now takes the sound over instead of mixing in. Music or a podcast pauses for the ring and can be resumed after. When the sound still doesn't come from the speaker (AirPods, headphones), OnCue switches to the one audio mode where iOS lets an app choose the speaker, and checks again at every change and every second while it rings. During a phone call iOS keeps the alarm in the call, as Apple's Clock does.
+- iOS may ask for the **microphone** for that mode. OnCue never records; the explanation says so. Saying no doesn't change the sound.
+- **Android:** the alarm prefers the phone's speaker when Bluetooth or headphones are connected, and applies that again when one connects or disconnects mid-ring.
+- **Settings → About → Last alarm** shows where the last alarm's sound went: "07:15 · Speaker", "AirPods Pro → Speaker" or "System alarm only". If an alarm ever rings in the wrong place, this row shows where.
+- Still a limit: the system alarm screen's own sound (AlarmKit) goes where iOS sends it. OnCue's own sound is the one that's moved.
+
+### OnCue in front when an alarm rings
+- **Android:** the ringing screen now comes up as the ring starts (before, after the first half second). Checked on the emulator in every case below.
+- **iPhone:** no app can bring itself to the front. What iOS does allow is new: on a **mission alarm**, **Stop** and the new **Open OnCue** button stop the alert and open OnCue on the mission (after Face ID when locked, also when OnCue wasn't running). Alarms without a mission keep Stop and Snooze. This needs App Intents metadata that the iOS build now makes with Xcode; without it, alarms work as before. Whether it works is the first thing to check on the phone.
+
+### The project ring
+- The ring on a project's page grows from the old percentage to the new one again, as before M22, without the burst icon at 100 %. The haptic at 100 % stays, and the small rings on the Plan tiles still fill up when they appear.
+
+### iPhone widgets: "Can't reach OnCue's data"
+- **What it means:** the widgets found no shared App Group, so they can't read OnCue's data.
+- The Widgets row in Settings → About has an **i** listing the App Groups OnCue has, the ones the widgets have, the one OnCue writes to, and whether the widgets have it too. The widget names the case: "Widgets have no App Group" or "Not the same App Group as OnCue".
+- With more than one group, OnCue and the widgets now pick one they both have. The widgets use a group from their own profile even before its folder exists.
+- **If the widgets have no group, the installer is the cause.** Sideloadly most likely signs them without one; AltStore and SideStore register it. `docs/ios-sideload.md` says which to use.
+
+### Tests
+- 12 new Core tests: the route log (which outputs count as the speaker, the last ring's routes in order, repeats and the 40-entry limit, kept on the device across a restart and not synced), the shared App Group first and what Settings shows, and which system alarms open OnCue (only mission rings and their follow-ups, a new id when they start to). Core 598 and Web 33 pass.
+
+### Verified
+- Android (Release), iOS (compile check on Windows) and web build.
+- **Android emulator (API 36):** the alarm's player plays on the built-in speaker (`dumpsys audio`: device 2 = Speaker, the player's preferred device is that port). The ringing screen came to the front within 2 s of the sound with OnCue on the home screen, on another OnCue page, behind another app, with the screen off (it woke over the lock screen), swiped away from recents (process gone), and after a reboot. Settings → About → Last alarm showed "10:08 PM · Speaker". No exceptions in logcat.
+- **Web, in the browser at phone size:** the project ring went 0 → 50 → 100 % from its previous value, didn't refill from empty when the page opened, and showed no burst icon; the Plan tile rings still fill.
+- **Not verified:** everything on the iPhone (the speaker with AirPods, headphones and a recording app, the microphone prompt, Stop opening OnCue, the widgets' groups), whether the stub Xcode build makes usable App Intents metadata (the Swift code and the workflows only run in CI), and Android with real Bluetooth or wired headphones (the emulator has neither). The checklist is `docs/test-checklists/m26-phone-feedback-3.md`.
+
 ## Fix: iPhone alarm volume not going up, no "OnCue was closed" notice (2026-12-03)
 - **Cause:** OnCue only raised the volume when iOS reported it lower than 100 %. Since iOS 18 that reading isn't updated while OnCue is in the background, so turning the volume down went unnoticed. In front, it also skipped the hidden volume slider when the slider still read 100 %, though the slider can lag behind the buttons.
 - **Fix (like Alarmy: a hidden system volume slider, pushed back up every second):** while OnCue rings, the volume is set to 100 % every second in the background, and whenever either reading is lower in front. The slider is nudged down a hair first, so iOS always applies it. The hidden view now sits inside the window, is put back if it isn't in one, and its slider is found however deep iOS nests it. After a call or Siri, the volume goes back up when the sound resumes.

@@ -57,6 +57,21 @@
   <data name="Settings_WidgetsFailed" xml:space="preserve"><value>Couldn't update</value></data>
   <data name="Settings_WidgetsNoGroup" xml:space="preserve"><value>Not connected</value></data>
   <data name="Settings_WidgetsNoGroupHint" xml:space="preserve"><value>The installer didn't give OnCue and its widgets a shared App Group, so the widgets can't get OnCue's data.</value></data>
+  <data name="Settings_WidgetsGroups" xml:space="preserve"><value>OnCue&apos;s App Groups: {0}. The widgets&apos; App Groups: {1}. OnCue writes to: {2}.</value></data>
+  <data name="Settings_WidgetsShared" xml:space="preserve"><value>The widgets have this group too, so they can read it.</value></data>
+  <data name="Settings_WidgetsNotShared" xml:space="preserve"><value>The widgets don&apos;t have this group, so they can&apos;t read it. The installer signed them without it.</value></data>
+  <data name="Settings_WidgetsNone" xml:space="preserve"><value>none</value></data>
+  <data name="Settings_WidgetsUnknown" xml:space="preserve"><value>unknown</value></data>
+  <data name="Settings_LastAlarm" xml:space="preserve"><value>Last alarm</value></data>
+  <data name="Settings_LastAlarmValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Settings_LastAlarmSystemOnly" xml:space="preserve"><value>System alarm only</value></data>
+  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Where the last alarm&apos;s sound went: the phone&apos;s speaker, a Bluetooth device or headphones. OnCue moves its alarm to the speaker; if an alarm ever rings in the wrong place, this shows where. "System alarm only": iOS rang it and OnCue&apos;s own sound didn&apos;t play.</value></data>
+  <data name="Route_Speaker" xml:space="preserve"><value>Speaker</value></data>
+  <data name="Route_EarSpeaker" xml:space="preserve"><value>Ear speaker</value></data>
+  <data name="Route_Headphones" xml:space="preserve"><value>Headphones</value></data>
+  <data name="Route_Bluetooth" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Route_Other" xml:space="preserve"><value>Other output</value></data>
+  <data name="Route_Unknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="Settings_Licenses" xml:space="preserve"><value>Open-source licences</value></data>
   <data name="Settings_Developer" xml:space="preserve"><value>Developer</value></data>
   <data name="Settings_Gallery" xml:space="preserve"><value>Component gallery</value></data>
@@ -461,6 +476,7 @@
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tap to stop</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue and finish your mission to stop the alarm.</value></data>
   <data name="Alarm_Snooze" xml:space="preserve"><value>Snooze</value></data>
+  <data name="Alarm_OpenOnCue" xml:space="preserve"><value>Open OnCue</value></data>
   <data name="Alarm_New" xml:space="preserve"><value>New alarm</value></data>
   <data name="Alarm_Edit" xml:space="preserve"><value>Edit alarm</value></data>
   <data name="Alarm_EditAria" xml:space="preserve"><value>Edit the {0} alarm</value></data>
@@ -1149,6 +1165,8 @@
   <data name="Widget_AddCalendar" xml:space="preserve"><value>Add a calendar</value></data>
   <data name="Widget_OpenOnce" xml:space="preserve"><value>Open OnCue once</value></data>
   <data name="Widget_NoAccess" xml:space="preserve"><value>Can't reach OnCue's data</value></data>
+  <data name="Widget_NoGroup" xml:space="preserve"><value>Widgets have no App Group</value></data>
+  <data name="Widget_OtherGroup" xml:space="preserve"><value>Not the same App Group as OnCue</value></data>
   <data name="Widget_Stale" xml:space="preserve"><value>Open OnCue to update</value></data>
   <data name="Widget_Skipped" xml:space="preserve"><value>{0} skipped</value></data>
   <data name="Widget_DayStartsWith" xml:space="preserve"><value>Your day starts with {0} at {1}</value></data>

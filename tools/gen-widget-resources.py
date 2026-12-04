@@ -72,7 +72,8 @@ def swift_brand():
 
 # ---- gallery strings -------------------------------------------------------------------------------
 GALLERY = ["Widget_UpNextName", "Widget_UpNextDescription", "Widget_AlarmName", "Widget_AlarmDescription",
-           "Widget_TasksName", "Widget_TasksDescription", "Widget_OpenOnce", "Widget_NoAccess"]
+           "Widget_TasksName", "Widget_TasksDescription", "Widget_OpenOnce", "Widget_NoAccess",
+           "Widget_NoGroup", "Widget_OtherGroup"]
 
 
 def resx(name):

@@ -273,8 +273,9 @@
 .oc-project-tile.is-archived { filter: saturate(0.4); opacity: 0.8; }
 .oc-project-tile-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .oc-project-ring .oc-ring-value { stroke: var(--pc); }
-/* Project rings fill from empty when they appear. */
-.oc-project-ring .oc-ring-value, .project-hero-ring .oc-ring-value { animation: oc-ring-fill var(--dur-slower) var(--ease-spring) backwards; }
+/* The small rings on the Plan tiles fill from empty when they appear. The project page's ring doesn't (M26): it only
+   grows from the old percentage to the new one, as before M22. */
+.oc-project-ring .oc-ring-value { animation: oc-ring-fill var(--dur-slower) var(--ease-spring) backwards; }
 @keyframes oc-ring-fill { from { stroke-dashoffset: var(--circ); } }
 .oc-project-ring .oc-ring-track { stroke: color-mix(in srgb, var(--pc) 16%, var(--color-fill)); }
 .oc-project-ring-pct { font-size: 10px; font-weight: var(--weight-bold); color: var(--color-text-secondary); }
@@ -688,7 +689,6 @@
 }
 .project-hero-mark { position: absolute; right: -6px; top: -14px; font-size: 92px; line-height: 1; opacity: 0.16; transform: rotate(12deg); pointer-events: none; font-family: var(--font-display); font-weight: var(--weight-bold); color: var(--pc); }
 .project-hero-ring { grid-area: ring; position: relative; justify-self: start; }
-.project-hero-celebrate { position: absolute; top: -8px; right: -8px; color: color-mix(in srgb, var(--pc) 70%, var(--color-text)); }
 .project-hero-ring .oc-ring-value { stroke: var(--pc); transition-duration: var(--dur-slower); }
 .project-hero-ring .oc-ring-track { stroke: color-mix(in srgb, var(--pc) 18%, var(--color-fill)); }
 .project-hero-pct { font-family: var(--font-display); font-size: var(--text-title2); font-weight: var(--weight-bold); }
