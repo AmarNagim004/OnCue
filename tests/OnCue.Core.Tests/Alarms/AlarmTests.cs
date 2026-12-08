@@ -223,6 +223,25 @@ public class AlarmPlannerTests
     }
 
     [Fact]
+    public void Every_system_alarm_opens_OnCue_when_the_build_can()
+    {
+        var snooze = new SnoozeSettings { Enabled = true, Minutes = 9 };
+        var mission = new Alarm { Id = Guid.NewGuid(), Time = new(7, 0), Mission = Math3, Snooze = snooze };
+        var plain = new Alarm { Id = Guid.NewGuid(), Time = new(9, 0), Snooze = snooze, Mission = NoMission };
+        var rings = AlarmPlanner.Plan([mission, plain], new AlarmRuntime(), Now, Amsterdam, _ => "Wake up", RingStyle.SystemAlarms);
+
+        var without = AlarmPlanner.SystemAlarms(rings, Now, "{0}");
+        Assert.All(without, a => Assert.False(a.OpensApp));
+
+        var with = AlarmPlanner.SystemAlarms(rings, Now, "{0}", canOpenApp: true);
+        Assert.All(with, a => Assert.True(a.OpensApp)); // as Alarmy: Stop opens OnCue, with or without a mission
+        Assert.Equal(9, with.Single(a => a.AlarmId == plain.Id).SnoozeMinutes); // snooze stays the second button
+
+        // An alarm that now opens OnCue is a new system alarm (AlarmKit can't change buttons).
+        Assert.All(without.Zip(with), pair => Assert.NotEqual(pair.First.Id, pair.Second.Id));
+    }
+
+    [Fact]
     public void Volume_ramps_and_stays_full_without_gradual()
     {
         Assert.Equal(RingVolume.RampStart, RingVolume.Level(TimeSpan.Zero, true), 3);

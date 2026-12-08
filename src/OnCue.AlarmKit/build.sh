@@ -71,3 +71,31 @@ otool -L "$out/ios/$name.framework/$name"
 otool -l "$out/ios/$name.framework/$name" | grep -A2 LC_LOAD_WEAK_DYLIB | grep -i alarmkit \
   || echo "::warning::AlarmKit is not weak-linked: the app may not start on iOS < 26"
 echo "Built $out/$name.xcframework"
+
+# M26 (DECISIONS §34): the App Intents metadata for OpenOnCueIntent (Stop opens OnCue). Only Xcode's build extracts it,
+# so a stub app of this same module is built (IntentsStub/, XcodeGen) and its Metadata.appintents kept per SDK in
+# build/intents/<sdk>/. OnCue.App.csproj puts it into OnCue.app; the app only uses the intent when it's there. A
+# failure here costs that one feature (the follow-ups still enforce the mission), so it warns instead of failing.
+intents() {
+  command -v xcodegen >/dev/null || { echo "::warning::xcodegen not found: no App Intents metadata (Stop won't open OnCue)"; return 1; }
+  local stub="$here/IntentsStub"
+  rm -rf "$stub/OnCueIntentsStub.xcodeproj"
+  xcodegen generate --spec "$stub/project.yml" --project "$stub" --quiet
+  for sdk in iphoneos iphonesimulator; do
+    xcodebuild -project "$stub/OnCueIntentsStub.xcodeproj" -target OnCueIntentsStub -configuration Release -sdk "$sdk" \
+      SYMROOT="$out/stub" OBJROOT="$out/stub/obj" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet build
+    local meta="$out/stub/Release-$sdk/OnCueIntentsStub.app/Metadata.appintents"
+    test -f "$meta/extract.actionsdata" || { echo "::warning::The stub app has no App Intents metadata ($sdk)"; return 1; }
+    grep -q OpenOnCueIntent "$meta/extract.actionsdata" || { echo "::warning::Metadata.appintents doesn't list OpenOnCueIntent ($sdk)"; return 1; }
+    mkdir -p "$out/intents/$sdk"
+    cp -R "$meta" "$out/intents/$sdk/"
+  done
+  rm -rf "$stub/OnCueIntentsStub.xcodeproj"
+  ls -R "$out/intents"
+  # What iOS will read: the intent, its module and its parameter.
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); [print("intent:", a.get("identifier"), a.get("mangledTypeName") or a.get("fullyQualifiedTypeName"), "openAppWhenRun:", a.get("openAppWhenRun")) for a in d.get("actions", {}).values()]' \
+    "$out/intents/iphoneos/Metadata.appintents/extract.actionsdata" || true
+}
+if ! intents; then
+  rm -rf "$out/intents"
+fi

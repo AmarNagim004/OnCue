@@ -535,8 +535,8 @@
 .plan-hero-title { font-size: var(--text-title2); }
 .plan-hero-line { color: var(--color-on-hero-muted); }
 .plan-hero-overdue { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--oc-dawn); }
-.plan-hero-party, .routine-run-party { position: absolute; left: 66px; top: 50%; width: 0; height: 0; pointer-events: none; }
-.plan-hero-party i, .routine-run-party i {
+.plan-hero-party, .routine-run-party, .project-hero-party { position: absolute; left: 66px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.plan-hero-party i, .routine-run-party i, .project-hero-party i {
   position: absolute;
   width: 7px;
   height: 10px;
@@ -546,9 +546,9 @@
   animation: oc-confetti 1.1s var(--ease-out) both;
   animation-delay: calc(var(--k) * 40ms);
 }
-.plan-hero-party i:nth-child(4n+1), .routine-run-party i:nth-child(4n+1) { background: var(--oc-dawn); }
-.plan-hero-party i:nth-child(4n+2), .routine-run-party i:nth-child(4n+2) { background: var(--color-success); border-radius: 50%; width: 7px; height: 7px; }
-.plan-hero-party i:nth-child(4n+3), .routine-run-party i:nth-child(4n+3) { background: var(--event-sky); }
+.plan-hero-party i:nth-child(4n+1), .routine-run-party i:nth-child(4n+1), .project-hero-party i:nth-child(4n+1) { background: var(--oc-dawn); }
+.plan-hero-party i:nth-child(4n+2), .routine-run-party i:nth-child(4n+2), .project-hero-party i:nth-child(4n+2) { background: var(--color-success); border-radius: 50%; width: 7px; height: 7px; }
+.plan-hero-party i:nth-child(4n+3), .routine-run-party i:nth-child(4n+3), .project-hero-party i:nth-child(4n+3) { background: var(--event-sky); }
 @keyframes oc-confetti {
   0% { opacity: 0; transform: rotate(var(--a)) translateY(0) rotate(0deg); }
   15% { opacity: 1; }
@@ -689,6 +689,16 @@
 .project-hero-mark { position: absolute; right: -6px; top: -14px; font-size: 92px; line-height: 1; opacity: 0.16; transform: rotate(12deg); pointer-events: none; font-family: var(--font-display); font-weight: var(--weight-bold); color: var(--pc); }
 .project-hero-ring { grid-area: ring; position: relative; justify-self: start; }
 .project-hero-celebrate { position: absolute; top: -8px; right: -8px; color: color-mix(in srgb, var(--pc) 70%, var(--color-text)); }
+/* The Today hero's confetti, bursting from the ring's centre when the project reaches 100 % (M26): a bigger splash
+   that stays bright for most of its flight. */
+.project-hero-party { left: 48px; z-index: 2; }
+.project-hero-party i { width: 8px; height: 11px; animation: oc-confetti-splash 1.3s var(--ease-out) both; animation-delay: calc(var(--k) * 35ms); }
+@keyframes oc-confetti-splash {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) rotate(0deg) scale(0.6); }
+  10% { opacity: 1; }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-110px - var(--k) * 14px)) rotate(320deg) scale(1); }
+}
 .project-hero-ring .oc-ring-value { stroke: var(--pc); transition-duration: var(--dur-slower); }
 .project-hero-ring .oc-ring-track { stroke: color-mix(in srgb, var(--pc) 18%, var(--color-fill)); }
 .project-hero-pct { font-family: var(--font-display); font-size: var(--text-title2); font-weight: var(--weight-bold); }
@@ -996,7 +1006,7 @@ button.rem-line-value { cursor: pointer; }
 
 /* ======================= Reduced motion ======================= */
 @media (prefers-reduced-motion: reduce) {
-  .oc-check-burst, .plan-hero-party, .routine-run-party { display: none; }
+  .oc-check-burst, .plan-hero-party, .routine-run-party, .project-hero-party { display: none; }
   .oc-task-wrap.is-leaving .oc-task { transform: none; }
   .oc-note-card:hover, .oc-note-card:active { transform: none; }
 }

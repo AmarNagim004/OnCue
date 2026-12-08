@@ -364,6 +364,7 @@ public sealed class AlarmRingService : Service
     private DateTimeOffset _since;
     private DateTime _broughtBackAt;
     private DateTime _backupAt;
+    private AudioDeviceCallback? _routeCallback;
 
     public static AlarmRingService? Current { get; private set; }
 
@@ -438,6 +439,10 @@ public sealed class AlarmRingService : Service
             }
 
             StartSound(sound, _vibrate);
+
+            // Straight to the ringing screen (M26): before, the first bring-to-front waited for the first tick.
+            _broughtBackAt = default;
+            BringBackOnTop();
         }
 
         if (!test)
@@ -591,6 +596,11 @@ public sealed class AlarmRingService : Service
         base.OnDestroy();
     }
 
+    private static AudioAttributes AlarmAttributes() => new AudioAttributes.Builder()
+        .SetUsage(AudioUsageKind.Alarm)!
+        .SetContentType(AudioContentType.Sonification)!
+        .Build()!;
+
     public static MediaPlayer? CreatePlayer(Context context, string soundKey, bool loop)
     {
         var name = Path.GetFileNameWithoutExtension(AlarmSounds.FileName(soundKey));
@@ -601,10 +611,7 @@ public sealed class AlarmRingService : Service
         }
 
         var player = new MediaPlayer();
-        player.SetAudioAttributes(new AudioAttributes.Builder()
-            .SetUsage(AudioUsageKind.Alarm)!
-            .SetContentType(AudioContentType.Sonification)!
-            .Build()!);
+        player.SetAudioAttributes(AlarmAttributes());
         var afd = context.Resources.OpenRawResourceFd(resId)!;
         player.SetDataSource(afd.FileDescriptor, afd.StartOffset, afd.Length);
         afd.Close();
@@ -628,12 +635,14 @@ public sealed class AlarmRingService : Service
 
         _player = CreatePlayer(this, sound, loop: true);
         ApplyVolume();
+        _handler = new Handler(Looper.MainLooper!);
+        PreferSpeaker();
         _player?.Start();
+        WatchRoute();
 
         StartVibrating(vibrate);
 
         // Volume ramp, duck recovery, the backup alarm and the rest after a long ring.
-        _handler = new Handler(Looper.MainLooper!);
         _tick = new Java.Lang.Runnable(Tick);
         _handler.PostDelayed(_tick, 500);
     }
@@ -825,11 +834,128 @@ public sealed class AlarmRingService : Service
         _audio = null;
     }
 
+    /// <summary>
+    /// The ring plays through the phone's speaker (M26, DECISIONS §34). Alarm attributes already include the speaker,
+    /// but a connected headset or Bluetooth device can take the stream; the preferred device keeps it on the speaker
+    /// (some phone makers add the headset by policy: then both play). Android 9+; on 8.x the attributes do the work.
+    /// </summary>
+    private void PreferSpeaker()
+    {
+        if (_player is null || _audio is null || !OperatingSystem.IsAndroidVersionAtLeast(28))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_audio.GetDevices(GetDevicesTargets.Outputs)?.FirstOrDefault(d => d.Type == AudioDeviceType.BuiltinSpeaker) is { } speaker)
+            {
+                _player.SetPreferredDevice(speaker);
+            }
+        }
+        catch (Java.Lang.Exception)
+        {
+        }
+    }
+
+    /// <summary>Headphones or Bluetooth came or went while it rings: the speaker is chosen again, and the route logged.</summary>
+    private void WatchRoute()
+    {
+        if (_audio is null)
+        {
+            return;
+        }
+
+        _routeCallback ??= new RouteCallback(this);
+        _audio.RegisterAudioDeviceCallback(_routeCallback, _handler);
+        LogRoute("start");
+    }
+
+    private void OnDevicesChanged()
+    {
+        if (RingingId is null || _player is null)
+        {
+            return;
+        }
+
+        PreferSpeaker();
+        // The new route settles a moment after the device change.
+        _handler?.PostDelayed(new Java.Lang.Runnable(() => LogRoute("route")), 700);
+    }
+
+    /// <summary>Where the ring plays now, into the route log (Settings → About → Last alarm).</summary>
+    private void LogRoute(string note)
+    {
+        if (RingingId is not { } id || IPlatformApplication.Current?.Services.GetService<RingRouteLogService>() is not { } log)
+        {
+            return;
+        }
+
+        var outputs = CurrentOutputs();
+        _ = Task.Run(() => log.RecordAsync(id, _since, ownSound: true, outputs, note));
+    }
+
+    /// <summary>
+    /// The device the ring's player is routed to (the speaker, once preferred). Without one yet, Android 13+ says
+    /// where alarm audio goes in general (speaker and headset both, where the policy adds it).
+    /// </summary>
+    private List<RingOutput> CurrentOutputs()
+    {
+        var list = new List<RingOutput>();
+        try
+        {
+            IEnumerable<AudioDeviceInfo> devices = [];
+            if (OperatingSystem.IsAndroidVersionAtLeast(28) && _player?.RoutedDevice is { } routed)
+            {
+                devices = [routed];
+            }
+            else if (OperatingSystem.IsAndroidVersionAtLeast(33) && _audio is not null)
+            {
+                devices = _audio.GetAudioDevicesForAttributes(AlarmAttributes()) ?? [];
+            }
+
+            foreach (var device in devices)
+            {
+                // Newer types are plain constants: comparing against them on an older Android is harmless.
+#pragma warning disable CA1416
+                var kind = device.Type switch
+                {
+                    AudioDeviceType.BuiltinSpeaker or AudioDeviceType.BuiltinSpeakerSafe => RingOutputKind.Speaker,
+                    AudioDeviceType.BuiltinEarpiece => RingOutputKind.EarSpeaker,
+                    AudioDeviceType.WiredHeadset or AudioDeviceType.WiredHeadphones or AudioDeviceType.UsbHeadset
+                        or AudioDeviceType.UsbDevice or AudioDeviceType.LineAnalog => RingOutputKind.Headphones,
+                    AudioDeviceType.BluetoothA2dp or AudioDeviceType.BluetoothSco or AudioDeviceType.BleHeadset
+                        or AudioDeviceType.BleSpeaker or AudioDeviceType.BleBroadcast or AudioDeviceType.HearingAid => RingOutputKind.Bluetooth,
+                    _ => RingOutputKind.Other,
+                };
+#pragma warning restore CA1416
+                list.Add(new RingOutput(kind, device.ProductNameFormatted?.ToString()));
+            }
+        }
+        catch (Java.Lang.Exception)
+        {
+        }
+
+        return list;
+    }
+
+    private sealed class RouteCallback(AlarmRingService service) : AudioDeviceCallback
+    {
+        public override void OnAudioDevicesAdded(AudioDeviceInfo[]? addedDevices) => service.OnDevicesChanged();
+
+        public override void OnAudioDevicesRemoved(AudioDeviceInfo[]? removedDevices) => service.OnDevicesChanged();
+    }
+
     private void StopSound()
     {
         if (_tick is not null)
         {
             _handler?.RemoveCallbacks(_tick);
+        }
+
+        if (_routeCallback is not null)
+        {
+            _audio?.UnregisterAudioDeviceCallback(_routeCallback);
         }
 
         _tick = null;

@@ -33,6 +33,24 @@ real name from the installed app. To check: **Settings → About → Widgets** i
 - "Not connected": the installer didn't grant the App Group. Reinstall, and with Sideloadly check that it doesn't
   remove app extensions or entitlements (advanced options). AltStore registers the group itself.
 - "Couldn't update": the reason is shown under it.
+- The **i** on the Widgets row lists the App Groups in OnCue's signed profile and in the widgets' profile, the one
+  OnCue writes to, and whether the widgets have it too. The widget itself says "Widgets have no App Group" when the
+  installer signed the widgets without one, or "Not the same App Group as OnCue".
+
+**Which installer keeps the widgets working (M26, DECISIONS §34).** iOS gives a widget no way to read the app's data
+except a shared App Group, so if the installer signs the widgets without one, nothing in OnCue can fix that.
+- **AltStore / SideStore** register the App Groups an app asks for, for the app and its extensions (OnCue also reads
+  the `ALTAppGroups` names AltStore writes). Use one of these if you want the widgets.
+- **Sideloadly** doesn't mention App Groups anywhere in its changelog, home page or FAQ (read 2026-12-04); custom
+  entitlements are a paid-account feature there. Most likely the widgets run without a group ("Widgets have no App
+  Group"). Alarms and everything else work the same.
+- A free Apple ID allows 10 App IDs per 7 days; OnCue with its widgets uses 2 per install.
+
+## Alarms: Stop opens OnCue (M26)
+When the build has the App Intents metadata (the workflow log says "OpenOnCueIntent registered"), **Stop** on any
+system alarm stops the alert and opens OnCue on the ringing screen (after Face ID when locked). The second button is
+**Snooze** on alarms with snooze, otherwise **Open OnCue**. Settings → About → Last alarm says "Stop opened OnCue"
+when iOS ran it. Without the metadata, the follow-up alarms enforce the mission as before.
 
 ## What to test
 Follow `docs/test-checklists/m4-reminders.md` and `docs/test-checklists/m5-alarms.md` (iPhone sections).

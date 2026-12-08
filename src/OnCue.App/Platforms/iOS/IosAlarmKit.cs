@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Foundation;
 
 namespace OnCue;
 
@@ -18,6 +19,30 @@ internal enum AlarmKitState
 /// </summary>
 internal static unsafe class IosAlarmKit
 {
+    private static readonly Lazy<bool> OpenIntent = new(FindOpenIntent);
+
+    /// <summary>
+    /// The App Intent that makes a system alarm's Stop open OnCue is registered in this build (M26, DECISIONS §34):
+    /// iOS only runs an intent its metadata (<c>Metadata.appintents</c> in the app bundle, made by CI) describes. An
+    /// alarm given an intent iOS doesn't know might not stop at all, so without the metadata none is used.
+    /// </summary>
+    public static bool CanOpenApp => OpenIntent.Value;
+
+    private static bool FindOpenIntent()
+    {
+        try
+        {
+            var actions = Path.Combine(NSBundle.MainBundle.BundlePath, "Metadata.appintents", "extract.actionsdata");
+            var found = Linked && File.Exists(actions) && File.ReadAllText(actions).Contains("OpenOnCueIntent", StringComparison.Ordinal);
+            Console.WriteLine($"OnCue AlarmKit: open-app intent {(found ? "registered" : "not in this build")}");
+            return found;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
 #if ONCUE_ALARMKIT
     private static Action<string>? _onAlerting;
 

@@ -47,21 +47,29 @@ jobs:
       - name: Install the iOS workload
         run: dotnet workload install maui-ios
 
+      - name: Install XcodeGen
+        # The widget extension (M25) and the App Intents stub of the AlarmKit bridge (M26) are XcodeGen specs.
+        continue-on-error: true
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+              && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen" \
+              && dirname "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -n 1)" >> "$GITHUB_PATH" \
+              || brew install xcodegen
+          fi
+
       - name: Build the AlarmKit bridge (Swift xcframework)
         # OnCue.App links it when it exists (iOS 26+ system alarms); see src/OnCue.AlarmKit and DECISIONS §17.
-        run: bash src/OnCue.AlarmKit/build.sh
+        # It also makes the App Intents metadata that lets Stop open OnCue (M26, DECISIONS §34; warns if it can't).
+        run: |
+          xcodegen --version || true
+          bash src/OnCue.AlarmKit/build.sh
 
       - name: Build the widget extension (XcodeGen + Xcode)
         # M25: embedded as PlugIns/OnCueWidgets.appex when it built (src/OnCue.Widgets, DECISIONS §33). A failure
         # here leaves the app without widgets, not without alarms, so it warns instead of failing the build.
         continue-on-error: true
         run: |
-          if ! command -v xcodegen >/dev/null; then
-            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
-              && unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen" \
-              && export PATH="$(dirname "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -n 1)"):$PATH" \
-              || brew install xcodegen
-          fi
           xcodegen --version
           bash src/OnCue.Widgets/build.sh || { echo "::warning::The widget extension didn't build: this app has no widgets"; exit 1; }
 
@@ -88,6 +96,13 @@ jobs:
           # The AlarmKit bridge must be inside the app, or iPhones on iOS 26+ fall back to notification chains.
           test -x "$app/Frameworks/OnCueAlarmKit.framework/OnCueAlarmKit" || { echo "::error::OnCueAlarmKit.framework is missing from the app"; exit 1; }
           /usr/libexec/PlistBuddy -c 'Print :NSAlarmKitUsageDescription' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Info.plist"
+          # M26: Stop on a system alarm opens OnCue only when iOS knows OpenOnCueIntent (Metadata.appintents, DECISIONS §34).
+          if grep -q OpenOnCueIntent "$app/Metadata.appintents/extract.actionsdata" 2>/dev/null; then
+            echo "OpenOnCueIntent registered"; ls "$app/Metadata.appintents"
+          else
+            echo "::warning::No App Intents metadata for OpenOnCueIntent: Stop on a system alarm won't open OnCue in this build"
+          fi
           # Widgets (M25): ad-hoc sign the extension and the app with their entitlements (extension first), so the
           # sideloading tool registers the App Group they share. An unsigned binary carries no entitlements.
           appex="$app/PlugIns/OnCueWidgets.appex"

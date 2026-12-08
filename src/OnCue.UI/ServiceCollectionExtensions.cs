@@ -52,6 +52,9 @@ public static class ServiceCollectionExtensions
                 Strings = LocalizedTexts.Alarms(L),
             };
         });
+        // Where each ring's sound went (M26): written by the phones, shown in Settings → About.
+        services.TryAddSingleton(sp => new OnCue.Core.Alarms.RingRouteLogService(
+            sp.GetRequiredService<IKeyValueStore>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp =>
         {
             var L = sp.GetRequiredService<IStringLocalizer<Strings>>();

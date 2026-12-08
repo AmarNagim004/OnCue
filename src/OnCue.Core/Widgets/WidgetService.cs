@@ -73,7 +73,7 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
         {
             lock (_lock)
             {
-                return new WidgetStatus(host.Supported, _lastWrite == default ? null : _lastWrite, _error);
+                return new WidgetStatus(host.Supported, _lastWrite == default ? null : _lastWrite, _error) { Groups = host.Groups };
             }
         }
     }
@@ -297,4 +297,8 @@ public sealed class WidgetService(CalendarStore calendar, AlarmService alarms, W
 /// <param name="Available">Widgets can get OnCue's data here (false on iOS without a shared App Group).</param>
 /// <param name="LastWrite">When the snapshot was last written, or null before the first.</param>
 /// <param name="Error">Why the last write failed, or null.</param>
-public sealed record WidgetStatus(bool Available, DateTimeOffset? LastWrite, string? Error);
+public sealed record WidgetStatus(bool Available, DateTimeOffset? LastWrite, string? Error)
+{
+    /// <summary>iOS: the App Groups behind the widgets (M26), for the Widgets row's i. Null elsewhere.</summary>
+    public WidgetGroups? Groups { get; init; }
+}

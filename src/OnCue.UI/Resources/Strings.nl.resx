@@ -57,6 +57,23 @@
   <data name="Settings_WidgetsFailed" xml:space="preserve"><value>Bijwerken lukte niet</value></data>
   <data name="Settings_WidgetsNoGroup" xml:space="preserve"><value>Niet verbonden</value></data>
   <data name="Settings_WidgetsNoGroupHint" xml:space="preserve"><value>De installer gaf OnCue en de widgets geen gedeelde App Group, dus de widgets kunnen de gegevens van OnCue niet lezen.</value></data>
+  <data name="Settings_WidgetsGroups" xml:space="preserve"><value>App Groups van OnCue: {0}. App Groups van de widgets: {1}. OnCue schrijft naar: {2}.</value></data>
+  <data name="Settings_WidgetsShared" xml:space="preserve"><value>De widgets hebben deze groep ook, dus ze kunnen hem lezen.</value></data>
+  <data name="Settings_WidgetsNotShared" xml:space="preserve"><value>De widgets hebben deze groep niet, dus ze kunnen hem niet lezen. De installer heeft ze zonder ondertekend.</value></data>
+  <data name="Settings_WidgetsNone" xml:space="preserve"><value>geen</value></data>
+  <data name="Settings_WidgetsUnknown" xml:space="preserve"><value>onbekend</value></data>
+  <data name="Settings_LastAlarm" xml:space="preserve"><value>Laatste wekker</value></data>
+  <data name="Settings_LastAlarmValue" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Settings_LastAlarmSystemOnly" xml:space="preserve"><value>Alleen de systeemwekker</value></data>
+  <data name="Settings_LastAlarmInterrupted" xml:space="preserve"><value>onderbroken</value></data>
+  <data name="Settings_LastAlarmOpened" xml:space="preserve"><value>Stop opende OnCue</value></data>
+  <data name="Settings_LastAlarmInfo" xml:space="preserve"><value>Waar het geluid van de laatste wekker heen ging: de luidspreker van je telefoon, een bluetoothapparaat of een koptelefoon. OnCue zet de wekker op de luidspreker; gaat een wekker ooit op de verkeerde plek af, dan zie je hier waar. ‘Alleen de systeemwekker’: iOS liet hem afgaan en het eigen geluid van OnCue speelde niet. ‘Onderbroken’: iOS zette het geluid van OnCue even stil (een gesprek, Siri). ‘Stop opende OnCue’: Stop op de systeemwekker gaf het door aan OnCue.</value></data>
+  <data name="Route_Speaker" xml:space="preserve"><value>Luidspreker</value></data>
+  <data name="Route_EarSpeaker" xml:space="preserve"><value>Oorspeaker</value></data>
+  <data name="Route_Headphones" xml:space="preserve"><value>Koptelefoon</value></data>
+  <data name="Route_Bluetooth" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="Route_Other" xml:space="preserve"><value>Andere uitgang</value></data>
+  <data name="Route_Unknown" xml:space="preserve"><value>Onbekend</value></data>
   <data name="Settings_Licenses" xml:space="preserve"><value>Opensourcelicenties</value></data>
   <data name="Settings_Developer" xml:space="preserve"><value>Ontwikkelaar</value></data>
   <data name="Settings_Gallery" xml:space="preserve"><value>Componentengalerij</value></data>
@@ -461,6 +478,7 @@
   <data name="Alarm_RingingBody" xml:space="preserve"><value>Tik om te stoppen</value></data>
   <data name="Alarm_ChainBody" xml:space="preserve"><value>Open OnCue en maak je missie af om de wekker te stoppen.</value></data>
   <data name="Alarm_Snooze" xml:space="preserve"><value>Sluimer</value></data>
+  <data name="Alarm_OpenOnCue" xml:space="preserve"><value>Open OnCue</value></data>
   <data name="Alarm_New" xml:space="preserve"><value>Nieuwe wekker</value></data>
   <data name="Alarm_Edit" xml:space="preserve"><value>Wekker bewerken</value></data>
   <data name="Alarm_EditAria" xml:space="preserve"><value>Wekker van {0} bewerken</value></data>
@@ -1149,6 +1167,8 @@
   <data name="Widget_AddCalendar" xml:space="preserve"><value>Voeg een agenda toe</value></data>
   <data name="Widget_OpenOnce" xml:space="preserve"><value>Open OnCue één keer</value></data>
   <data name="Widget_NoAccess" xml:space="preserve"><value>Kan de gegevens van OnCue niet bereiken</value></data>
+  <data name="Widget_NoGroup" xml:space="preserve"><value>Widgets hebben geen App Group</value></data>
+  <data name="Widget_OtherGroup" xml:space="preserve"><value>Niet dezelfde App Group als OnCue</value></data>
   <data name="Widget_Stale" xml:space="preserve"><value>Open OnCue om bij te werken</value></data>
   <data name="Widget_Skipped" xml:space="preserve"><value>{0} overgeslagen</value></data>
   <data name="Widget_DayStartsWith" xml:space="preserve"><value>Je dag begint met {0} om {1}</value></data>

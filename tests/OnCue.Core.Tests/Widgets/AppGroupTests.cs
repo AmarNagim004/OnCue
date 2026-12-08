@@ -62,4 +62,26 @@ public class AppGroupTests
         Assert.Equal([AppGroups.Default], AppGroups.Candidates([], [], "com.oncue.app"));
         Assert.Equal([AppGroups.Default], AppGroups.Candidates([" "], [], null));
     }
+
+    [Fact]
+    public void A_group_both_profiles_have_comes_before_the_first_one_of_either()
+    {
+        // The installer granted the app two groups and the widgets only the second: both sides must pick that one.
+        var app = new[] { "group.com.oncue.app", "group.com.oncue.app.ABCDE12345" };
+        var widgets = new[] { "group.com.oncue.app.ABCDE12345" };
+        Assert.Equal("group.com.oncue.app.ABCDE12345", AppGroups.Candidates(app, [], "com.oncue.app", widgets)[0]);
+        Assert.Equal("group.com.oncue.app.ABCDE12345", AppGroups.Candidates(widgets, [], "com.oncue.app", app)[0]);
+
+        // Nothing in common: the app keeps its own order (the i in Settings then says they aren't shared).
+        Assert.Equal(["group.a", "group.b", AppGroups.Default], AppGroups.Candidates(["group.a", "group.b"], [], null, ["group.c"]));
+    }
+
+    [Fact]
+    public void Settings_says_whether_the_widgets_have_the_group_OnCue_writes_to()
+    {
+        Assert.True(AppGroups.Describe(["group.a"], ["group.a"], "group.a").Shared);
+        Assert.False(AppGroups.Describe(["group.a"], [], "group.a").Shared);
+        Assert.False(AppGroups.Describe(["group.a"], null, "group.a").Shared);
+        Assert.False(AppGroups.Describe([], ["group.a"], null).Shared);
+    }
 }

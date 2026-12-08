@@ -16,13 +16,17 @@ public sealed class IosWidgetHost : IWidgetHost
     private const string SnapshotFile = "widgets.json";
     private const string ActionsFile = "actions.json";
 
-    private static readonly Lazy<string?> Container = new(FindContainer);
+    private static readonly Lazy<(string? Path, WidgetGroups Groups)> Found = new(FindContainer);
 
-    public bool Supported => Container.Value is not null;
+    private static string? Container => Found.Value.Path;
+
+    public bool Supported => Container is not null;
+
+    public WidgetGroups? Groups => Found.Value.Groups;
 
     public Task WriteAsync(string json)
     {
-        if (Container.Value is not { } dir)
+        if (Container is not { } dir)
         {
             return Task.CompletedTask;
         }
@@ -59,7 +63,7 @@ public sealed class IosWidgetHost : IWidgetHost
     /// <summary>Takes the queued ticks: the file is moved aside first, so a tick made meanwhile starts a new queue.</summary>
     public Task<IReadOnlyList<WidgetAction>> TakeActionsAsync()
     {
-        if (Container.Value is not { } dir)
+        if (Container is not { } dir)
         {
             return Task.FromResult<IReadOnlyList<WidgetAction>>([]);
         }
@@ -105,35 +109,41 @@ public sealed class IosWidgetHost : IWidgetHost
     }
 
     /// <summary>
-    /// Sideloading tools may rename the group, so the candidates come from <see cref="AppGroups.Candidates"/>: the
-    /// signed profile first. A container is only taken when it can be written to. The widget extension looks it up in
-    /// the same order (SharedStore.swift).
+    /// Sideloading tools may rename the group, so the candidates come from <see cref="AppGroups.Candidates"/>: a group
+    /// in both signed profiles (the app's and the widget extension's, PlugIns/OnCueWidgets.appex) first, then the
+    /// rest of the app's. A container is only taken when it can be written to. The widget extension looks it up in the
+    /// same order (SharedStore.swift). What was found goes to Settings (the Widgets row's i, M26).
     /// </summary>
-    private static string? FindContainer()
+    private static (string? Path, WidgetGroups Groups) FindContainer()
     {
         var bundle = NSBundle.MainBundle;
-        var candidates = AppGroups.Candidates(ProfileGroups(bundle.BundlePath), AltStoreGroups(bundle), bundle.BundleIdentifier);
+        var app = ProfileGroups(bundle.BundlePath) ?? [];
+        var extension = ProfileGroups(Path.Combine(bundle.BundlePath, "PlugIns", "OnCueWidgets.appex"));
+        var candidates = AppGroups.Candidates(app, AltStoreGroups(bundle), bundle.BundleIdentifier, extension);
         foreach (var group in candidates)
         {
             if (NSFileManager.DefaultManager.GetContainerUrl(group) is { Path: { } path } && Writable(path))
             {
-                return path;
+                Console.WriteLine($"OnCue widgets: App Group {group} (widgets have it: {extension?.Contains(group) == true})");
+                return (path, AppGroups.Describe(app, extension, group));
             }
         }
 
-        return null;
+        Console.WriteLine($"OnCue widgets: no App Group (app profile {app.Count}, widgets profile {extension?.Count.ToString() ?? "none"})");
+        return (null, AppGroups.Describe(app, extension, null));
     }
 
-    private static IReadOnlyList<string> ProfileGroups(string bundlePath)
+    /// <summary>The groups in a bundle's signed profile; null when the bundle has no profile (or isn't there).</summary>
+    private static IReadOnlyList<string>? ProfileGroups(string bundlePath)
     {
         try
         {
             var path = Path.Combine(bundlePath, "embedded.mobileprovision");
-            return File.Exists(path) ? AppGroups.FromProfile(File.ReadAllBytes(path)) : [];
+            return File.Exists(path) ? AppGroups.FromProfile(File.ReadAllBytes(path)) : null;
         }
         catch (Exception)
         {
-            return [];
+            return null;
         }
     }
 

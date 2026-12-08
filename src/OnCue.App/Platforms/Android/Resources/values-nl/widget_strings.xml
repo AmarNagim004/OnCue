@@ -9,4 +9,6 @@
     <string name="widget_tasks_description">De taken van vandaag. Tik op het rondje om er een af te vinken.</string>
     <string name="widget_open_once">Open OnCue één keer</string>
     <string name="widget_no_access">Kan de gegevens van OnCue niet bereiken</string>
+    <string name="widget_no_group">Widgets hebben geen App Group</string>
+    <string name="widget_other_group">Niet dezelfde App Group als OnCue</string>
 </resources>

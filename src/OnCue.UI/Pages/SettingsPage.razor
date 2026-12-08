@@ -7,6 +7,7 @@
 @inject OnCue.Core.WakeUp.WakeUpService WakeUp
 @inject OnCue.Core.Accounts.AccountService Account
 @inject OnCue.Core.Widgets.WidgetService Widgets
+@inject OnCue.Core.Alarms.RingRouteLogService RingLog
 @inject TimeProvider Clock
 
 <PageTitle>@L["Settings_Title"] · @AppInfo.Name</PageTitle>
@@ -47,8 +48,13 @@
     @if (Platform.IsNative)
     {
         var widgets = Widgets.Status;
-        <OcListRow Icon="smartphone" IconTone="@(widgets.Available && widgets.Error is null ? Tone.Neutral : Tone.Warning)" Title="@L["Settings_Widgets"]"
-                   Value="@WidgetsValue(widgets)" Subtitle="@(!widgets.Available ? L["Settings_WidgetsNoGroupHint"].Value : widgets.Error)" Chevron="false" />
+        <OcListRow Icon="smartphone" IconTone="@(widgets.Available && widgets.Error is null && widgets.Groups?.Shared != false ? Tone.Neutral : Tone.Warning)" Title="@L["Settings_Widgets"]"
+                   Info="@WidgetGroupsInfo(widgets.Groups)" Value="@WidgetsValue(widgets)" Subtitle="@(!widgets.Available ? L["Settings_WidgetsNoGroupHint"].Value : widgets.Error)" Chevron="false" />
+        @if (RingLog.Last is { } ring)
+        {
+            <OcListRow Icon="alarm" IconTone="@(LastAlarmOnSpeaker(ring) ? Tone.Neutral : Tone.Warning)" Title="@L["Settings_LastAlarm"]"
+                       Info="@L["Settings_LastAlarmInfo"]" Value="@LastAlarmValue(ring)" Chevron="false" />
+        }
     }
 </OcListGroup>
 
@@ -93,6 +99,52 @@
         return L["Settings_WidgetsUpdated", local.ToString(today ? "t" : "g", CultureInfo.CurrentCulture)];
     }
 
+    /// <summary>The i behind the Widgets row (iOS, M26): which App Groups each side has, and whether they meet.</summary>
+    private string? WidgetGroupsInfo(OnCue.Core.Widgets.WidgetGroups? groups)
+    {
+        if (groups is null) return null;
+        string List(IReadOnlyList<string>? list) =>
+            list is null ? L["Settings_WidgetsUnknown"] : list.Count == 0 ? L["Settings_WidgetsNone"] : string.Join(", ", list);
+        var text = L["Settings_WidgetsGroups", List(groups.App), List(groups.Extension), groups.Used ?? L["Settings_WidgetsNone"]].Value;
+        return groups.Used is null ? text : $"{text} {L[groups.Shared ? "Settings_WidgetsShared" : "Settings_WidgetsNotShared"]}";
+    }
+
+    /// <summary>"07:15 · Speaker", "Mon 07:15 · AirPods Pro → Speaker" or "07:15 · System alarm only" (M26).</summary>
+    private string LastAlarmValue(OnCue.Core.Alarms.RingRouteSummary ring)
+    {
+        var local = TimeZoneInfo.ConvertTime(ring.RingAt, Clock.LocalTimeZone);
+        var today = TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), Clock.LocalTimeZone).Date == local.Date;
+        var when = local.ToString(today ? "t" : "g", CultureInfo.CurrentCulture);
+        var where = !ring.OwnSound ? L["Settings_LastAlarmSystemOnly"].Value
+            : ring.Routes.Count == 0 ? L["Route_Unknown"].Value
+            : string.Join(" → ", ring.Routes.Select(RouteText));
+        if (ring.Interrupted)
+        {
+            where += " · " + L["Settings_LastAlarmInterrupted"].Value;
+        }
+
+        if (ring.OpenedApp)
+        {
+            where += " · " + L["Settings_LastAlarmOpened"].Value;
+        }
+
+        return L["Settings_LastAlarmValue", when, where];
+    }
+
+    private static bool LastAlarmOnSpeaker(OnCue.Core.Alarms.RingRouteSummary ring) =>
+        !ring.Interrupted && (!ring.OwnSound || (ring.Routes.Count > 0 && OnCue.Core.Alarms.RingRoute.IncludesSpeaker(ring.Routes[^1])));
+
+    private string RouteText(IReadOnlyList<OnCue.Core.Alarms.RingOutput> outputs) =>
+        string.Join(" + ", outputs.Select(o => o.Kind switch
+        {
+            OnCue.Core.Alarms.RingOutputKind.Speaker => L["Route_Speaker"].Value,
+            OnCue.Core.Alarms.RingOutputKind.EarSpeaker => L["Route_EarSpeaker"].Value,
+            _ when o.Name is { } name => name,
+            OnCue.Core.Alarms.RingOutputKind.Headphones => L["Route_Headphones"].Value,
+            OnCue.Core.Alarms.RingOutputKind.Bluetooth => L["Route_Bluetooth"].Value,
+            _ => L["Route_Other"].Value,
+        }));
+
 #if DEBUG
     private static readonly bool ShowDeveloperTools = true;
 #else
@@ -115,6 +167,8 @@
         ];
         Theme.Changed += OnThemeChanged;
         Account.Changed += OnThemeChanged;
+        RingLog.Changed += OnThemeChanged;
+        _ = RingLog.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = Store.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = WakeUp.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
     }
@@ -125,5 +179,6 @@
     {
         Theme.Changed -= OnThemeChanged;
         Account.Changed -= OnThemeChanged;
+        RingLog.Changed -= OnThemeChanged;
     }
 }

@@ -33,6 +33,12 @@
             @if (_celebrate > 0 && _progress.Open == 0)
             {
                 <OcAnimatedIcon Name="celebrate" Size="28" PlayKey="_celebrate" Class="project-hero-celebrate" />
+                <span class="project-hero-party" aria-hidden="true" @key="_celebrate">
+                    @for (var i = 0; i < 20; i++)
+                    {
+                        <i style="--a: @(i * 360 / 20)deg; --k: @(i % 4)"></i>
+                    }
+                </span>
             }
         </div>
         <div class="project-hero-stats">

@@ -9,4 +9,6 @@
     <string name="widget_tasks_description">Today\'s tasks. Tap the circle to tick one off.</string>
     <string name="widget_open_once">Open OnCue once</string>
     <string name="widget_no_access">Can\'t reach OnCue\'s data</string>
+    <string name="widget_no_group">Widgets have no App Group</string>
+    <string name="widget_other_group">Not the same App Group as OnCue</string>
 </resources>
