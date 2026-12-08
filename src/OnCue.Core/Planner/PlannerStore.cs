@@ -282,6 +282,16 @@ public sealed class PlannerStore(IKeyValueStore storage, TimeProvider clock)
 
     public IReadOnlyList<PlanTask> InProject(Guid projectId) => Tasks.Where(t => t.ProjectId == projectId).ToList();
 
+    /// <summary>
+    /// Every task (open and done) of the active projects tagged <paramref name="tag"/>, board lanes and sprints
+    /// included: the Plan tab's tag view lists them as plain tasks.
+    /// </summary>
+    public IReadOnlyList<PlanTask> WithTag(string tag)
+    {
+        var projects = ActiveProjects.Where(p => PlanTags.Has(p, tag)).Select(p => p.Id).ToHashSet();
+        return Tasks.Where(t => t.ProjectId is { } id && projects.Contains(id)).ToList();
+    }
+
     public IReadOnlyList<PlanTask> ForEvent(string eventId) =>
         PlanOrder.Sort(Tasks.Where(t => t.EventId == eventId)).OrderBy(t => t.IsDone).ToList();
 

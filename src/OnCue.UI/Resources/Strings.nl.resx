@@ -1020,9 +1020,12 @@
   <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
   <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
   <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>De open taak gaat naar {0}.</value></data>
-  <data name="Plan_Views" xml:space="preserve"><value>Vandaag of een project tonen</value></data>
+  <data name="Plan_Views" xml:space="preserve"><value>Vandaag, een tag of een project tonen</value></data>
   <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} klaar</value></data>
   <data name="Plan_OpenProject" xml:space="preserve"><value>Project openen</value></data>
+  <data name="Plan_ViewTag" xml:space="preserve"><value>Alle taken van de projecten met tag {0}</value></data>
+  <data name="Plan_TagProjects" xml:space="preserve"><value>Projecten: {0}</value></data>
+  <data name="Plan_TagAllDone" xml:space="preserve"><value>Niets open in {0}.</value></data>
   <data name="Board_CaptureSprint" xml:space="preserve"><value>Taak aan {0} toevoegen…</value></data>
   <data name="Board_Scope" xml:space="preserve"><value>Op het bord tonen</value></data>
   <data name="Board_ScopeAll" xml:space="preserve"><value>Hele bord</value></data>

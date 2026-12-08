@@ -1020,9 +1020,12 @@
   <data name="Priority_Urgent" xml:space="preserve"><value>Urgent</value></data>
   <data name="Sprint_Title" xml:space="preserve"><value>Sprint</value></data>
   <data name="Board_ColumnDeleteMoveOne" xml:space="preserve"><value>Its open task moves to {0}.</value></data>
-  <data name="Plan_Views" xml:space="preserve"><value>Show today or a project</value></data>
+  <data name="Plan_Views" xml:space="preserve"><value>Show today, a tag or a project</value></data>
   <data name="Plan_ViewStats" xml:space="preserve"><value>{0} open · {1} done</value></data>
   <data name="Plan_OpenProject" xml:space="preserve"><value>Open project</value></data>
+  <data name="Plan_ViewTag" xml:space="preserve"><value>Every task of the projects tagged {0}</value></data>
+  <data name="Plan_TagProjects" xml:space="preserve"><value>Projects: {0}</value></data>
+  <data name="Plan_TagAllDone" xml:space="preserve"><value>Nothing open in {0}.</value></data>
   <data name="Board_CaptureSprint" xml:space="preserve"><value>Add a task to {0}…</value></data>
   <data name="Board_Scope" xml:space="preserve"><value>Show on the board</value></data>
   <data name="Board_ScopeAll" xml:space="preserve"><value>Whole board</value></data>

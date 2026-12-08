@@ -11,7 +11,8 @@
 @inject UiInterop Ui
 @using OnCue.Core.Planner
 @*
-    The Plan tab: quick add on top; a switch between Today and one project's backlog (its list, or its board for a
+    The Plan tab: quick add on top; a switch between Today, one tag (every task of its projects as a plain list) and
+    one project's backlog (its list, or its board for a
     professional project); today's progress (tasks and routines) as a hero ring; what's due today,
     the coming week and anytime; projects with their progress (filtered by tag or calendar); notes; routines. On desktop the tasks sit on the
     left and projects, notes and routines on the right.
@@ -36,6 +37,11 @@ else
     @if (_view is { IsProfessional: false } vp)
     {
         <OcTaskCapture @key="vp.Id" ProjectId="vp.Id" Class="plan-capture" Placeholder="@L["Project_CapturePlaceholder", vp.Name]" />
+    }
+    else if (_view is null && _viewTag is { } vt)
+    {
+        @* Files the task in one of the tag's projects (the folder button picks which), so it shows up here. *@
+        <OcTaskCapture @key="vt" Tag="@vt" Class="plan-capture" Placeholder="@L["Project_CapturePlaceholder", vt]" />
     }
     else if (_view is null)
     {
@@ -69,14 +75,24 @@ else
         <div class="plan-layout">
         <div class="plan-grid">
         <div class="plan-main">
-            @* ---- View: Today or one project's backlog ---- *@
-            @if (_viewChoices.Count > 0)
+            @* ---- View: Today, one tag's tasks or one project's backlog ---- *@
+            @if (_viewChoices.Count > 0 || _viewTags.Count > 0)
             {
+                var isToday = _view is null && _viewTag is null;
                 <div class="plan-views" role="tablist" aria-label="@L["Plan_Views"]">
-                    <button type="button" role="tab" aria-selected="@(_view is null ? "true" : "false")" class="plan-view @(_view is null ? "is-selected" : null)"
+                    <button type="button" role="tab" aria-selected="@(isToday ? "true" : "false")" class="plan-view @(isToday ? "is-selected" : null)"
                             @onclick="() => SetView(null)">
                         <span class="plan-view-mark"><OcIcon Name="calendar-day" Size="15" /></span> @L["Day_Today"]
                     </button>
+                    @foreach (var tag in _viewTags)
+                    {
+                        var t = tag;
+                        var on = _view is null && _viewTag is not null && PlanTags.Comparer.Equals(_viewTag, t);
+                        <button type="button" role="tab" aria-selected="@(on ? "true" : "false")" class="plan-view plan-view--tag @(on ? "is-selected" : null)"
+                                title="@L["Plan_ViewTag", t]" @onclick="() => SetTagView(t)">
+                            <span class="plan-view-mark"><OcIcon Name="tag" Size="15" /></span> @t
+                        </button>
+                    }
                     @foreach (var p in _viewChoices)
                     {
                         var id = p.Id;
@@ -124,6 +140,55 @@ else
                 else
                 {
                     <OcProjectTasks @key="view.Id" Project="view" ShowCapture="false" />
+                }
+            }
+            else if (_viewTag is { } viewTag)
+            {
+                @* ---- One tag: every task of its projects as a plain list, boards included ---- *@
+                var tp = _tagProgress;
+                <section class="plan-view-head" style="--pc: var(--color-primary)" aria-labelledby="plan-view-h">
+                    <OcProgressRing Value="tp.Fraction" Size="52" Stroke="6" Label="@L["Plan_ProgressAria", tp.Done, tp.Total]">
+                        <span class="plan-view-head-mark"><OcIcon Name="tag" Size="20" /></span>
+                    </OcProgressRing>
+                    <div class="plan-view-head-text">
+                        <h2 id="plan-view-h" class="plan-view-head-title">@viewTag</h2>
+                        <p class="plan-view-head-line tabular">
+                            @L["Plan_TagProjects", _tagProjectCount] · @L["Plan_ViewStats", tp.Open, tp.Done]
+                            @if (tp.Overdue > 0)
+                            {
+                                <span class="is-late"> · @L["Plan_OverdueCount", tp.Overdue]</span>
+                            }
+                        </p>
+                    </div>
+                </section>
+                @if (_tagOpen.Count == 0)
+                {
+                    <p class="plan-quiet"><OcAnimatedIcon Name="sparkles" Size="16" Loop="true" /> @L["Plan_TagAllDone", viewTag]</p>
+                }
+                else
+                {
+                    <div class="oc-tasklist">
+                        @foreach (var t in _tagOpen)
+                        {
+                            <OcTaskRow @key="t.Id" Item="t" />
+                        }
+                    </div>
+                }
+                @if (_tagDone.Count > 0)
+                {
+                    <button type="button" class="plan-done-toggle" aria-expanded="@(_showDone ? "true" : "false")" @onclick="() => _showDone = !_showDone">
+                        <OcIcon Name="check" Size="14" /> @L["Plan_DoneToday", _tagDone.Count]
+                        <OcIcon Name="chevron-down" Size="14" Class="@(_showDone ? "is-flipped" : null)" />
+                    </button>
+                    @if (_showDone)
+                    {
+                        <div class="oc-tasklist is-done">
+                            @foreach (var t in _tagDone)
+                            {
+                                <OcTaskRow @key="t.Id" Item="t" ShowDue="false" />
+                            }
+                        </div>
+                    }
                 }
             }
             else
@@ -364,6 +429,12 @@ else
     private IReadOnlyList<PlanProject> _finished = [];
     private IReadOnlyList<PlanProject> _viewChoices = [];
     private PlanProject? _view;
+    private IReadOnlyList<string> _viewTags = [];
+    private string? _viewTag;
+    private IReadOnlyList<PlanTask> _tagOpen = [];
+    private IReadOnlyList<PlanTask> _tagDone = [];
+    private ProjectProgress _tagProgress = new(0, 0, 0, new int[7]);
+    private int _tagProjectCount;
     private IReadOnlyList<PlanNote> _notes = [];
     private IReadOnlyList<Routine> _routines = [];
     private IReadOnlyList<string> _tagChoices = [];
@@ -398,6 +469,7 @@ else
         if (Add is not null)
         {
             Filters.View = null;
+            Filters.ViewTag = null;
             _focusCapture = true;
             Compute();
         }
@@ -479,6 +551,22 @@ else
 
         _viewed = progress is null ? null : (_view!.Id, progress);
         _viewChoices = _view is null || _projects.Any(p => p.Id == _view.Id) ? _projects : [.. _projects, _view];
+        // A tag view: the tags of active projects; a tag that's no longer on any falls back to Today.
+        var active = Planner.ActiveProjects;
+        _viewTags = PlanTags.InUse(active);
+        _viewTag = _view is null && Filters.ViewTag is { } vt ? _viewTags.FirstOrDefault(t => PlanTags.Comparer.Equals(t, vt)) : null;
+        Filters.ViewTag = _viewTag;
+        if (_viewTag is { } tag2)
+        {
+            var tagged = Planner.WithTag(tag2);
+            _tagOpen = PlanOrder.Sort(tagged.Where(t => !t.IsDone));
+            _tagDone = tagged.Where(t => t.CompletedAt is { } at && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime) == today)
+                .OrderByDescending(t => t.CompletedAt)
+                .ToList();
+            _tagProgress = ProjectProgress.From(tagged, today, zone);
+            _tagProjectCount = active.Count(p => PlanTags.Has(p, tag2));
+        }
+
         _notes = Planner.NotesIn(null);
         _routines = Store.IsLoaded ? PlanCalendar.RoutinesOn(today, Planner, Store, zone) : [];
 
@@ -515,6 +603,14 @@ else
     private void SetView(Guid? projectId)
     {
         Filters.View = projectId;
+        Filters.ViewTag = null;
+        Compute();
+    }
+
+    private void SetTagView(string tag)
+    {
+        Filters.View = null;
+        Filters.ViewTag = tag;
         Compute();
     }
 

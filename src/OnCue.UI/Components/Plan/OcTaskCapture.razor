@@ -37,15 +37,19 @@
     @if (CanPick && _picking)
     {
         <div class="oc-capture-projects task-projects" role="radiogroup" aria-label="@L["Plan_CaptureProject"]">
-            <button type="button" role="radio" aria-checked="@(_picked is null ? "true" : "false")"
-                    class="task-project @(_picked is null ? "is-selected" : null)" @onclick="() => Pick(null)">
-                <span class="task-project-mark"><OcIcon Name="inbox" Size="15" /></span> @L["Plan_CaptureNoProject"]
-            </button>
-            @foreach (var p in Planner.ActiveProjects)
+            @if (Tag is null)
+            {
+                <button type="button" role="radio" aria-checked="@(_picked is null ? "true" : "false")"
+                        class="task-project @(_picked is null ? "is-selected" : null)" @onclick="() => Pick(null)">
+                    <span class="task-project-mark"><OcIcon Name="inbox" Size="15" /></span> @L["Plan_CaptureNoProject"]
+                </button>
+            }
+            @foreach (var p in Choices)
             {
                 var id = p.Id;
-                <button type="button" role="radio" aria-checked="@(_picked == id ? "true" : "false")" style="--pc: var(--event-@p.Color)"
-                        class="task-project @(_picked == id ? "is-selected" : null)" @onclick="() => Pick(id)">
+                var on = PickedProject?.Id == id;
+                <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" style="--pc: var(--event-@p.Color)"
+                        class="task-project @(on ? "is-selected" : null)" @onclick="() => Pick(id)">
                     <span class="task-project-mark"><OcMark Emoji="@p.Emoji" Name="@p.Name" /></span> @p.Name
                 </button>
             }
@@ -71,9 +75,12 @@
             {
                 <span class="oc-capture-chip" style="--chip: var(--event-@picked.Color)">
                     <span class="oc-capture-chip-mark"><OcMark Emoji="@picked.Emoji" Name="@picked.Name" /></span> @picked.Name
-                    <button type="button" class="oc-capture-chip-x" aria-label="@L["Plan_CaptureNoProject"]" @onclick="() => Pick(null)">
-                        <OcIcon Name="close" Size="12" />
-                    </button>
+                    @if (Tag is null)
+                    {
+                        <button type="button" class="oc-capture-chip-x" aria-label="@L["Plan_CaptureNoProject"]" @onclick="() => Pick(null)">
+                            <OcIcon Name="close" Size="12" />
+                        </button>
+                    }
                 </span>
             }
             @if (understood && parsed.Starred)
@@ -110,14 +117,29 @@
     [Parameter] public bool ShowHint { get; set; }
     [Parameter] public EventCallback<OnCue.Core.Planner.PlanTask> OnAdded { get; set; }
     [Parameter] public string? Class { get; set; }
+    /// <summary>
+    /// The Plan tab's tag view: the folder button offers only this tag's projects, without "no project", and the
+    /// first of them is picked until another is (a task without one wouldn't show in the view).
+    /// </summary>
+    [Parameter] public string? Tag { get; set; }
 
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
 
     /// <summary>The project button shows where the field has no project of its own and there are projects to pick.</summary>
-    private bool CanPick => ProjectId is null && Planner.IsLoaded && Planner.ActiveProjects.Count > 0;
+    private bool CanPick => ProjectId is null && Planner.IsLoaded && Choices.Count > 0;
 
-    private OnCue.Core.Planner.PlanProject? PickedProject =>
-        _picked is { } id && Planner.GetProject(id) is { Archived: false } p ? p : null;
+    private IReadOnlyList<OnCue.Core.Planner.PlanProject> Choices => Tag is null
+        ? Planner.ActiveProjects
+        : Planner.ActiveProjects.Where(p => OnCue.Core.Planner.PlanTags.Has(p, Tag)).ToList();
+
+    private OnCue.Core.Planner.PlanProject? PickedProject
+    {
+        get
+        {
+            var choices = Choices;
+            return choices.FirstOrDefault(p => p.Id == _picked) ?? (Tag is null ? null : choices.FirstOrDefault());
+        }
+    }
 
     private OnCue.Core.Planner.QuickTask Parsed => _literal
         ? new OnCue.Core.Planner.QuickTask(_text.Trim(), null, null, false)

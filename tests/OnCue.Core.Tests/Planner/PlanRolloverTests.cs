@@ -84,6 +84,25 @@ public sealed class PlanRolloverTests
     }
 
     [Fact]
+    public async Task A_tag_lists_the_tasks_of_its_active_projects_board_lanes_included()
+    {
+        await _planner.EnsureLoadedAsync();
+        var shop = await _planner.SaveProjectAsync(new PlanProject { Name = "Shop", Tags = ["Work"] });
+        var ops = await _planner.SaveProjectAsync(new PlanProject { Name = "Ops", Tags = ["work", "Side"], Mode = ProjectMode.Professional });
+        var old = await _planner.SaveProjectAsync(new PlanProject { Name = "Old job", Tags = ["Work"], Archived = true });
+        var thesis = await _planner.SaveProjectAsync(new PlanProject { Name = "Thesis", Tags = ["School"] });
+        var a = await _planner.SaveTaskAsync(new PlanTask { Title = "Order stock", ProjectId = shop.Id });
+        var b = await _planner.SaveTaskAsync(new PlanTask { Title = "Scales", ProjectId = ops.Id, ColumnId = Guid.NewGuid(), Date = new DateOnly(2026, 12, 6) });
+        var c = await _planner.SaveTaskAsync(new PlanTask { Title = "Done one", ProjectId = ops.Id, CompletedAt = _clock.GetUtcNow() });
+        await _planner.SaveTaskAsync(new PlanTask { Title = "Archived", ProjectId = old.Id });
+        await _planner.SaveTaskAsync(new PlanTask { Title = "Chapter 1", ProjectId = thesis.Id });
+        await _planner.SaveTaskAsync(new PlanTask { Title = "No project" });
+
+        Assert.Equal(new HashSet<Guid> { a.Id, b.Id, c.Id }, _planner.WithTag("WORK").Select(t => t.Id).ToHashSet());
+        Assert.Empty(_planner.WithTag("Nope"));
+    }
+
+    [Fact]
     public async Task Projects_filter_by_tag_and_by_calendar_including_text_links()
     {
         await EventsAsync(

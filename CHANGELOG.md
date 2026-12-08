@@ -1,5 +1,15 @@
 # Changelog
 
+## Plan: show a tag's tasks (2026-12-08)
+- **/plan's view switch has a chip per tag** (Work, School…) between Today and the projects. A tag shows every open task of the projects with that tag as plain task rows, with due date and project, so Professional projects' board tasks show up as plain rows. Done today folds away below; the header shows the number of projects and open / done / overdue (DECISIONS §35).
+- **Quick add in a tag view** files the task into one of the tag's projects (the first one, or the one picked with the folder button), so it shows up in the list straight away.
+
+### Tests
+- 1 new Core test (`WithTag`: active projects only, case-insensitive, board tasks included), 601 in total.
+
+### Verified
+- Web (Release) in the preview browser: tag chips, the Work list across a Standard and a Professional project, quick add into a picked project, phone width. No console errors.
+- **Not verified:** the Android and iOS builds (shared UI only, no platform code changed), and on a phone.
 ## Fix: quiet iPhone alarm, project confetti, Stop opens OnCue on every alarm (2026-12-04)
 Feedback on the first M26 build (DECISIONS §34, "After the first iPhone test").
 
