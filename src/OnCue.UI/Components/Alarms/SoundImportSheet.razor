@@ -1,0 +1,213 @@
+@using Microsoft.Extensions.Logging
+@using OnCue.Core.Alarms
+@implements IDisposable
+@inject SoundImporter Importer
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@inject ILogger<SoundImportSheet> Log
+@*
+    Add an alarm sound (M27, DECISIONS §36): a file (an MP3 kept as it is, the sound of a video converted to MP3 on
+    this device) or a link (fetched and converted by the user's OnCue server, so only when signed in). Shows what is
+    happening, can be cancelled (closing the sheet cancels too) and keeps errors in view.
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Title="@L["SoundImport_Title"]" FitContent OnClosedCallback="OnClosed">
+    <div class="sound-import">
+        @*
+            Outside the switch below, because the page reads the chosen file from it after the busy view replaced the
+            tile. Visually hidden but focusable: Enter or Space opens the picker, the tile shows the focus ring.
+        *@
+        <input type="file" id="@_inputId" class="sound-import-input" accept="@SoundImporter.Accept" aria-label="@L["SoundImport_File"]"
+               disabled="@(_step is not null)" @ref="_input" @onchange="ImportFileAsync" />
+
+        @if (_step is { } step)
+        {
+            <div class="sound-import-busy" role="status" aria-live="polite">
+                @if (step == Step.Converting)
+                {
+                    <OcProgressRing Value="_fraction" Size="88" Stroke="8" Label="@StepText" />
+                }
+                else
+                {
+                    <OcAnimatedIcon Name="logo-loader" Size="56" Loop="true" Label="@StepText" />
+                }
+                <p class="sound-import-step tabular">@StepText</p>
+                @if (step == Step.Fetching)
+                {
+                    <p class="sound-import-hint">@L["SoundImport_FetchingHint"]</p>
+                }
+                <OcButton Variant="ButtonVariant.Secondary" OnClick="Cancel">@L["Common_Cancel"]</OcButton>
+            </div>
+        }
+        else
+        {
+            <section class="sound-import-part" aria-label="@L["SoundImport_File"]">
+                <div class="oc-info-row">
+                    <h3 class="sound-import-title">@L["SoundImport_File"]</h3>
+                    <OcInfo About="@L["SoundImport_File"]" Text="@L["SoundImport_FileInfo"]" />
+                </div>
+                <label for="@_inputId" class="sound-import-file">
+                    <span class="sound-import-file-icon" aria-hidden="true"><OcIcon Name="import" Size="24" /></span>
+                    <span class="sound-import-file-text">@L["SoundImport_FileDesc"]</span>
+                    <OcIcon Name="chevron-right" Size="18" Class="oc-row-chevron" />
+                </label>
+            </section>
+
+            <section class="sound-import-part" aria-label="@L["SoundImport_Link"]">
+                <div class="oc-info-row">
+                    <h3 class="sound-import-title">@L["SoundImport_Link"]</h3>
+                    <OcInfo About="@L["SoundImport_Link"]" Text="@L["SoundImport_LinkInfo"]" />
+                </div>
+                @if (Importer.CanImportLinks)
+                {
+                    <form class="sound-import-link" @onsubmit="ImportLinkAsync" @onsubmit:preventDefault>
+                        <OcTextField Value="@_link" ValueChanged="v => _link = v" Placeholder="@L["SoundImport_LinkPlaceholder"]" Icon="link"
+                                     Type="url" InputMode="url" EnterKeyHint="go" aria-label="@L["SoundImport_LinkLabel"]" />
+                        <OcButton Type="submit" Disabled="string.IsNullOrWhiteSpace(_link)">@L["SoundImport_LinkGo"]</OcButton>
+                    </form>
+                }
+                else
+                {
+                    <p class="sound-import-note">@L["SoundImport_SignIn"]</p>
+                }
+            </section>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="sound-import-error" role="alert"><OcIcon Name="warning" Size="16" /> <span>@_error</span></p>
+        }
+    </div>
+</OcSheet>
+
+@code {
+    private enum Step { Reading, Converting, Fetching }
+
+    private readonly string _inputId = $"sound-file-{Guid.NewGuid():N}";
+    private ElementReference _input;
+    private Step? _step;
+    private double _fraction;
+    private string? _error;
+    private string? _link;
+    private CancellationTokenSource? _cts;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    /// <summary>The sound was added to the library (the picker selects it).</summary>
+    [Parameter] public EventCallback<CustomSound> OnImported { get; set; }
+
+    private string StepText => _step switch
+    {
+        Step.Converting => L["SoundImport_Converting", (int)Math.Floor(_fraction * 100)],
+        Step.Fetching => L["SoundImport_Fetching"],
+        _ => L["SoundImport_Reading"],
+    };
+
+    private async Task ImportFileAsync()
+    {
+        if (_step is not null)
+        {
+            return;
+        }
+
+        await RunAsync(Step.Reading, ct => Importer.ImportFileAsync(_input, OnProgress, L["Alarm_Sound"], ct));
+    }
+
+    private async Task ImportLinkAsync()
+    {
+        if (_step is not null || string.IsNullOrWhiteSpace(_link))
+        {
+            return;
+        }
+
+        if (!SoundImportApi.TryParseLink(_link, out _))
+        {
+            _error = L["SoundError_InvalidLink"];
+            Haptics.Play(HapticKind.Error);
+            return;
+        }
+
+        var link = _link;
+        await RunAsync(Step.Fetching, async ct => await Importer.ImportLinkAsync(link, L["Alarm_Sound"], ct));
+    }
+
+    private async Task RunAsync(Step first, Func<CancellationToken, Task<CustomSound?>> import)
+    {
+        _error = null;
+        _fraction = 0;
+        _step = first;
+        _cts?.Dispose();
+        var cts = _cts = new CancellationTokenSource();
+        try
+        {
+            var sound = await import(cts.Token);
+            if (sound is null || cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _link = null;
+            Haptics.Play(HapticKind.Success);
+            Toasts.Show(L["SoundImport_Added", sound.Name], ToastKind.Success);
+            await OnImported.InvokeAsync(sound);
+            await IsOpenChanged.InvokeAsync(false);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            // Cancelled: back to the choice.
+        }
+        catch (SoundImportException ex)
+        {
+            ShowError(L[$"SoundError_{ex.Error}"]);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A web view that dropped the stream, a file that vanished: the user can try again. Links never reach
+            // here (AccountApi turns its failures into SoundImportException), so nothing logged carries one.
+            Log.LogWarning(ex, "Sound import failed");
+            ShowError(L["SoundError_Failed"]);
+        }
+        finally
+        {
+            if (_cts == cts)
+            {
+                _step = null;
+            }
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        _error = message;
+        Haptics.Play(HapticKind.Error);
+    }
+
+    private void OnProgress(double fraction) => InvokeAsync(() =>
+    {
+        if (_step is null)
+        {
+            return;
+        }
+
+        _step = fraction >= 1 ? Step.Reading : Step.Converting;
+        _fraction = fraction;
+        StateHasChanged();
+    });
+
+    private void Cancel()
+    {
+        _cts?.Cancel();
+        _step = null;
+    }
+
+    private void OnClosed()
+    {
+        Cancel();
+        _error = null;
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

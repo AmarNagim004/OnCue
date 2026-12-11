@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization.Metadata;
+using OnCue.Core.Alarms;
 
 namespace OnCue.Core.Accounts;
 
@@ -55,7 +56,9 @@ public sealed class AccountException(AccountErrorKind kind, string? code = null)
 /// web app is served by the same server and uses its cookie instead (<see cref="Tokens"/> stays null). Every call
 /// carries <c>X-OnCue-Api: 1</c>, which other sites can't send without a CORS preflight the server never allows.
 /// </summary>
-public sealed class AccountApi(HttpClient http)
+/// <param name="http">For everything that answers within a minute.</param>
+/// <param name="slowHttp">For link imports (M27), which may take minutes; null = <paramref name="http"/>.</param>
+public sealed class AccountApi(HttpClient http, HttpClient? slowHttp = null)
 {
     public const string ApiHeader = "X-OnCue-Api";
 
@@ -132,6 +135,107 @@ public sealed class AccountApi(HttpClient http)
         SendAsync(HttpMethod.Post, "api/sync/push", JsonContent.Create(request, AccountJson.Default.PushRequest),
             AccountJson.Default.PushResponse, auth: true, ct);
 
+    // ---------------------------------------------------------------- Sounds (M27)
+
+    /// <summary>
+    /// Has the server turn a link (YouTube, SoundCloud, a file on the web) into an MP3. Signed in only; the
+    /// conversion can take a few minutes, so it runs on the slow client.
+    /// </summary>
+    /// <exception cref="SoundImportException">With the server's reason, or <see cref="SoundImportError.Offline"/> /
+    /// <see cref="SoundImportError.NotSignedIn"/>.</exception>
+    public async Task<ImportedSound> ImportSoundAsync(string url, CancellationToken ct = default)
+    {
+        var content = JsonContent.Create(new SoundImportRequest { Url = url }, AccountJson.Default.SoundImportRequest);
+        var body = await content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (Tokens is { } t && t.ExpiresAt <= Clock.GetUtcNow().AddMinutes(1))
+            {
+                await RefreshAsync(t, ct).ConfigureAwait(false);
+            }
+
+            var response = await SendOnceAsync(HttpMethod.Post, SoundImportApi.Path, body, content.Headers.ContentType, auth: true, ct, slowHttp ?? http)
+                .ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.Unauthorized && Tokens is { } stale)
+            {
+                response.Dispose();
+                await RefreshAsync(stale, ct).ConfigureAwait(false);
+                response = await SendOnceAsync(HttpMethod.Post, SoundImportApi.Path, body, content.Headers.ContentType, auth: true, ct, slowHttp ?? http)
+                    .ConfigureAwait(false);
+            }
+
+            using (response)
+            {
+                return await ReadSoundAsync(response, ct).ConfigureAwait(false);
+            }
+        }
+        catch (AccountException ex)
+        {
+            throw new SoundImportException(ex.Kind switch
+            {
+                AccountErrorKind.Unauthorized => SoundImportError.NotSignedIn,
+                AccountErrorKind.Network when ex.Code == "timeout" => SoundImportError.Timeout,
+                AccountErrorKind.Network => SoundImportError.Offline,
+                _ => SoundImportError.Failed,
+            }, ex);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            // The connection dropped while the MP3 came in.
+            throw new SoundImportException(SoundImportError.Offline, ex);
+        }
+        catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new SoundImportException(SoundImportError.Timeout, ex);
+        }
+    }
+
+    private static async Task<ImportedSound> ReadSoundAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            if (response.Content.Headers.ContentLength > SoundLimits.MaxBytes)
+            {
+                throw new SoundImportException(SoundImportError.TooLarge);
+            }
+
+            var mp3 = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+            var title = response.Headers.TryGetValues(SoundImportApi.TitleHeader, out var titles) ? Uri.UnescapeDataString(titles.First()) : "";
+            var duration = response.Headers.TryGetValues(SoundImportApi.DurationHeader, out var durations)
+                && double.TryParse(durations.First(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+                    ? seconds
+                    : 0;
+            var source = response.Headers.TryGetValues(SoundImportApi.SourceHeader, out var sources) ? sources.First() : null;
+            return new ImportedSound(mp3, title, duration, source);
+        }
+
+        string? code = null;
+        try
+        {
+            code = (await response.Content.ReadFromJsonAsync(AccountJson.Default.ApiError, ct).ConfigureAwait(false))?.Error;
+        }
+        catch (Exception)
+        {
+            // Not our JSON (a proxy's error page): the status code decides.
+        }
+
+        if (code is not null && Enum.TryParse<SoundImportError>(code, out var error) && Enum.IsDefined(error))
+        {
+            throw new SoundImportException(error);
+        }
+
+        throw new SoundImportException((int)response.StatusCode switch
+        {
+            401 => SoundImportError.NotSignedIn,
+            404 => SoundImportError.NotAvailable, // a server from before M27
+            413 => SoundImportError.TooLarge,
+            429 => SoundImportError.Busy,
+            504 => SoundImportError.Timeout,
+            502 or 503 => SoundImportError.Offline,
+            _ => SoundImportError.Failed,
+        });
+    }
+
     // ---------------------------------------------------------------- Plumbing
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, JsonTypeInfo<T> type, bool auth, CancellationToken ct) =>
@@ -161,7 +265,7 @@ public sealed class AccountApi(HttpClient http)
     }
 
     private async Task<HttpResponseMessage> SendOnceAsync(HttpMethod method, string path, byte[]? body, MediaTypeHeaderValue? mediaType, bool auth,
-        CancellationToken ct)
+        CancellationToken ct, HttpClient? client = null)
     {
         using var request = new HttpRequestMessage(method, new Uri(RequireServer(), path));
         request.Headers.Add(ApiHeader, "1");
@@ -178,7 +282,7 @@ public sealed class AccountApi(HttpClient http)
 
         try
         {
-            return await http.SendAsync(request, ct).ConfigureAwait(false);
+            return await (client ?? http).SendAsync(request, ct).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {

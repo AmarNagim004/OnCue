@@ -1,0 +1,129 @@
+@using OnCue.Core.Alarms
+@implements IDisposable
+@inject SoundLibrary Library
+@inject AlarmService Alarms
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@*
+    An imported sound (M27): rename it, play it, delete it. Alarms that use a deleted sound keep pointing at it and
+    ring the default sound (DECISIONS §36); the picker shows that.
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Title="@Current?.Name" FitContent OnClosedCallback="OnClosedAsync">
+    @if (Current is { } s)
+    {
+        <div class="sound-edit">
+            @if (UiFormat.SoundDetails(s, L) is { Length: > 0 } details)
+            {
+                <p class="sound-edit-meta tabular">@details</p>
+            }
+            <OcTextField Label="@L["SoundEdit_Name"]" Value="@_name" ValueChanged="v => _name = v" OnBlur="SaveNameAsync" EnterKeyHint="done"
+                         maxlength="@SoundLimits.MaxNameLength" />
+            <div class="sound-edit-actions">
+                <OcButton Variant="ButtonVariant.Secondary" Block Icon="@(_playing ? "stop" : "play")" OnClick="PreviewAsync">@L["Alarm_Preview"]</OcButton>
+                <OcButton Variant="ButtonVariant.Danger" Block Icon="trash" OnClick="DeleteAsync">
+                    @(_confirmDelete ? L["SoundEdit_DeleteConfirm", L[$"Sound_{AlarmSounds.Default}"]] : L["SoundEdit_Delete"])
+                </OcButton>
+            </div>
+        </div>
+    }
+</OcSheet>
+
+@code {
+    private string? _name;
+    private bool _playing;
+    private bool _confirmDelete;
+    private Guid? _shown;
+    private CustomSound? _deleted;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public CustomSound? Sound { get; set; }
+    /// <summary>The sound was deleted (the picker moves the alarm being edited to the default sound).</summary>
+    [Parameter] public EventCallback<CustomSound> OnDeleted { get; set; }
+
+    /// <summary>The sound as the library has it now (renamed), or as it was when it was just deleted.</summary>
+    private CustomSound? Current => Sound is { } s
+        ? Library.All.FirstOrDefault(x => x.Id == s.Id) ?? (_deleted?.Id == s.Id ? _deleted : s)
+        : null;
+
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && Sound is { } s && _shown != s.Id)
+        {
+            _shown = s.Id;
+            _name = s.Name;
+            _confirmDelete = false;
+            _playing = false;
+        }
+    }
+
+    private async Task SaveNameAsync()
+    {
+        if (Current is { } s && !string.IsNullOrWhiteSpace(_name) && _name.Trim() != s.Name)
+        {
+            await Library.RenameAsync(s.Id, _name);
+        }
+    }
+
+    private async Task PreviewAsync()
+    {
+        if (Sound is not { } s)
+        {
+            return;
+        }
+
+        _playing = !_playing;
+        await Alarms.Scheduler.PreviewAsync(_playing ? s.Key : null);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (Current is not { } s)
+        {
+            return;
+        }
+
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            Haptics.Play(HapticKind.Selection);
+            return;
+        }
+
+        await StopAsync();
+        _deleted = s; // the sheet keeps showing it while it slides away; nothing left to save
+        _name = s.Name;
+        await Library.DeleteAsync(s.Id);
+        Haptics.Play(HapticKind.Success);
+        Toasts.Show(L["SoundEdit_Deleted"]);
+        await OnDeleted.InvokeAsync(s);
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    private async Task OnClosedAsync()
+    {
+        await StopAsync();
+        await SaveNameAsync();
+        _shown = null;
+        _deleted = null;
+    }
+
+    private Task StopAsync()
+    {
+        if (!_playing)
+        {
+            return Task.CompletedTask;
+        }
+
+        _playing = false;
+        return Alarms.Scheduler.PreviewAsync(null);
+    }
+
+    public void Dispose()
+    {
+        if (_playing)
+        {
+            _ = Alarms.Scheduler.PreviewAsync(null);
+        }
+    }
+}

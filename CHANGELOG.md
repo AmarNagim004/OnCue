@@ -1,5 +1,32 @@
 # Changelog
 
+## Milestone 27: Custom alarm sounds and vibration (2026-12-11)
+The decisions are DECISIONS §36; the device checklist is `docs/test-checklists/m27-custom-sounds.md`.
+
+### Your own alarm sounds
+- **Alarm editor → Sound → Add a sound** (also in automatic alarm rules). Imported sounds sit under the built-in four, with their length and where they came from; the **…** renames, previews or deletes one.
+- **From a file**, on iPhone, Android and the web: an **MP3** is kept as it is (up to 20 minutes). From a **video** (MP4, MOV) only the sound is kept, converted to MP3 on the phone itself (up to 10 minutes of video); other audio (M4A, WAV…) is converted the same way. Quiet phone videos are made louder. On the iPhone the picker offers Photo Library, Take Video and Files; Take Video asks for the camera with OnCue's own text (without it iOS would have closed the app).
+- **From a link** (signed in): YouTube, SoundCloud and the other sites yt-dlp knows, or a direct link to a sound or video file. Your OnCue server fetches the sound, turns it into an MP3 and sends it to the phone; nothing is kept on the server. Live streams and anything over 20 minutes are refused, and every failure has its own message ("YouTube refused the server", "not available", "too long"…).
+- **Imported sounds stay on the device that imported them.** An alarm synced to another device shows "Not on this device" there and rings Sunrise; so does an alarm whose sound was deleted.
+- **iPhone:** OnCue's own ring plays the whole sound. A system alarm (OnCue closed) plays its first 29 seconds, the most iOS allows. **Android** plays the whole sound in every case.
+
+### Vibration patterns
+- **Vibration** under Sound: Off, Basic (as before), Heartbeat, Rapid, Ticktock, Waltz, SOS, Long and Rising (starts soft and builds up), each with its rhythm drawn. Picking one plays five seconds of it.
+- Android plays the patterns exactly, with stronger and softer beats where the phone's motor can. The iPhone plays the same rhythm with its standard buzz while OnCue rings; a system alarm vibrates the iOS way. Alarms made earlier keep Basic.
+
+### Server (update needed for links)
+- `POST /api/sounds/import` with yt-dlp, ffmpeg and Deno in the Docker image (`docs/deploy.md`: rebuild without the cache to update yt-dlp, what helps when YouTube refuses the server, limits). Links into private networks are refused, 30 imports an hour per address, and the log has the site, never the link. The ICS proxy's protection against private addresses is now shared (`Net/PublicHttp`).
+
+### Tests
+- Core: 32 new tests (patterns: Android waveform with intro and loop, the preview, iPhone pulses never closer than its buzz, the browser list ending on a whole loop; the sound library: keep, refuse non-MP3 / too long / too large, rename, delete, restart, device-local; MP3 recognition with a chance frame header in a WAV; link parsing and site names; the pattern and an imported sound's system clip reaching the ring; a wake-up alarm keeping a picked pattern). 633 in total.
+- Web: 13 new end-to-end tests of the link import with faked yt-dlp, ffmpeg, DNS and downloads (title, length and site come back; yt-dlp never gets its catch-all extractor; direct files skip yt-dlp; private networks refused before anything runs; yt-dlp's messages mapped to reasons; too long, no audio, no tools; signed-out refused; links scrubbed from logs). 46 in total.
+
+### Verified
+- **Web (Release) in the preview browser:** the Sound section and the vibration sheet; picking SOS sent one SOS loop to `navigator.vibrate`; a generated WAV and a real **MP4 (H.264 + AAC) recorded in the browser** were converted to MP3 and stored (the file starts with an MPEG frame); rename, two-tap delete; an alarm saved with the imported sound and Waltz kept both; its test alarm played the imported file and vibrated in Waltz. Found and fixed on the way: the converted MP3 never reached .NET (the stream reference), and a WAV was taken for an MP3.
+- **Android emulator (Pixel 7, API 36, Release build):** Add a sound opened Android's document picker filtered to audio and video; a 2-second MP4 (H.264 + AAC) from Downloads was converted and added ("0:02 · from a video"). Its preview and a test alarm played it through `MediaPlayer` (usage alarm, mono 44.1 kHz: the converted MP3). Picking SOS made the motor play exactly SOS (usage alarm), and the test ring loops it.
+- Android (Release) and iOS (compile check) build.
+- **Not verified:** the iPhone (picker, conversion in WKWebView, the 29 s clip, the vibration rhythm); the Docker image with yt-dlp, ffmpeg and Deno (Docker wasn't running here: the endpoint is tested with faked tools only), and real YouTube/SoundCloud imports.
+
 ## Plan: show a tag's tasks (2026-12-08)
 - **/plan's view switch has a chip per tag** (Work, School…) between Today and the projects. A tag shows every open task of the projects with that tag as plain task rows, with due date and project, so Professional projects' board tasks show up as plain rows. Done today folds away below; the header shows the number of projects and open / done / overdue (DECISIONS §35).
 - **Quick add in a tag view** files the task into one of the tag's projects (the first one, or the one picked with the folder button), so it shows up in the list straight away.

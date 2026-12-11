@@ -1,38 +1,95 @@
 @using OnCue.Core.Alarms
 @implements IDisposable
 @inject AlarmService Alarms
+@inject SoundLibrary Library
 @inject IHaptics Haptics
-@* Alarm sound (with preview), gradual volume and vibration. *@
+@*
+    Alarm sound: the bundled ones and the ones imported on this device (M27), each with a preview; "Add a sound" (a
+    file or a link, SoundImportSheet); options of an imported one (SoundEditSheet); gradual volume; vibration and its
+    pattern (VibrationSheet). A synced alarm whose imported sound isn't on this device shows that it rings the default.
+*@
 <OcListGroup Header="@L["Alarm_Sound"]">
     @foreach (var key in AlarmSounds.All)
     {
-        var k = key;
-        var selected = Sound == k;
-        <div class="oc-sound @(selected ? "is-selected" : null)">
-            <button type="button" class="oc-sound-pick" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => PickAsync(k)">
+        @SoundRow(key, L[$"Sound_{key}"], null, null)
+    }
+    @foreach (var sound in Library.All)
+    {
+        @SoundRow(sound.Key, sound.Name, UiFormat.SoundDetails(sound, L), sound)
+    }
+    @if (IsMissing)
+    {
+        <div class="oc-sound is-selected is-missing">
+            <div class="oc-sound-pick" role="radio" aria-checked="true">
                 <span class="oc-radio" aria-hidden="true"></span>
-                @L[$"Sound_{k}"]
-            </button>
-            <OcIconButton Icon="@(_previewing == k ? "stop" : "play")" Label="@L["Alarm_Preview"]" Small OnClick="() => PreviewAsync(k)" />
+                <span class="oc-sound-text">
+                    <span class="oc-sound-name">@L["Sound_Missing"]</span>
+                    <span class="oc-sound-sub">@L["Sound_MissingHint", L[$"Sound_{AlarmSounds.Default}"]]</span>
+                </span>
+            </div>
         </div>
     }
+    <OcListRow Icon="plus" Title="@L["Sound_Add"]" Subtitle="@L["Sound_AddHint"]" OnClick="OpenImportAsync" />
     <OcListRow Icon="volume" IconTone="Tone.Neutral" Title="@L["Alarm_Gradual"]" Info="@L["Alarm_GradualHint"]" Chevron="false">
         <Trailing><OcToggle Checked="GradualVolume" CheckedChanged="GradualVolumeChanged" AriaLabel="@L["Alarm_Gradual"]" /></Trailing>
     </OcListRow>
-    <OcListRow Icon="vibrate" IconTone="Tone.Neutral" Title="@L["Alarm_Vibrate"]" Chevron="false">
-        <Trailing><OcToggle Checked="Vibrate" CheckedChanged="VibrateChanged" AriaLabel="@L["Alarm_Vibrate"]" /></Trailing>
-    </OcListRow>
+    <OcListRow Icon="vibrate" IconTone="Tone.Neutral" Title="@L["Alarm_Vibration"]" Value="@VibrationName" OnClick="OpenVibrationAsync" />
 </OcListGroup>
+
+<SoundImportSheet @bind-IsOpen="_importOpen" OnImported="OnImportedAsync" />
+<SoundEditSheet @bind-IsOpen="_editOpen" Sound="_editing" OnDeleted="OnDeletedAsync" />
+<VibrationSheet @bind-IsOpen="_vibrationOpen" Value="new VibrationChoice(Vibrate, Vibration)" ValueChanged="VibrationChanged" />
 
 @code {
     private string? _previewing;
+    private bool _importOpen;
+    private bool _editOpen;
+    private bool _vibrationOpen;
+    private CustomSound? _editing;
 
     [Parameter] public string Sound { get; set; } = AlarmSounds.Default;
     [Parameter] public EventCallback<string> SoundChanged { get; set; }
     [Parameter] public bool GradualVolume { get; set; }
     [Parameter] public EventCallback<bool> GradualVolumeChanged { get; set; }
     [Parameter] public bool Vibrate { get; set; }
-    [Parameter] public EventCallback<bool> VibrateChanged { get; set; }
+    /// <summary>The stored pattern key (null = Basic).</summary>
+    [Parameter] public string? Vibration { get; set; }
+    [Parameter] public EventCallback<VibrationChoice> VibrationChanged { get; set; }
+
+    /// <summary>An imported sound that isn't on this device (imported elsewhere, or deleted): rings the default here.</summary>
+    private bool IsMissing => AlarmSounds.IsCustom(Sound) && Library.Find(Sound) is null;
+
+    private string VibrationName => Vibrate ? L[$"Vibration_{VibrationPatterns.Get(Vibration).Key}"] : L["Vibration_off"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Library.Changed += OnLibraryChanged;
+        await Library.EnsureLoadedAsync();
+    }
+
+    private void OnLibraryChanged() => InvokeAsync(StateHasChanged);
+
+    private RenderFragment SoundRow(string key, string name, string? details, CustomSound? sound) => __builder =>
+    {
+        var selected = Sound == key;
+        <div class="oc-sound @(selected ? "is-selected" : null)" @key="key">
+            <button type="button" class="oc-sound-pick" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => PickAsync(key)">
+                <span class="oc-radio" aria-hidden="true"></span>
+                <span class="oc-sound-text">
+                    <span class="oc-sound-name">@name</span>
+                    @if (!string.IsNullOrEmpty(details))
+                    {
+                        <span class="oc-sound-sub tabular">@details</span>
+                    }
+                </span>
+            </button>
+            <OcIconButton Icon="@(_previewing == key ? "stop" : "play")" Label="@L["Alarm_Preview"]" Small OnClick="() => PreviewAsync(key)" />
+            @if (sound is not null)
+            {
+                <OcIconButton Icon="more" Label="@L["Sound_Options", sound.Name]" Small OnClick="() => EditAsync(sound)" />
+            }
+        </div>
+    };
 
     private async Task PickAsync(string key)
     {
@@ -48,13 +105,48 @@
         await Alarms.Scheduler.PreviewAsync(_previewing);
     }
 
-    /// <summary>Stops a preview that is playing (before saving or testing).</summary>
-    public Task StopPreviewAsync()
+    private async Task OpenImportAsync()
+    {
+        await StopPreviewAsync();
+        _importOpen = true;
+    }
+
+    private async Task EditAsync(CustomSound sound)
+    {
+        await StopPreviewAsync();
+        _editing = sound;
+        _editOpen = true;
+    }
+
+    private async Task OpenVibrationAsync()
+    {
+        await StopPreviewAsync();
+        _vibrationOpen = true;
+    }
+
+    private Task OnImportedAsync(CustomSound sound) => SoundChanged.InvokeAsync(sound.Key);
+
+    private async Task OnDeletedAsync(CustomSound sound)
+    {
+        if (Sound == sound.Key)
+        {
+            await SoundChanged.InvokeAsync(AlarmSounds.Default);
+        }
+    }
+
+    /// <summary>Stops a sound or vibration preview that is playing (before saving or testing).</summary>
+    public async Task StopPreviewAsync()
     {
         _previewing = null;
         StateHasChanged();
-        return Alarms.Scheduler.PreviewAsync(null);
+        await Alarms.Scheduler.PreviewAsync(null);
+        await Alarms.Scheduler.PreviewVibrationAsync(null);
     }
 
-    public void Dispose() => _ = Alarms.Scheduler.PreviewAsync(null);
+    public void Dispose()
+    {
+        Library.Changed -= OnLibraryChanged;
+        _ = Alarms.Scheduler.PreviewAsync(null);
+        _ = Alarms.Scheduler.PreviewVibrationAsync(null);
+    }
 }

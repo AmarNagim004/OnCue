@@ -6,6 +6,7 @@ using Foundation;
 using MediaPlayer;
 using OnCue.Core.Abstractions;
 using OnCue.Core.Alarms;
+using OnCue.Services;
 using Plugin.LocalNotification;
 using Plugin.LocalNotification.Core.Models;
 using Plugin.LocalNotification.Core.Models.AppleOption;
@@ -47,7 +48,6 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     private DateTime _startedAt;
     private DateTime _duckedUntil;
     private bool _gradual;
-    private bool _vibrate;
     private NSTimer? _timer;
     private MPVolumeView? _volumeView;
     private IDisposable? _volumeObserver;
@@ -209,7 +209,6 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         MainThread.BeginInvokeOnMainThread(HoldMaxVolume);
         _startedAt = DateTime.UtcNow;
         _gradual = sound.GradualVolume;
-        _vibrate = sound.Vibrate;
         _player.NumberOfLoops = -1;
         ApplyVolume();
         _player.Play();
@@ -220,13 +219,9 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
             ApplyVolume();
             KeepVolumeUp();
             CheckRoute();
-            if (_vibrate && (DateTime.UtcNow - _startedAt).TotalSeconds % 2 < 1)
-            {
-                SystemSound.Vibrate.PlaySystemSound();
-            }
-
             OnRingingTick();
         });
+        Vibrate(sound.Pattern); // the alarm's pattern as a rhythm of the standard vibration (M27)
         return Task.CompletedTask;
     }
 
@@ -270,7 +265,8 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         // Rings OnCue claimed stay armed too: AlarmKit presents every ring (full screen on the lock screen, a banner
         // in use, the Dynamic Island), next to OnCue's own sound. In front the app silences it (M25 5a).
         var now = DateTimeOffset.UtcNow;
-        var alarms = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), IosAlarmKit.CanOpenApp).ToList();
+        var alarms = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), IosAlarmKit.CanOpenApp,
+            IosSoundFiles.SystemFileName).ToList();
         lock (_sync)
         {
             alarms.AddRange(_again.Where(a => a.At > now && alarms.All(x => x.Id != a.Id)));
@@ -445,7 +441,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
             {
                 if (_ringing != alarmId)
                 {
-                    await StartRingingAsync(new RingingSound(alarmId, title, alarm.Sound, alarm.Vibrate, GradualVolume: false, IsTest: false));
+                    await StartRingingAsync(new RingingSound(alarmId, title, alarm.Sound, alarm.Vibrate, GradualVolume: false, IsTest: false, alarm.Vibration));
                 }
 
                 Nudge(alarmId);
@@ -461,7 +457,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     private Task AlertAgainAsync(Alarm alarm, string title, DateTimeOffset at)
     {
         var text = string.Format(System.Globalization.CultureInfo.CurrentCulture, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), title);
-        var sound = AlarmSounds.FileName(alarm.Sound);
+        var sound = IosSoundFiles.SystemFileName(alarm.Sound);
         var opens = IosAlarmKit.CanOpenApp;
         var again = new SystemAlarm(AlarmPlanner.SystemAlarmId(alarm.Id, at, text, sound, 0, opens), alarm.Id, at, text, sound, 0, IsFollowUp: true, opens);
         IReadOnlyList<ScheduledRing> armed;
@@ -500,7 +496,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
                     Title = ring.Title,
                     Description = OnCue.UI.Resources.Strings.Get(index == 0 ? "Alarm_RingingBody" : "Alarm_ChainBody"),
                     ReturningData = DataPrefix + ring.AlarmId.ToString("N"),
-                    Sound = AlarmSounds.FileName(ring.Sound),
+                    Sound = IosSoundFiles.SystemFileName(ring.Sound),
                     Schedule = { NotifyTime = at.LocalDateTime },
                     Apple =
                     {
@@ -532,6 +528,12 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
 
     private static AVAudioPlayer? Load(string soundKey)
     {
+        // An imported sound (M27) plays its MP3; one that isn't on this phone (or can't be read) rings the default.
+        if (MauiSoundFileStore.FileFor(soundKey) is { } mp3 && AVAudioPlayer.FromUrl(NSUrl.FromFilename(mp3), out _) is { } imported)
+        {
+            return imported;
+        }
+
         var file = AlarmSounds.FileName(soundKey);
         var path = NSBundle.MainBundle.PathForResource(Path.GetFileNameWithoutExtension(file), "wav");
         return path is null ? null : AVAudioPlayer.FromUrl(NSUrl.FromFilename(path), out _);
@@ -668,6 +670,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     {
         _timer?.Invalidate();
         _timer = null;
+        Vibrate(null);
         _player?.Stop();
         _player = null;
         _ringing = null;

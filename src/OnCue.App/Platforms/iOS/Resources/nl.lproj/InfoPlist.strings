@@ -1,4 +1,5 @@
 /* Dutch permission texts (the English ones are in Info.plist). */
 "NSAlarmKitUsageDescription" = "OnCue zet je wekkers als echte wekkers, zodat ze ook in stille modus en Focus afgaan en op het vergrendelscherm staan.";
 "NSMotionUsageDescription" = "OnCue telt je stappen voor de stappenmissie, zodat de wekker pas stopt als je echt op bent en loopt.";
-"NSMicrophoneUsageDescription" = "OnCue neemt niets op. iOS vraagt dit omdat een wekker de audiomodus voor bellen gebruikt om via de luidspreker van je telefoon af te gaan als er een koptelefoon of AirPods verbonden zijn.";
+"NSMicrophoneUsageDescription" = "OnCue neemt alleen op als je een video filmt om het geluid voor een wekker te gebruiken. iOS vraagt dit ook omdat een wekker de audiomodus voor bellen gebruikt om via de luidspreker van je telefoon af te gaan als er een koptelefoon of AirPods verbonden zijn.";
+"NSCameraUsageDescription" = "OnCue gebruikt de camera alleen als je een video filmt voor een wekkergeluid. Alleen het geluid wordt bewaard.";

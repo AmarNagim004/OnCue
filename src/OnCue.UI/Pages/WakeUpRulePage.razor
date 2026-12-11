@@ -125,7 +125,7 @@ else
 
     <OcSoundPicker @ref="_sounds" Sound="@r.Sound" SoundChanged="v => Change(x => x with { Sound = v })"
                    GradualVolume="r.GradualVolume" GradualVolumeChanged="v => Change(x => x with { GradualVolume = v })"
-                   Vibrate="r.Vibrate" VibrateChanged="v => Change(x => x with { Vibrate = v })" />
+                   Vibrate="r.Vibrate" Vibration="@r.Vibration" VibrationChanged="v => Change(x => x with { Vibrate = v.Vibrate, Vibration = v.Pattern })" />
 
     <OcSnoozePicker Value="r.Snooze" ValueChanged="v => Change(x => x with { Snooze = v })" Info="@L["WakeRule_SnoozeHint"]" />
 

@@ -75,9 +75,13 @@
     <key>NSMotionUsageDescription</key>
     <string>OnCue counts your steps for the Steps alarm mission, so the alarm only stops once you're up and walking.</string>
     <!-- M26: an alarm switches to the play-and-record mode when that's the only way iOS lets it choose the phone's
-         speaker over headphones or AirPods. OnCue never records; iOS wants this text for that mode anyway. -->
+         speaker over headphones or AirPods (no recording; iOS wants this text for that mode anyway).
+         M27: the web view's file picker for a sound offers "Take Video" next to the photo library and Files; without
+         these texts iOS ends the app when that is tapped. -->
     <key>NSMicrophoneUsageDescription</key>
-    <string>OnCue doesn't record anything. iOS asks because an alarm uses the call audio mode to ring through the phone's speaker when headphones or AirPods are connected.</string>
+    <string>OnCue only records when you film a video to use its sound for an alarm. iOS also asks because an alarm uses the call audio mode to ring through the phone's speaker when headphones or AirPods are connected.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>OnCue uses the camera only when you choose to film a video for an alarm sound. Just its sound is kept.</string>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>com.oncue.app.refresh</string>

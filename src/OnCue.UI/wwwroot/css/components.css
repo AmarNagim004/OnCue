@@ -1503,6 +1503,196 @@ html.has-keyboard .oc-shell-fab { visibility: hidden; }
   border-color: var(--color-primary);
 }
 
+/* Imported sounds (M27): a second line with length and origin; "not on this device"; the rows after the sounds. */
+.oc-sound + .oc-list-item {
+  border-top: 1px solid var(--color-separator);
+}
+
+.oc-sound-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oc-sound-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-sound-sub {
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}
+
+.oc-sound.is-missing .oc-sound-pick {
+  cursor: default;
+}
+
+/* Vibration patterns (M27): each pattern's rhythm next to its name. */
+.vibration-sheet {
+  padding-bottom: var(--space-2);
+}
+
+.vibration-strip {
+  flex: none;
+  width: 104px;
+  height: 16px;
+  fill: var(--color-text-tertiary);
+  transition: fill var(--dur-fast);
+}
+
+.oc-sound.is-selected .vibration-strip {
+  fill: var(--color-primary);
+}
+
+/* Add a sound (M27): a file or a link, then progress. */
+.sound-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: var(--space-2);
+}
+
+.sound-import-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.sound-import-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sound-import-title {
+  font-size: var(--text-footnote);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.sound-import-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
+}
+
+.sound-import-file:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .sound-import-file:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+.sound-import-input:focus-visible ~ .sound-import-part .sound-import-file {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.sound-import-file-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+
+.sound-import-file-text {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-medium);
+}
+
+.sound-import-link {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.sound-import-link > .oc-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.sound-import-note {
+  font-size: var(--text-subhead);
+  color: var(--color-text-secondary);
+}
+
+.sound-import-busy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.sound-import-step {
+  font-weight: var(--weight-semibold);
+}
+
+.sound-import-hint {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-footnote);
+  color: var(--color-text-secondary);
+}
+
+.sound-import-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-subhead);
+  color: var(--color-danger-text);
+}
+
+.sound-import-error > .oc-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* An imported sound (M27): rename, play, delete. */
+.sound-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.sound-edit-meta {
+  color: var(--color-text-secondary);
+}
+
+.sound-edit-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* Wake-up alarm times as small pills (Alarms page, Today, wake-up settings). */
 .oc-wake-times {
   display: flex;

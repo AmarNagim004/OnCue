@@ -43,6 +43,9 @@ public sealed record WakeUpRule
 
     public bool Vibrate { get; init; } = true;
 
+    /// <summary>Vibration pattern while <see cref="Vibrate"/> is on (<see cref="VibrationPatterns"/>). Null = Basic (M27).</summary>
+    public string? Vibration { get; init; }
+
     public MissionSettings Mission { get; init; } = new();
 
     /// <summary>Earlier alarms of the series stop with one tap; only the last one needs the mission.</summary>
@@ -114,6 +117,7 @@ public enum WakeUpEdits
     Time = 2,
     Label = 4,
     Sound = 8,
+    /// <summary>Vibration on/off or its pattern.</summary>
     Vibrate = 16,
     GradualVolume = 32,
     Snooze = 64,

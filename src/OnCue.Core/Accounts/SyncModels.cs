@@ -22,7 +22,8 @@ public static class SyncCollections
 
     /// <summary>
     /// The user's data. Not synced: <c>alarmruntime</c> and <c>reminders</c> (what this device has armed and
-    /// scheduled), the theme and the language (device preferences outside the document store).
+    /// scheduled), <c>sounds</c> (imported alarm sounds: their MP3s stay on the device, M27), the theme and the
+    /// language (device preferences outside the document store).
     /// </summary>
     public static readonly IReadOnlyList<string> Documents =
     [
@@ -61,8 +62,11 @@ public static class SyncCollections
         WakeUpService.Collection,
     ];
 
-    /// <summary>What this device has armed and scheduled: never leaves the device (the server refuses it).</summary>
-    public static readonly IReadOnlyList<string> DeviceOnly = [AlarmService.RuntimeCollection, Reminders.ReminderService.Collection];
+    /// <summary>
+    /// What this device has armed and scheduled, and the sounds imported on it (M27): never leaves the device (the
+    /// server refuses it).
+    /// </summary>
+    public static readonly IReadOnlyList<string> DeviceOnly = [AlarmService.RuntimeCollection, Reminders.ReminderService.Collection, SoundLibrary.Collection];
 
     /// <summary>Everything the server accepts: the documents plus the secrets.</summary>
     public static readonly IReadOnlyList<string> All = [.. Documents, Secrets];
@@ -234,6 +238,12 @@ public sealed record TicketResponse
     public required string Ticket { get; init; }
 }
 
+/// <summary>A link to turn into an alarm sound (M27, <see cref="SoundImportApi"/>).</summary>
+public sealed record SoundImportRequest
+{
+    public string? Url { get; init; }
+}
+
 // ---------------------------------------------------------------- Local bookkeeping
 
 /// <summary>This device's account link, in the local-only <c>_account</c> collection. Tokens live in the secure store.</summary>
@@ -319,4 +329,5 @@ public sealed record StoredTokens
 [JsonSerializable(typeof(AccountState))]
 [JsonSerializable(typeof(OutboxEntry))]
 [JsonSerializable(typeof(StoredTokens))]
+[JsonSerializable(typeof(SoundImportRequest))]
 public sealed partial class AccountJson : JsonSerializerContext;

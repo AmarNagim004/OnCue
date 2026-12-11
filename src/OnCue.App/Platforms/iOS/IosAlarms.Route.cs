@@ -116,6 +116,8 @@ internal sealed partial class IosAlarmScheduler
     {
         var options = AVAudioSessionCategoryOptions.DefaultToSpeaker | (mixable ? AVAudioSessionCategoryOptions.DuckOthers : 0);
         session.SetCategory(AVAudioSessionCategory.PlayAndRecord, options, out var error);
+        // In this mode iOS mutes vibration unless asked not to: the alarm's vibration pattern goes on (M27).
+        session.SetAllowHapticsAndSystemSoundsDuringRecording(true, out _);
         if (error is null && session.SetActive(true, out error))
         {
             return true;

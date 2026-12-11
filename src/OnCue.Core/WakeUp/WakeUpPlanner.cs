@@ -202,6 +202,7 @@ public static class WakeUpPlanner
             Sound = rule.Sound,
             GradualVolume = rule.GradualVolume,
             Vibrate = rule.Vibrate,
+            Vibration = rule.Vibration,
             Snooze = rule.Snooze,
             Mission = rule.MissionOnLastOnly && !last ? new MissionSettings { Kind = MissionKind.None, Count = 0 } : rule.Mission,
             WakeUp = new WakeUpLink
@@ -236,6 +237,7 @@ public static class WakeUpPlanner
             Label = edits.HasFlag(WakeUpEdits.Label) ? existing.Label : baseline.Label,
             Sound = edits.HasFlag(WakeUpEdits.Sound) ? existing.Sound : baseline.Sound,
             Vibrate = edits.HasFlag(WakeUpEdits.Vibrate) ? existing.Vibrate : baseline.Vibrate,
+            Vibration = edits.HasFlag(WakeUpEdits.Vibrate) ? existing.Vibration : baseline.Vibration,
             GradualVolume = edits.HasFlag(WakeUpEdits.GradualVolume) ? existing.GradualVolume : baseline.GradualVolume,
             Snooze = edits.HasFlag(WakeUpEdits.Snooze) ? existing.Snooze : baseline.Snooze,
             Mission = edits.HasFlag(WakeUpEdits.Mission) ? existing.Mission : baseline.Mission,
@@ -268,7 +270,7 @@ public static class WakeUpPlanner
         if (edited.Enabled != previous.Enabled) edits |= WakeUpEdits.Enabled;
         if (edited.Label != previous.Label) edits |= WakeUpEdits.Label;
         if (edited.Sound != previous.Sound) edits |= WakeUpEdits.Sound;
-        if (edited.Vibrate != previous.Vibrate) edits |= WakeUpEdits.Vibrate;
+        if (edited.Vibrate != previous.Vibrate || edited.Vibration != previous.Vibration) edits |= WakeUpEdits.Vibrate;
         if (edited.GradualVolume != previous.GradualVolume) edits |= WakeUpEdits.GradualVolume;
         if (edited.Snooze != previous.Snooze) edits |= WakeUpEdits.Snooze;
         if (edited.Mission != previous.Mission) edits |= WakeUpEdits.Mission;

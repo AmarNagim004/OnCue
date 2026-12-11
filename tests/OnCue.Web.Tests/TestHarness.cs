@@ -1,6 +1,8 @@
 using OnCue.Core.Planner;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using OnCue.Core.Abstractions;
 using OnCue.Core.Accounts;
@@ -19,7 +21,8 @@ public sealed class ServerFixture : IDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
 
-    public ServerFixture(string? allowedEmails = null)
+    /// <param name="services">Replaces server services (the sound import's tools, M27).</param>
+    public ServerFixture(string? allowedEmails = null, Action<IServiceCollection>? services = null)
     {
         DataDirectory = Path.Combine(Path.GetTempPath(), "oncue-tests", Guid.NewGuid().ToString("N"));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
@@ -29,6 +32,11 @@ public sealed class ServerFixture : IDisposable
             if (allowedEmails is not null)
             {
                 b.UseSetting("OnCue:AllowedEmails", allowedEmails);
+            }
+
+            if (services is not null)
+            {
+                b.ConfigureTestServices(services);
             }
         });
     }

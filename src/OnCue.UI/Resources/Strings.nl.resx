@@ -548,6 +548,60 @@
   <data name="Sound_classic" xml:space="preserve"><value>Klassiek</value></data>
   <data name="Sound_pulse" xml:space="preserve"><value>Puls</value></data>
   <data name="Sound_bright" xml:space="preserve"><value>Helder</value></data>
+  <data name="Sound_Add" xml:space="preserve"><value>Geluid toevoegen</value></data>
+  <data name="Sound_AddHint" xml:space="preserve"><value>Een mp3, het geluid van een video of een link</value></data>
+  <data name="Sound_OriginVideo" xml:space="preserve"><value>uit een video</value></data>
+  <data name="Sound_Missing" xml:space="preserve"><value>Niet op dit apparaat</value></data>
+  <data name="Sound_MissingHint" xml:space="preserve"><value>Gaat hier af met {0}</value></data>
+  <data name="Sound_Options" xml:space="preserve"><value>Opties voor {0}</value></data>
+  <data name="SoundImport_Title" xml:space="preserve"><value>Geluid toevoegen</value></data>
+  <data name="SoundImport_File" xml:space="preserve"><value>Uit een bestand</value></data>
+  <data name="SoundImport_FileDesc" xml:space="preserve"><value>Een mp3, of een video (mp4) waarvan alleen het geluid overblijft</value></data>
+  <data name="SoundImport_FileInfo" xml:space="preserve"><value>Een mp3 blijft zoals hij is, tot 20 minuten. Van een video (mp4, mov) of een ander geluidsbestand blijft alleen het geluid over: OnCue zet het op dit apparaat om naar mp3, tot 10 minuten. Geïmporteerde geluiden blijven op dit apparaat.</value></data>
+  <data name="SoundImport_Link" xml:space="preserve"><value>Via een link</value></data>
+  <data name="SoundImport_LinkInfo" xml:space="preserve"><value>Een link naar YouTube, SoundCloud, Vimeo of veel andere sites, of naar een geluidsbestand op internet. Je OnCue-server haalt het op en zet het om naar mp3, tot 20 minuten. Importeer alleen wat je mag gebruiken.</value></data>
+  <data name="SoundImport_LinkLabel" xml:space="preserve"><value>Link</value></data>
+  <data name="SoundImport_LinkPlaceholder" xml:space="preserve"><value>https://youtube.com/…</value></data>
+  <data name="SoundImport_LinkGo" xml:space="preserve"><value>Importeren</value></data>
+  <data name="SoundImport_SignIn" xml:space="preserve"><value>Links worden door je OnCue-server omgezet. Log in via Instellingen → Account om ze te gebruiken.</value></data>
+  <data name="SoundImport_Reading" xml:space="preserve"><value>Bestand lezen…</value></data>
+  <data name="SoundImport_Converting" xml:space="preserve"><value>Mp3 maken… {0} %</value></data>
+  <data name="SoundImport_Fetching" xml:space="preserve"><value>Je server haalt het geluid op…</value></data>
+  <data name="SoundImport_FetchingHint" xml:space="preserve"><value>Dit kan een minuut duren.</value></data>
+  <data name="SoundImport_Saving" xml:space="preserve"><value>Opslaan…</value></data>
+  <data name="SoundImport_Added" xml:space="preserve"><value>„{0}” toegevoegd</value></data>
+  <data name="SoundError_TooLarge" xml:space="preserve"><value>Dat bestand is te groot voor een alarmgeluid.</value></data>
+  <data name="SoundError_TooLong" xml:space="preserve"><value>Te lang: een video mag tot 10 minuten, een mp3 of link tot 20. Livestreams kunnen niet.</value></data>
+  <data name="SoundError_NotAudio" xml:space="preserve"><value>Geen geluid gevonden dat dit apparaat kan lezen.</value></data>
+  <data name="SoundError_ConvertFailed" xml:space="preserve"><value>Omzetten lukte niet op dit apparaat. Probeer een kortere video, of een link.</value></data>
+  <data name="SoundError_SaveFailed" xml:space="preserve"><value>Het geluid kon niet op dit apparaat worden opgeslagen.</value></data>
+  <data name="SoundError_NotSignedIn" xml:space="preserve"><value>Log in om via een link te importeren.</value></data>
+  <data name="SoundError_Offline" xml:space="preserve"><value>Je OnCue-server is niet bereikbaar.</value></data>
+  <data name="SoundError_InvalidLink" xml:space="preserve"><value>Dat is geen weblink.</value></data>
+  <data name="SoundError_Blocked" xml:space="preserve"><value>Die link wijst naar een privénetwerk.</value></data>
+  <data name="SoundError_Unsupported" xml:space="preserve"><value>Geen video of geluid gevonden achter die link.</value></data>
+  <data name="SoundError_Unavailable" xml:space="preserve"><value>Die video is privé, verwijderd of afgeschermd.</value></data>
+  <data name="SoundError_Refused" xml:space="preserve"><value>De site weigerde je server (YouTube doet dat soms bij servers). Probeer het later nog eens, of importeer het bestand.</value></data>
+  <data name="SoundError_NotAvailable" xml:space="preserve"><value>Je OnCue-server kan nog geen links importeren: daar zijn yt-dlp en ffmpeg voor nodig (zie docs/deploy.md).</value></data>
+  <data name="SoundError_Busy" xml:space="preserve"><value>Je server is bezig met andere imports. Probeer het zo nog eens.</value></data>
+  <data name="SoundError_Timeout" xml:space="preserve"><value>Dat duurde te lang. Probeer een kortere video.</value></data>
+  <data name="SoundError_Failed" xml:space="preserve"><value>Importeren lukte niet. Probeer het nog eens.</value></data>
+  <data name="SoundEdit_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="SoundEdit_Delete" xml:space="preserve"><value>Geluid verwijderen</value></data>
+  <data name="SoundEdit_DeleteConfirm" xml:space="preserve"><value>Verwijderen: de alarmen ermee gaan af met {0}</value></data>
+  <data name="SoundEdit_Deleted" xml:space="preserve"><value>Geluid verwijderd</value></data>
+  <data name="Alarm_Vibration" xml:space="preserve"><value>Trillen</value></data>
+  <data name="Alarm_VibrationInfo" xml:space="preserve"><value>Tik op een patroon om het te voelen. Op een iPhone speelt het als ritme van de eigen trilling van de telefoon zolang OnCue het alarm zelf laat afgaan; een systeemalarm op het vergrendelscherm trilt zoals de iPhone dat doet.</value></data>
+  <data name="Vibration_Pattern" xml:space="preserve"><value>Patroon</value></data>
+  <data name="Vibration_off" xml:space="preserve"><value>Uit</value></data>
+  <data name="Vibration_basic" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Vibration_heartbeat" xml:space="preserve"><value>Hartslag</value></data>
+  <data name="Vibration_rapid" xml:space="preserve"><value>Snel</value></data>
+  <data name="Vibration_ticktock" xml:space="preserve"><value>Tiktak</value></data>
+  <data name="Vibration_waltz" xml:space="preserve"><value>Wals</value></data>
+  <data name="Vibration_sos" xml:space="preserve"><value>SOS</value></data>
+  <data name="Vibration_long" xml:space="preserve"><value>Lang</value></data>
+  <data name="Vibration_rising" xml:space="preserve"><value>Aanzwellend</value></data>
   <data name="Fallback_StepsSensorMissing" xml:space="preserve"><value>Deze telefoon kan geen stappen tellen, dus vandaag wordt het rekenen.</value></data>
   <data name="Fallback_StepsPermissionDenied" xml:space="preserve"><value>Stappen tellen is niet toegestaan, dus vandaag wordt het rekenen.</value></data>
   <data name="Fallback_ShakeSensorMissing" xml:space="preserve"><value>Geen bewegingssensor hier, dus het wordt rekenen.</value></data>

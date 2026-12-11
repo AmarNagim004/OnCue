@@ -56,6 +56,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAccountPlatform, MauiAccountPlatform>();
         builder.Services.AddSingleton<ILanguageStore, MauiLanguageStore>();
         builder.Services.AddSingleton<INotificationScheduler, MauiNotificationScheduler>();
+        builder.Services.AddSingleton<ISoundFileStore, MauiSoundFileStore>();
 #if ANDROID
         builder.Services.AddSingleton<IAlarmScheduler, AndroidAlarmScheduler>();
         builder.Services.AddSingleton<IWidgetHost, OnCue.Widgets.AndroidWidgetHost>();

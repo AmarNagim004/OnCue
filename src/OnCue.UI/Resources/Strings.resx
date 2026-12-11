@@ -548,6 +548,60 @@
   <data name="Sound_classic" xml:space="preserve"><value>Classic</value></data>
   <data name="Sound_pulse" xml:space="preserve"><value>Pulse</value></data>
   <data name="Sound_bright" xml:space="preserve"><value>Bright</value></data>
+  <data name="Sound_Add" xml:space="preserve"><value>Add a sound</value></data>
+  <data name="Sound_AddHint" xml:space="preserve"><value>An MP3, a video&apos;s sound or a link</value></data>
+  <data name="Sound_OriginVideo" xml:space="preserve"><value>from a video</value></data>
+  <data name="Sound_Missing" xml:space="preserve"><value>Not on this device</value></data>
+  <data name="Sound_MissingHint" xml:space="preserve"><value>Rings with {0} here</value></data>
+  <data name="Sound_Options" xml:space="preserve"><value>Options for {0}</value></data>
+  <data name="SoundImport_Title" xml:space="preserve"><value>Add a sound</value></data>
+  <data name="SoundImport_File" xml:space="preserve"><value>From a file</value></data>
+  <data name="SoundImport_FileDesc" xml:space="preserve"><value>An MP3, or a video (MP4) of which only the sound is kept</value></data>
+  <data name="SoundImport_FileInfo" xml:space="preserve"><value>An MP3 is kept as it is, up to 20 minutes. Of a video (MP4, MOV) or another sound file only the sound is kept: OnCue turns it into an MP3 on this device, up to 10 minutes. Imported sounds stay on this device.</value></data>
+  <data name="SoundImport_Link" xml:space="preserve"><value>From a link</value></data>
+  <data name="SoundImport_LinkInfo" xml:space="preserve"><value>A link to YouTube, SoundCloud, Vimeo or many other sites, or to a sound file on the web. Your OnCue server fetches it and turns it into an MP3, up to 20 minutes. Only import what you&apos;re allowed to use.</value></data>
+  <data name="SoundImport_LinkLabel" xml:space="preserve"><value>Link</value></data>
+  <data name="SoundImport_LinkPlaceholder" xml:space="preserve"><value>https://youtube.com/…</value></data>
+  <data name="SoundImport_LinkGo" xml:space="preserve"><value>Import</value></data>
+  <data name="SoundImport_SignIn" xml:space="preserve"><value>Links are turned into sounds by your OnCue server. Sign in under Settings → Account to use them.</value></data>
+  <data name="SoundImport_Reading" xml:space="preserve"><value>Reading the file…</value></data>
+  <data name="SoundImport_Converting" xml:space="preserve"><value>Making an MP3… {0} %</value></data>
+  <data name="SoundImport_Fetching" xml:space="preserve"><value>Your server is fetching the sound…</value></data>
+  <data name="SoundImport_FetchingHint" xml:space="preserve"><value>This can take a minute.</value></data>
+  <data name="SoundImport_Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="SoundImport_Added" xml:space="preserve"><value>Added “{0}”</value></data>
+  <data name="SoundError_TooLarge" xml:space="preserve"><value>That file is too big for an alarm sound.</value></data>
+  <data name="SoundError_TooLong" xml:space="preserve"><value>Too long: a video can be up to 10 minutes, an MP3 or a link up to 20. Live streams can&apos;t be used.</value></data>
+  <data name="SoundError_NotAudio" xml:space="preserve"><value>No sound found that this device can read.</value></data>
+  <data name="SoundError_ConvertFailed" xml:space="preserve"><value>Converting didn&apos;t work on this device. Try a shorter video, or a link.</value></data>
+  <data name="SoundError_SaveFailed" xml:space="preserve"><value>The sound couldn&apos;t be saved on this device.</value></data>
+  <data name="SoundError_NotSignedIn" xml:space="preserve"><value>Sign in to import from a link.</value></data>
+  <data name="SoundError_Offline" xml:space="preserve"><value>Your OnCue server can&apos;t be reached.</value></data>
+  <data name="SoundError_InvalidLink" xml:space="preserve"><value>That isn&apos;t a web link.</value></data>
+  <data name="SoundError_Blocked" xml:space="preserve"><value>That link points into a private network.</value></data>
+  <data name="SoundError_Unsupported" xml:space="preserve"><value>No video or sound found at that link.</value></data>
+  <data name="SoundError_Unavailable" xml:space="preserve"><value>That video is private, removed or restricted.</value></data>
+  <data name="SoundError_Refused" xml:space="preserve"><value>The site refused your server (YouTube sometimes does that to servers). Try again later, or import the file.</value></data>
+  <data name="SoundError_NotAvailable" xml:space="preserve"><value>Your OnCue server can&apos;t import links yet: it needs yt-dlp and ffmpeg (see docs/deploy.md).</value></data>
+  <data name="SoundError_Busy" xml:space="preserve"><value>Your server is busy with other imports. Try again in a bit.</value></data>
+  <data name="SoundError_Timeout" xml:space="preserve"><value>That took too long. Try a shorter video.</value></data>
+  <data name="SoundError_Failed" xml:space="preserve"><value>Importing didn&apos;t work. Try again.</value></data>
+  <data name="SoundEdit_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="SoundEdit_Delete" xml:space="preserve"><value>Delete sound</value></data>
+  <data name="SoundEdit_DeleteConfirm" xml:space="preserve"><value>Delete: its alarms will ring with {0}</value></data>
+  <data name="SoundEdit_Deleted" xml:space="preserve"><value>Sound deleted</value></data>
+  <data name="Alarm_Vibration" xml:space="preserve"><value>Vibration</value></data>
+  <data name="Alarm_VibrationInfo" xml:space="preserve"><value>Tap a pattern to feel it. On an iPhone it plays as a rhythm of the phone&apos;s own vibration while OnCue rings the alarm itself; a system alarm on the lock screen vibrates the iPhone&apos;s way.</value></data>
+  <data name="Vibration_Pattern" xml:space="preserve"><value>Pattern</value></data>
+  <data name="Vibration_off" xml:space="preserve"><value>Off</value></data>
+  <data name="Vibration_basic" xml:space="preserve"><value>Basic</value></data>
+  <data name="Vibration_heartbeat" xml:space="preserve"><value>Heartbeat</value></data>
+  <data name="Vibration_rapid" xml:space="preserve"><value>Rapid</value></data>
+  <data name="Vibration_ticktock" xml:space="preserve"><value>Ticktock</value></data>
+  <data name="Vibration_waltz" xml:space="preserve"><value>Waltz</value></data>
+  <data name="Vibration_sos" xml:space="preserve"><value>SOS</value></data>
+  <data name="Vibration_long" xml:space="preserve"><value>Long</value></data>
+  <data name="Vibration_rising" xml:space="preserve"><value>Rising</value></data>
   <data name="Fallback_StepsSensorMissing" xml:space="preserve"><value>This phone can't count steps, so it's math today.</value></data>
   <data name="Fallback_StepsPermissionDenied" xml:space="preserve"><value>Step counting isn't allowed, so it's math today.</value></data>
   <data name="Fallback_ShakeSensorMissing" xml:space="preserve"><value>No motion sensor here, so it's math instead.</value></data>

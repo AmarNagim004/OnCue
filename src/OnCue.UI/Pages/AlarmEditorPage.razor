@@ -13,8 +13,8 @@
 @inject IHaptics Haptics
 @inject INotificationScheduler Notifications
 @*
-    Create or edit an alarm: time (wheel), label, repeat days, mission + difficulty/count, sound with preview,
-    gradual volume, vibration, snooze, "Test alarm", "Skip next" and delete. A wake-up alarm (made by a rule) rings
+    Create or edit an alarm: time (wheel), label, repeat days, mission + difficulty/count, sound with preview (or an
+    imported one, M27), gradual volume, vibration and its pattern, snooze, "Test alarm", "Skip next" and delete. A wake-up alarm (made by a rule) rings
     on one date: it shows where it came from, keeps the user's changes when regenerated, and can be reset to its rule.
 *@
 <PageTitle>@TitleText · @AppInfo.Name</PageTitle>
@@ -95,7 +95,7 @@ else
 
     <OcSoundPicker @ref="_sounds" Sound="@d.Sound" SoundChanged="v => Change(a => a with { Sound = v })"
                    GradualVolume="d.GradualVolume" GradualVolumeChanged="v => Change(a => a with { GradualVolume = v })"
-                   Vibrate="d.Vibrate" VibrateChanged="v => Change(a => a with { Vibrate = v })" />
+                   Vibrate="d.Vibrate" Vibration="@d.Vibration" VibrationChanged="v => Change(a => a with { Vibrate = v.Vibrate, Vibration = v.Pattern })" />
 
     <OcSnoozePicker Value="d.Snooze" ValueChanged="v => Change(a => a with { Snooze = v })" />
 

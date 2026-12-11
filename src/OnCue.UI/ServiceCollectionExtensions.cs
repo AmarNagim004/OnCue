@@ -89,8 +89,17 @@ public static class ServiceCollectionExtensions
             Culture = System.Globalization.CultureInfo.CurrentCulture,
         });
 
-        // Accounts and sync (M15)
-        services.TryAddSingleton(_ => new OnCue.Core.Accounts.AccountApi(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }));
+        // Imported alarm sounds (M27): names in a device-local collection, the MP3s where the head keeps files.
+        services.TryAddSingleton<OnCue.Core.Abstractions.ISoundFileStore, OnCue.Core.Abstractions.InMemorySoundFileStore>();
+        services.TryAddSingleton(sp => new OnCue.Core.Alarms.SoundLibrary(
+            sp.GetRequiredService<IKeyValueStore>(),
+            sp.GetRequiredService<OnCue.Core.Abstractions.ISoundFileStore>(),
+            sp.GetRequiredService<TimeProvider>()));
+
+        // Accounts and sync (M15). Link imports (M27) may take minutes: they get their own client.
+        services.TryAddSingleton(_ => new OnCue.Core.Accounts.AccountApi(
+            new HttpClient { Timeout = TimeSpan.FromSeconds(60) },
+            new HttpClient { Timeout = TimeSpan.FromMinutes(5) }));
         services.TryAddSingleton<OnCue.Core.Accounts.AccountService>();
 
         // UI
@@ -103,6 +112,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<PlanFilterState>();
         services.TryAddScoped<CalendarViewState>();
         services.TryAddScoped<AlarmAccessPrompt>();
+        services.TryAddScoped<SoundImporter>();
         services.TryAddScoped<ShellService>();
         services.TryAddScoped<EventActions>();
         services.TryAddScoped<OnCue.Core.Abstractions.IFileExport, BrowserFileExport>();

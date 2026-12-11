@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Sockets;
 using OnCue.Core.Calendars;
 using OnCue.Core.Calendars.Sync;
 using OnCue.Core.Net;
 using OnCue.Core.Security;
+using OnCue.Web.Net;
 
 namespace OnCue.Web.Proxy;
 
@@ -27,17 +27,7 @@ public sealed class IcsProxy : IDisposable
     public IcsProxy(ILogger<IcsProxy> logger)
     {
         _logger = logger;
-        var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            UseProxy = false,
-            AutomaticDecompression = DecompressionMethods.All,
-            ConnectTimeout = TimeSpan.FromSeconds(5),
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            ConnectCallback = ConnectToPublicAddressAsync,
-        };
-        _http = new HttpClient(handler) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
+        _http = new HttpClient(PublicHttp.CreateHandler()) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("OnCue-CalendarProxy/1.0");
     }
 
@@ -149,35 +139,7 @@ public sealed class IcsProxy : IDisposable
     private static IResult Problem(SyncError error, int status) =>
         Results.Json(new { error = error.ToString() }, statusCode: status);
 
-    /// <summary>Resolves the host, refuses non-public addresses, and connects to the address it checked.</summary>
-    private static async ValueTask<Stream> ConnectToPublicAddressAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
-    {
-        var endpoint = context.DnsEndPoint;
-        IPAddress[] addresses = IPAddress.TryParse(endpoint.Host, out var literal)
-            ? [literal]
-            : await Dns.GetHostAddressesAsync(endpoint.Host, cancellationToken);
-
-        if (addresses.Length == 0 || addresses.Any(a => !AddressPolicy.IsPublic(a)))
-        {
-            throw new BlockedAddressException();
-        }
-
-        var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        try
-        {
-            await socket.ConnectAsync(addresses, endpoint.Port, cancellationToken);
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
-
     public void Dispose() => _http.Dispose();
-
-    private sealed class BlockedAddressException : Exception;
 
     /// <summary>200 with the calendar body; validators passed back in custom headers.</summary>
     private sealed class CalendarResult(string body, string? etag, string? lastModified) : IResult

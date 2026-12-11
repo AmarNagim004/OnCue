@@ -24,6 +24,7 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
     private const string ArmedKeys = "armed_keys";
 
     private MediaPlayer? _preview;
+    private Vibrator? _vibrationPreview;
 
     public bool CanRing => true;
 
@@ -159,7 +160,7 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
             return Task.CompletedTask;
         }
 
-        var intent = AlarmRingService.StartIntent(Ctx, sound.AlarmId, sound.Title, sound.Sound, sound.Vibrate, sound.GradualVolume, sound.IsTest);
+        var intent = AlarmRingService.StartIntent(Ctx, sound.AlarmId, sound.Title, sound.Sound, sound.Vibrate, sound.Vibration, sound.GradualVolume, sound.IsTest);
         AndroidX.Core.Content.ContextCompat.StartForegroundService(Ctx, intent);
         return Task.CompletedTask;
     }
@@ -190,6 +191,22 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
         return Task.CompletedTask;
     }
 
+    /// <summary>A few seconds of a vibration pattern, as the alarm plays it (M27).</summary>
+    public Task PreviewVibrationAsync(string? pattern)
+    {
+        _vibrationPreview?.Cancel();
+        _vibrationPreview = null;
+        if (pattern is null || AlarmRingService.RingingId is not null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var (timings, amplitudes) = VibrationPatterns.Get(pattern).Waveform(untilMs: 5000);
+        _vibrationPreview = AlarmRingService.DefaultVibrator(Ctx);
+        AlarmRingService.Vibrate(_vibrationPreview, timings, amplitudes, repeat: -1);
+        return Task.CompletedTask;
+    }
+
     private static PendingIntent? RingIntent(string key, ScheduledRing? ring, bool create)
     {
         var intent = new Intent(Ctx, typeof(AlarmReceiver))
@@ -201,6 +218,7 @@ internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications
                 .PutExtra(AlarmRingService.ExtraTitle, ring.Title)
                 .PutExtra(AlarmRingService.ExtraSound, ring.Sound)
                 .PutExtra(AlarmRingService.ExtraVibrate, ring.Vibrate)
+                .PutExtra(AlarmRingService.ExtraVibration, ring.Vibration)
                 .PutExtra(AlarmRingService.ExtraGradual, ring.GradualVolume);
         }
 
@@ -332,6 +350,9 @@ public sealed class AlarmRingService : Service
     public const string ExtraTitle = "oncue.alarm.title";
     public const string ExtraSound = "oncue.alarm.sound";
     public const string ExtraVibrate = "oncue.alarm.vibrate";
+
+    /// <summary>The vibration pattern's key (M27); missing = Basic.</summary>
+    public const string ExtraVibration = "oncue.alarm.vibration";
     public const string ExtraGradual = "oncue.alarm.gradual";
     public const string ExtraTest = "oncue.alarm.test";
 
@@ -359,7 +380,7 @@ public sealed class AlarmRingService : Service
     private Guid _ringingId;
     private string _title = "";
     private bool _test;
-    private bool _vibrate;
+    private VibrationPattern? _pattern;
     private bool _resting;
     private DateTimeOffset _since;
     private DateTime _broughtBackAt;
@@ -370,10 +391,10 @@ public sealed class AlarmRingService : Service
 
     public static Guid? RingingId { get; private set; }
 
-    public static Intent StartIntent(Context context, Guid id, string title, string sound, bool vibrate, bool gradual, bool test) =>
+    public static Intent StartIntent(Context context, Guid id, string title, string sound, bool vibrate, string? vibration, bool gradual, bool test) =>
         new Intent(context, typeof(AlarmRingService)).SetAction(ActionStart)
             .PutExtra(ExtraId, id.ToString()).PutExtra(ExtraTitle, title).PutExtra(ExtraSound, sound)
-            .PutExtra(ExtraVibrate, vibrate).PutExtra(ExtraGradual, gradual).PutExtra(ExtraTest, test)!;
+            .PutExtra(ExtraVibrate, vibrate).PutExtra(ExtraVibration, vibration).PutExtra(ExtraGradual, gradual).PutExtra(ExtraTest, test)!;
 
     public override IBinder? OnBind(Intent? intent) => null;
 
@@ -432,13 +453,14 @@ public sealed class AlarmRingService : Service
             _since = intent.GetLongExtra(ExtraSince, 0) is > 0 and var since ? DateTimeOffset.FromUnixTimeMilliseconds(since) : DateTimeOffset.UtcNow;
             _gradual = intent.GetBooleanExtra(ExtraGradual, true) && !intent.GetBooleanExtra(ExtraResume, false);
             var sound = intent.GetStringExtra(ExtraSound) ?? AlarmSounds.Default;
-            _vibrate = intent.GetBooleanExtra(ExtraVibrate, true);
+            var vibration = VibrationPatterns.Effective(intent.GetBooleanExtra(ExtraVibrate, true), intent.GetStringExtra(ExtraVibration));
+            _pattern = vibration is null ? null : VibrationPatterns.Get(vibration);
             if (!test)
             {
-                Save(this, id, title, sound, _vibrate, _since);
+                Save(this, id, title, sound, vibration, _since);
             }
 
-            StartSound(sound, _vibrate);
+            StartSound(sound);
 
             // Straight to the ringing screen (M26): before, the first bring-to-front waited for the first tick.
             _broughtBackAt = default;
@@ -503,12 +525,13 @@ public sealed class AlarmRingService : Service
     public const string ExtraSince = "oncue.alarm.since";
 
     /// <summary>The ring in progress, saved so a restarted service can resume it.</summary>
-    private static void Save(Context context, Guid id, string title, string sound, bool vibrate, DateTimeOffset since) =>
+    private static void Save(Context context, Guid id, string title, string sound, string? vibration, DateTimeOffset since) =>
         context.GetSharedPreferences(RingPrefs, FileCreationMode.Private)!.Edit()!
             .PutString("id", id.ToString())!
             .PutString("title", title)!
             .PutString("sound", sound)!
-            .PutBoolean("vibrate", vibrate)!
+            .PutBoolean("vibrate", vibration is not null)!
+            .PutString("vibration", vibration)!
             .PutLong("since", since.ToUnixTimeMilliseconds())!
             .Commit(); // before anything can kill us
 
@@ -533,6 +556,7 @@ public sealed class AlarmRingService : Service
             .PutExtra(ExtraTitle, prefs.GetString("title", null) ?? Strings.Get("Alarm_DefaultTitle"))
             .PutExtra(ExtraSound, prefs.GetString("sound", null) ?? AlarmSounds.Default)
             .PutExtra(ExtraVibrate, prefs.GetBoolean("vibrate", true))
+            .PutExtra(ExtraVibration, prefs.GetString("vibration", null))
             .PutExtra(ExtraGradual, false)
             .PutExtra(ExtraSince, since.ToUnixTimeMilliseconds())
             .PutExtra(ExtraResume, true)!;
@@ -601,8 +625,30 @@ public sealed class AlarmRingService : Service
         .SetContentType(AudioContentType.Sonification)!
         .Build()!;
 
+    /// <summary>
+    /// A player for a sound key: an imported sound's MP3 (M27), or a bundled sound from res/raw. An imported sound that
+    /// isn't on this phone, or can't be played, rings the default sound.
+    /// </summary>
     public static MediaPlayer? CreatePlayer(Context context, string soundKey, bool loop)
     {
+        if (OnCue.Services.MauiSoundFileStore.FileFor(soundKey) is { } mp3)
+        {
+            var imported = new MediaPlayer();
+            try
+            {
+                imported.SetAudioAttributes(AlarmAttributes());
+                imported.SetDataSource(mp3);
+                imported.Looping = loop;
+                imported.Prepare();
+                return imported;
+            }
+            catch (Exception ex) when (ex is Java.IO.IOException or Java.Lang.IllegalStateException or Java.Lang.IllegalArgumentException)
+            {
+                Android.Util.Log.Warn("OnCue", $"Imported sound can't play, ringing the default: {ex.Message}");
+                imported.Release();
+            }
+        }
+
         var name = Path.GetFileNameWithoutExtension(AlarmSounds.FileName(soundKey));
         var resId = context.Resources!.GetIdentifier(name, "raw", context.PackageName);
         if (resId == 0)
@@ -620,7 +666,7 @@ public sealed class AlarmRingService : Service
         return player;
     }
 
-    private void StartSound(string sound, bool vibrate)
+    private void StartSound(string sound)
     {
         var power = (PowerManager)GetSystemService(PowerService)!;
         _wakeLock = power.NewWakeLock(WakeLockFlags.Partial, "oncue:alarm");
@@ -640,7 +686,7 @@ public sealed class AlarmRingService : Service
         _player?.Start();
         WatchRoute();
 
-        StartVibrating(vibrate);
+        StartVibrating();
 
         // Volume ramp, duck recovery, the backup alarm and the rest after a long ring.
         _tick = new Java.Lang.Runnable(Tick);
@@ -735,29 +781,50 @@ public sealed class AlarmRingService : Service
         {
         }
 
-        StartVibrating(_vibrate);
+        StartVibrating();
     }
 
-    private void StartVibrating(bool vibrate)
+    /// <summary>The alarm's vibration pattern on repeat (M27; Basic is the 0.8 s on, 0.6 s off of before).</summary>
+    private void StartVibrating()
     {
-        if (vibrate)
+        if (_pattern is { } pattern)
         {
-            _vibrator = OperatingSystem.IsAndroidVersionAtLeast(31)
-                ? ((VibratorManager)GetSystemService(VibratorManagerService)!).DefaultVibrator
+            var (timings, amplitudes, repeat) = pattern.Waveform();
+            _vibrator = DefaultVibrator(this);
+            Vibrate(_vibrator, timings, amplitudes, repeat);
+        }
+    }
+
+    public static Vibrator? DefaultVibrator(Context context) =>
+        OperatingSystem.IsAndroidVersionAtLeast(31)
+            ? ((VibratorManager)context.GetSystemService(VibratorManagerService)!).DefaultVibrator
 #pragma warning disable CA1422 // pre-31 service
-                : (Vibrator?)GetSystemService(VibratorService);
+            : (Vibrator?)context.GetSystemService(VibratorService);
 #pragma warning restore CA1422
-            var effect = VibrationEffect.CreateWaveform([0, 800, 600], 0)!;
-            if (OperatingSystem.IsAndroidVersionAtLeast(33))
-            {
-                _vibrator?.Vibrate(effect, VibrationAttributes.CreateForUsage((int)VibrationAttributesUsageType.Alarm));
-            }
-            else
-            {
+
+    /// <summary>
+    /// Plays a waveform as an alarm vibration (it goes through Do Not Disturb like the alarm sound). The strengths
+    /// only where the motor can vary them; elsewhere every beat is full strength.
+    /// </summary>
+    public static void Vibrate(Vibrator? vibrator, long[] timings, int[] amplitudes, int repeat)
+    {
+        if (vibrator is null || !vibrator.HasVibrator)
+        {
+            return;
+        }
+
+        var effect = vibrator.HasAmplitudeControl
+            ? VibrationEffect.CreateWaveform(timings, amplitudes, repeat)!
+            : VibrationEffect.CreateWaveform(timings, repeat)!;
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            vibrator.Vibrate(effect, VibrationAttributes.CreateForUsage((int)VibrationAttributesUsageType.Alarm));
+        }
+        else
+        {
 #pragma warning disable CA1422
-                _vibrator?.Vibrate(effect, new AudioAttributes.Builder().SetUsage(AudioUsageKind.Alarm)!.Build());
+            vibrator.Vibrate(effect, new AudioAttributes.Builder().SetUsage(AudioUsageKind.Alarm)!.Build());
 #pragma warning restore CA1422
-            }
         }
     }
 

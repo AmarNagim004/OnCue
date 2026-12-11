@@ -336,7 +336,7 @@ internal sealed partial class IosAlarmScheduler
             }
 
             await MainThread.InvokeOnMainThreadAsync(() =>
-                StartRingingAsync(new RingingSound(ring.AlarmId, ring.Title, ring.Sound, ring.Vibrate, ring.GradualVolume, IsTest: false)));
+                StartRingingAsync(new RingingSound(ring.AlarmId, ring.Title, ring.Sound, ring.Vibrate, ring.GradualVolume, IsTest: false, ring.Vibration)));
             await alarms.OnRingAsync(ring.AlarmId);
         }
         catch (Exception ex)

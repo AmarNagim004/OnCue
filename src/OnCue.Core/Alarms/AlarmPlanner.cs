@@ -20,6 +20,9 @@ public sealed record ScheduledRing
 
     public bool Vibrate { get; init; }
 
+    /// <summary>The vibration pattern (<see cref="VibrationPatterns"/>) while <see cref="Vibrate"/> is on; null when off.</summary>
+    public string? Vibration { get; init; }
+
     public bool GradualVolume { get; init; }
 
     /// <summary>The alarm has a mission (with system alarms it then gets follow-ups and no system snooze button).</summary>
@@ -264,8 +267,14 @@ public static class AlarmPlanner
     /// </summary>
     /// <param name="followUpTitle">{0} = the ring's title.</param>
     /// <param name="canOpenApp">This build can make Stop open OnCue (its App Intent is registered, M26).</param>
-    public static IReadOnlyList<SystemAlarm> SystemAlarms(IEnumerable<ScheduledRing> rings, DateTimeOffset now, string followUpTitle, bool canOpenApp = false)
+    /// <param name="soundFile">
+    /// The sound file the system plays for a sound key (iOS: an imported sound's ≤ 30 s copy in Library/Sounds, M27);
+    /// null = <see cref="AlarmSounds.FileName"/>.
+    /// </param>
+    public static IReadOnlyList<SystemAlarm> SystemAlarms(IEnumerable<ScheduledRing> rings, DateTimeOffset now, string followUpTitle, bool canOpenApp = false,
+        Func<string, string>? soundFile = null)
     {
+        soundFile ??= AlarmSounds.FileName;
         var result = new List<SystemAlarm>();
         foreach (var ring in rings)
         {
@@ -279,7 +288,7 @@ public static class AlarmPlanner
                 }
 
                 var title = followUp ? string.Format(System.Globalization.CultureInfo.CurrentCulture, followUpTitle, ring.Title) : ring.Title;
-                var sound = AlarmSounds.FileName(ring.Sound);
+                var sound = soundFile(ring.Sound);
                 var snooze = followUp || ring.HasMission ? 0 : ring.SnoozeMinutes;
                 var opens = canOpenApp;
                 result.Add(new SystemAlarm(SystemAlarmId(ring.AlarmId, at, title, sound, snooze, opens), ring.AlarmId, at, title, sound, snooze, followUp, opens));
@@ -403,6 +412,7 @@ public static class AlarmPlanner
             Title = title(alarm),
             Sound = alarm.Sound,
             Vibrate = alarm.Vibrate,
+            Vibration = VibrationPatterns.Effective(alarm.Vibrate, alarm.Vibration),
             GradualVolume = alarm.GradualVolume,
             HasMission = alarm.Mission.Kind != MissionKind.None,
             SnoozeMinutes = canSnooze ? alarm.Snooze.Minutes : 0,

@@ -283,6 +283,21 @@ public sealed class AccountService : IDisposable
 
     public Task<AccountInfo> GetAccountInfoAsync(CancellationToken ct = default) => _api.MeAsync(ct);
 
+    /// <summary>
+    /// Has the OnCue server turn a link into an MP3 (M27, DECISIONS §36). Signed in only: the converter runs on the
+    /// server so that it can't be used by anyone.
+    /// </summary>
+    /// <exception cref="Alarms.SoundImportException">Why it failed.</exception>
+    public Task<Alarms.ImportedSound> ImportSoundAsync(string url, CancellationToken ct = default)
+    {
+        if (!IsSignedIn || _api.Server is null)
+        {
+            throw new Alarms.SoundImportException(Alarms.SoundImportError.NotSignedIn);
+        }
+
+        return _api.ImportSoundAsync(url, ct);
+    }
+
     private static void ThrowIfGoogleError(IReadOnlyDictionary<string, string> result)
     {
         if (result.TryGetValue("error", out var error))

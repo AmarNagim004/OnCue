@@ -96,7 +96,13 @@ public sealed record AlarmPermissions
 }
 
 /// <summary>The sound and vibration of a ring in progress.</summary>
-public sealed record RingingSound(Guid AlarmId, string Title, string Sound, bool Vibrate, bool GradualVolume, bool IsTest);
+/// <param name="Sound">A bundled sound's key or an imported one's (<c>custom:{id}</c>); the platform falls back to the default sound.</param>
+/// <param name="Vibration">The vibration pattern while <paramref name="Vibrate"/> is on (<see cref="VibrationPatterns"/>; null = Basic).</param>
+public sealed record RingingSound(Guid AlarmId, string Title, string Sound, bool Vibrate, bool GradualVolume, bool IsTest, string? Vibration = null)
+{
+    /// <summary>The pattern to play, or null when the ring doesn't vibrate.</summary>
+    public VibrationPattern? Pattern => Vibrate ? VibrationPatterns.Get(Vibration) : null;
+}
 
 /// <summary>
 /// Arms alarms with the OS and controls the ringing sound. Android: AlarmManager alarm-clocks and a foreground
@@ -130,6 +136,9 @@ public interface IAlarmScheduler
 
     /// <summary>Plays a sound once in the editor; null stops it.</summary>
     Task PreviewAsync(string? soundKey);
+
+    /// <summary>Plays a few seconds of a vibration pattern in the editor (M27); null stops it.</summary>
+    Task PreviewVibrationAsync(string? pattern) => Task.CompletedTask;
 }
 
 /// <summary>Motion sensors for the Shake and Steps missions.</summary>

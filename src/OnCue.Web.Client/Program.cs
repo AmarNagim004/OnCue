@@ -21,6 +21,8 @@ builder.Services.AddSingleton<IAccountPlatform>(sp =>
     new WebAccountPlatform(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), new Uri(builder.HostEnvironment.BaseAddress)));
 builder.Services.AddSingleton<IClipboard, WebClipboard>();
 builder.Services.AddSingleton<INotificationScheduler, WebNotificationScheduler>();
+builder.Services.AddSingleton<WebSoundFileStore>();
+builder.Services.AddSingleton<ISoundFileStore>(sp => sp.GetRequiredService<WebSoundFileStore>());
 builder.Services.AddSingleton<IAlarmScheduler, WebAlarmScheduler>();
 builder.Services.AddSingleton<IMotionSensors, WebMotionSensors>();
 builder.Services.AddSingleton<ICalendarFetcher>(_ =>

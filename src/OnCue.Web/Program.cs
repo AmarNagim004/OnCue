@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using OnCue.Web.Accounts;
 using OnCue.Web.Components;
 using OnCue.Web.Proxy;
+using OnCue.Web.Sounds;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddSingleton<IcsProxy>();
 builder.AddOnCueAccounts();
+builder.AddOnCueSounds();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -54,6 +56,7 @@ app.UseAntiforgery();
 
 app.MapIcsProxy();
 app.MapOnCueAccounts();
+app.MapSoundImport();
 // For the host's health check (Fly.io, Docker): answers once the app runs and its database is migrated.
 app.MapGet("/healthz", () => Results.Text("ok"));
 app.MapStaticAssets();

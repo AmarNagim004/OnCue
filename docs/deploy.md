@@ -104,11 +104,34 @@ The button appears in the apps once the server reports Google is set up. An exis
 add Google under Settings → Account → Sign-in methods → Connect. A Google account whose email already has a
 password account is **not** connected automatically: sign in with the password, then connect.
 
+## Alarm sounds from a link (M27)
+Signed-in devices can turn a YouTube, SoundCloud (or other site's) link, or a direct link to a sound or video file,
+into an alarm sound: the server fetches the audio with **yt-dlp**, converts it to MP3 with **ffmpeg** and sends it
+back; nothing is kept on the server. The image has all three tools (yt-dlp runs YouTube's player JavaScript with
+**Deno**), so a rebuild after updating is all it takes: `docker compose up -d --build`, or a Fly deploy. Without the
+tools (e.g. `dotnet run` on a computer without yt-dlp and ffmpeg on PATH) the apps say "not available on this server".
+
+- **Sites change and yt-dlp follows them.** When links that used to work start failing, rebuild without the cache so
+  pip fetches the newest yt-dlp: `docker compose build --no-cache oncue && docker compose up -d` (Fly:
+  `fly deploy --no-cache`).
+- **YouTube often refuses servers in data centres** ("Sign in to confirm you're not a bot"); the apps then say
+  YouTube refused the server. SoundCloud and direct links are rarely affected. What helps, if it keeps happening:
+  give yt-dlp cookies from a browser signed in to a spare Google account (export them to `cookies.txt` in Netscape
+  format, put the file on the data volume, and set `OnCue__Sounds__YtDlpArguments__0=--cookies` and
+  `OnCue__Sounds__YtDlpArguments__1=/data/cookies.txt`), or a proxy (`--proxy` and its address the same way).
+- **Limits:** 30 imports per hour per address (`OnCue__Sounds__ImportsPerHour`), two at a time
+  (`OnCue__Sounds__MaxConcurrent`), 20 minutes of sound, 3 minutes per import. Links into private networks
+  (localhost, 10.x, 192.168.x, …) are refused.
+- **Memory:** a YouTube import runs Python and Deno for a moment. If imports fail and the logs or the Fly dashboard
+  show the machine ran out of memory, give it 1 GB (`fly scale memory 1024`).
+- **Logs** show the site and the outcome of each import (`Sound import from youtube.com: Refused`), never the link.
+
 ## Updating
 ```sh
 cd oncue && git pull && cd deploy && docker compose up -d --build
 ```
-Database changes are applied automatically at start-up.
+Database changes are applied automatically at start-up. Add `--no-cache` to the build now and then to update yt-dlp
+(see above).
 
 ## Backups
 Everything is in the `oncue-data` volume: `oncue.db` (accounts and synced data) and `keys/` (the keys that keep

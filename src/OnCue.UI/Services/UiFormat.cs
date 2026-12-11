@@ -201,4 +201,24 @@ public static class UiFormat
 
     public static string Capitalize(string s) =>
         s.Length == 0 ? s : char.ToUpper(s[0], CultureInfo.CurrentCulture) + s[1..];
+
+    /// <summary>"3:07" (or "1:02:03"): how long a sound plays.</summary>
+    public static string SoundLength(double seconds)
+    {
+        var length = TimeSpan.FromSeconds(Math.Max(0, Math.Round(seconds)));
+        return length.TotalHours >= 1 ? length.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : length.ToString(@"m\:ss", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>An imported sound's length and where it came from: "3:07 · youtube.com", "0:42 · from a video".</summary>
+    public static string SoundDetails(OnCue.Core.Alarms.CustomSound sound, IStringLocalizer<Strings> L)
+    {
+        var origin = sound.Origin switch
+        {
+            OnCue.Core.Alarms.SoundOrigin.Link => sound.Source,
+            OnCue.Core.Alarms.SoundOrigin.Video => L["Sound_OriginVideo"].Value,
+            _ => null,
+        };
+        var length = sound.DurationSeconds > 0 ? SoundLength(sound.DurationSeconds) : null;
+        return string.Join(" · ", new[] { length, origin }.Where(p => !string.IsNullOrEmpty(p)));
+    }
 }

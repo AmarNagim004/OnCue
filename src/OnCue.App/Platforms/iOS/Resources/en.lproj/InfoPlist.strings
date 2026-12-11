@@ -1,4 +1,5 @@
 /* English permission texts: the same as Info.plist. iOS needs an en.lproj so English stays a real localization. */
 "NSAlarmKitUsageDescription" = "OnCue sets your alarms as real alarms, so they ring in silent mode and Focus and show on the lock screen.";
 "NSMotionUsageDescription" = "OnCue counts your steps for the Steps alarm mission, so the alarm only stops once you're up and walking.";
-"NSMicrophoneUsageDescription" = "OnCue doesn't record anything. iOS asks because an alarm uses the call audio mode to ring through the phone's speaker when headphones or AirPods are connected.";
+"NSMicrophoneUsageDescription" = "OnCue only records when you film a video to use its sound for an alarm. iOS also asks because an alarm uses the call audio mode to ring through the phone's speaker when headphones or AirPods are connected.";
+"NSCameraUsageDescription" = "OnCue uses the camera only when you choose to film a video for an alarm sound. Just its sound is kept.";

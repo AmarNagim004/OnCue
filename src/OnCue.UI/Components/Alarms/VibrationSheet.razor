@@ -1,0 +1,85 @@
+@using System.Globalization
+@using OnCue.Core.Alarms
+@implements IDisposable
+@inject AlarmService Alarms
+@inject IHaptics Haptics
+@*
+    How a ringing alarm vibrates (M27): off, or one of VibrationPatterns, each drawn as its rhythm. Tapping one picks
+    it and plays it once on the phone (IAlarmScheduler.PreviewVibrationAsync).
+*@
+<OcSheet IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Title="@L["Alarm_Vibration"]" FitContent OnClosedCallback="StopAsync">
+    <div class="vibration-sheet">
+        <OcListGroup Header="@L["Vibration_Pattern"]" Info="@L["Alarm_VibrationInfo"]">
+            <div role="radiogroup" aria-label="@L["Alarm_Vibration"]">
+                @Row(null)
+                @foreach (var pattern in VibrationPatterns.All)
+                {
+                    @Row(pattern)
+                }
+            </div>
+        </OcListGroup>
+    </div>
+</OcSheet>
+
+@code {
+    /// <summary>How much of a pattern the strip shows: its intro and whole loops up to at least this long.</summary>
+    private const int StripMs = 3000;
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public VibrationChoice Value { get; set; }
+    [Parameter] public EventCallback<VibrationChoice> ValueChanged { get; set; }
+
+    private RenderFragment Row(VibrationPattern? pattern) => __builder =>
+    {
+        var selected = pattern is null ? !Value.Vibrate : Value.Vibrate && VibrationPatterns.Get(Value.Pattern).Key == pattern.Key;
+        <div class="oc-sound @(selected ? "is-selected" : null)" @key="pattern?.Key ?? VibrationPatterns.Off">
+            <button type="button" class="oc-sound-pick" role="radio" aria-checked="@(selected ? "true" : "false")" @onclick="() => PickAsync(pattern)">
+                <span class="oc-radio" aria-hidden="true"></span>
+                <span class="oc-sound-text"><span class="oc-sound-name">@L[$"Vibration_{pattern?.Key ?? VibrationPatterns.Off}"]</span></span>
+                @if (pattern is not null)
+                {
+                    @Strip(pattern)
+                }
+            </button>
+        </div>
+    };
+
+    /// <summary>The rhythm as bars: width = how long it buzzes, height = how strongly.</summary>
+    private static RenderFragment Strip(VibrationPattern pattern) => __builder =>
+    {
+        var loops = pattern.LoopMs <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling((StripMs - pattern.IntroMs) / (double)pattern.LoopMs));
+        var total = pattern.IntroMs + loops * pattern.LoopMs;
+        var steps = pattern.Timeline().Take(pattern.Intro.Count + loops * pattern.Loop.Count).ToList();
+        var minWidth = total * 0.012;
+        var at = 0;
+        <svg class="vibration-strip" viewBox="0 0 @total 16" preserveAspectRatio="none" aria-hidden="true">
+            @foreach (var step in steps)
+            {
+                var height = 4 + 12 * Math.Clamp(step.Strength, 0, 1);
+                <rect x="@at" y="@F((16 - height) / 2)" width="@F(Math.Max(step.OnMs, minWidth))" height="@F(height)" />
+                at += step.Length;
+            }
+        </svg>
+    };
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private async Task PickAsync(VibrationPattern? pattern)
+    {
+        if (pattern is null)
+        {
+            Haptics.Play(HapticKind.Selection);
+            await ValueChanged.InvokeAsync(Value with { Vibrate = false });
+            await Alarms.Scheduler.PreviewVibrationAsync(null);
+            return;
+        }
+
+        await ValueChanged.InvokeAsync(new VibrationChoice(true, VibrationPatterns.Stored(pattern.Key)));
+        await Alarms.Scheduler.PreviewVibrationAsync(pattern.Key);
+    }
+
+    private Task StopAsync() => Alarms.Scheduler.PreviewVibrationAsync(null);
+
+    public void Dispose() => _ = Alarms.Scheduler.PreviewVibrationAsync(null);
+}

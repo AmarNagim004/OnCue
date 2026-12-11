@@ -74,13 +74,19 @@ public sealed record Alarm
     /// <summary>Days it repeats on. Empty = rings once (then turns itself off).</summary>
     public IReadOnlyList<DayOfWeek> RepeatDays { get; init; } = [];
 
-    /// <summary>Key of a bundled sound (<see cref="AlarmSounds"/>).</summary>
+    /// <summary>
+    /// Key of a bundled sound (<see cref="AlarmSounds"/>) or an imported one (<c>custom:{id}</c>, M27). A device
+    /// without that imported sound rings the default one.
+    /// </summary>
     public string Sound { get; init; } = AlarmSounds.Default;
 
     /// <summary>Start soft and get louder over 30 seconds.</summary>
     public bool GradualVolume { get; init; } = true;
 
     public bool Vibrate { get; init; } = true;
+
+    /// <summary>How it vibrates while <see cref="Vibrate"/> is on (<see cref="VibrationPatterns"/>). Null = Basic (M27).</summary>
+    public string? Vibration { get; init; }
 
     public SnoozeSettings Snooze { get; init; } = new();
 
@@ -119,13 +125,33 @@ public sealed record Alarm
     public bool IsWakeUp => WakeUp is not null;
 }
 
-/// <summary>The alarm sounds bundled with the app (wwwroot/sounds; linked into Android raw and the iOS bundle).</summary>
+/// <summary>
+/// The alarm sounds bundled with the app (wwwroot/sounds; linked into Android raw and the iOS bundle), and the keys
+/// of imported ones (<see cref="CustomSound"/>, M27).
+/// </summary>
 public static class AlarmSounds
 {
     public const string Default = "sunrise";
 
+    /// <summary>Imported sounds: <c>custom:</c> and the sound's id (32 hex digits).</summary>
+    public const string CustomPrefix = "custom:";
+
     /// <summary>Keys in display order. Each has a ≤ 30 s file <c>alarm_{key}.wav</c> (iOS plays it once per notification).</summary>
     public static readonly IReadOnlyList<string> All = ["sunrise", "classic", "pulse", "bright"];
 
+    /// <summary>The bundled file for a key; the default sound's for an imported or unknown one.</summary>
     public static string FileName(string key) => $"alarm_{(All.Contains(key) ? key : Default)}.wav";
+
+    public static bool IsBundled(string? key) => key is not null && All.Contains(key);
+
+    public static string CustomKey(Guid id) => CustomPrefix + id.ToString("N");
+
+    public static bool TryCustomId(string? key, out Guid id)
+    {
+        id = default;
+        return key is not null && key.StartsWith(CustomPrefix, StringComparison.Ordinal)
+            && Guid.TryParseExact(key.AsSpan(CustomPrefix.Length), "N", out id);
+    }
+
+    public static bool IsCustom(string? key) => TryCustomId(key, out _);
 }

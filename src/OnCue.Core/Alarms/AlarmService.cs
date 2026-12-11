@@ -547,7 +547,7 @@ public sealed class AlarmService
             _test = new RingSession(alarm, _clock.GetUtcNow(), 0, true);
         }
 
-        await _scheduler.StartRingingAsync(new RingingSound(alarm.Id, TitleOf(alarm), alarm.Sound, alarm.Vibrate, alarm.GradualVolume, IsTest: true)).ConfigureAwait(false);
+        await _scheduler.StartRingingAsync(new RingingSound(alarm.Id, TitleOf(alarm), alarm.Sound, alarm.Vibrate, alarm.GradualVolume, IsTest: true, alarm.Vibration)).ConfigureAwait(false);
         Changed?.Invoke();
         RaiseRing(alarm.Id);
     }
@@ -560,7 +560,7 @@ public sealed class AlarmService
             return Task.CompletedTask;
         }
 
-        return _scheduler.StartRingingAsync(new RingingSound(s.Alarm.Id, TitleOf(s.Alarm), s.Alarm.Sound, s.Alarm.Vibrate, s.Alarm.GradualVolume, s.IsTest));
+        return _scheduler.StartRingingAsync(new RingingSound(s.Alarm.Id, TitleOf(s.Alarm), s.Alarm.Sound, s.Alarm.Vibrate, s.Alarm.GradualVolume, s.IsTest, s.Alarm.Vibration));
     }
 
     /// <returns>False when snoozing isn't allowed (any more).</returns>
