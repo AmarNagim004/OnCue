@@ -153,6 +153,7 @@ Added after the first iPhone builds (the user's requests):
 25. Widgets and alarms that are hard to silence: home-screen widgets on both phones (Up next with the room, Next alarm, Tasks with a check to tick one off), links from a widget into the app, and alarms that come back when they're stopped, swiped away or turned down before the mission is done.
 26. Phone feedback, round 3: alarms through the phone's speaker (also with headphones or AirPods connected), where the last alarm's sound went, Stop on the iPhone's system alarm opens OnCue, and widget App Group status.
 27. Custom alarm sounds and vibration: import an MP3, or the sound of a video (MP4, MOV) as MP3, or a link (YouTube, SoundCloud, a file on the web, converted by the user's OnCue server) as an alarm sound, on iOS, Android and the web; vibration patterns like Alarmy's (Heartbeat, SOS, Rising…).
+28. Wake-up check: a few minutes after an alarm is stopped, "Are you awake?"; without an answer within 2 minutes the alarm rings again (per alarm and per automatic-alarm rule).
 After each milestone: builds for Android, iOS and web; tests pass; a short changelog; and a manual test checklist for physical devices (alarms and notifications must be tested on real phones).
 
 ## 12. Tests (xUnit)

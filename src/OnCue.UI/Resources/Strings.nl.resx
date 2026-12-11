@@ -507,6 +507,21 @@
   <data name="Alarm_SnoozeLength" xml:space="preserve"><value>Sluimeren voor</value></data>
   <data name="Alarm_SnoozeMax" xml:space="preserve"><value>Maximaal</value></data>
   <data name="Alarm_SnoozeUnlimited" xml:space="preserve"><value>Geen limiet</value></data>
+  <data name="Alarm_WakeCheck" xml:space="preserve"><value>Wekcontrole</value></data>
+  <data name="Alarm_WakeCheckOn" xml:space="preserve"><value>Controleer of ik op ben</value></data>
+  <data name="Alarm_WakeCheckAfter" xml:space="preserve"><value>Vraag na</value></data>
+  <data name="Alarm_WakeCheckInfo" xml:space="preserve"><value>Een paar minuten nadat je de wekker uitzet, vraagt OnCue of je wakker bent. Tik binnen 2 minuten op ‘Ik ben wakker’, anders gaat de wekker weer af. Met een controle zet je de wekker altijd in OnCue uit, ook vanaf het vergrendelscherm.</value></data>
+  <data name="WakeRule_WakeCheckHint" xml:space="preserve"><value>Alleen de laatste wekker van een ochtend vraagt het, en een wekker met een opdracht (die afmaken beëindigt de reeks).</value></data>
+  <data name="Check_Title" xml:space="preserve"><value>Ben je wakker?</value></data>
+  <data name="Check_Body" xml:space="preserve"><value>Tik binnen 2 minuten op ‘Ik ben wakker’, anders gaat {0} weer af.</value></data>
+  <data name="Check_Awake" xml:space="preserve"><value>Ik ben wakker</value></data>
+  <data name="Check_RingsIn" xml:space="preserve"><value>Gaat weer af over {0}</value></data>
+  <data name="Check_Confirmed" xml:space="preserve"><value>Je bent op. Fijne dag!</value></data>
+  <data name="Ring_MissedCheck" xml:space="preserve"><value>Wekcontrole gemist</value></data>
+  <data name="Ring_CheckAt" xml:space="preserve"><value>Wekcontrole om {0}</value></data>
+  <data name="Ring_CheckAtLead" xml:space="preserve"><value>OnCue vraagt dan of je nog op bent.</value></data>
+  <data name="Channel_WakeCheck" xml:space="preserve"><value>Wekcontroles</value></data>
+  <data name="Channel_WakeCheckHint" xml:space="preserve"><value>‘Ben je wakker?’ een paar minuten na een wekker</value></data>
   <data name="Alarm_Test" xml:space="preserve"><value>Wekker testen</value></data>
   <data name="Alarm_Delete" xml:space="preserve"><value>Wekker verwijderen</value></data>
   <data name="Alarm_DeleteConfirm" xml:space="preserve"><value>Tik nog eens om te verwijderen</value></data>

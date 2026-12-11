@@ -104,6 +104,9 @@ public sealed record RingingSound(Guid AlarmId, string Title, string Sound, bool
     public VibrationPattern? Pattern => Vibrate ? VibrationPatterns.Get(Vibration) : null;
 }
 
+/// <summary>A wake-up check's question (M28): shown at <paramref name="At"/>; unanswered, the alarm rings again at <paramref name="Until"/>.</summary>
+public sealed record WakeCheckPrompt(Guid AlarmId, DateTimeOffset At, DateTimeOffset Until, string Title, string Body);
+
 /// <summary>
 /// Arms alarms with the OS and controls the ringing sound. Android: AlarmManager alarm-clocks and a foreground
 /// service that rings until the mission is done. iOS 26+: AlarmKit system alarms with follow-ups; older iOS (or
@@ -139,6 +142,12 @@ public interface IAlarmScheduler
 
     /// <summary>Plays a few seconds of a vibration pattern in the editor (M27); null stops it.</summary>
     Task PreviewVibrationAsync(string? pattern) => Task.CompletedTask;
+
+    /// <summary>
+    /// Wake-up checks (M28): makes exactly these questions scheduled or showing; any other one (waiting or already shown)
+    /// is removed. The rings after unanswered checks come through <see cref="ArmAsync"/>.
+    /// </summary>
+    Task ArmChecksAsync(IReadOnlyList<WakeCheckPrompt> prompts) => Task.CompletedTask;
 }
 
 /// <summary>Motion sensors for the Shake and Steps missions.</summary>

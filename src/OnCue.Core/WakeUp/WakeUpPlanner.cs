@@ -193,6 +193,7 @@ public static class WakeUpPlanner
         var rule = plan.Rule;
         var local = TimeZoneInfo.ConvertTime(plan.Times[index], zone);
         var last = index == plan.Times.Count - 1;
+        var mission = rule.MissionOnLastOnly && !last ? new MissionSettings { Kind = MissionKind.None, Count = 0 } : rule.Mission;
         return new Alarm
         {
             Id = SlotId(rule.Id, plan.Day, index),
@@ -204,7 +205,9 @@ public static class WakeUpPlanner
             Vibrate = rule.Vibrate,
             Vibration = rule.Vibration,
             Snooze = rule.Snooze,
-            Mission = rule.MissionOnLastOnly && !last ? new MissionSettings { Kind = MissionKind.None, Count = 0 } : rule.Mission,
+            Mission = mission,
+            // Only where the series ends: its last alarm, or one whose mission ends it (M28).
+            WakeCheckMinutes = last || mission.Kind != MissionKind.None ? rule.WakeCheckMinutes : null,
             WakeUp = new WakeUpLink
             {
                 RuleId = rule.Id,
@@ -241,6 +244,7 @@ public static class WakeUpPlanner
             GradualVolume = edits.HasFlag(WakeUpEdits.GradualVolume) ? existing.GradualVolume : baseline.GradualVolume,
             Snooze = edits.HasFlag(WakeUpEdits.Snooze) ? existing.Snooze : baseline.Snooze,
             Mission = edits.HasFlag(WakeUpEdits.Mission) ? existing.Mission : baseline.Mission,
+            WakeCheckMinutes = edits.HasFlag(WakeUpEdits.WakeCheck) ? existing.WakeCheckMinutes : baseline.WakeCheckMinutes,
         };
 
         if (edits.HasFlag(WakeUpEdits.Time) && old.ShiftMinutes != 0)
@@ -274,6 +278,7 @@ public static class WakeUpPlanner
         if (edited.GradualVolume != previous.GradualVolume) edits |= WakeUpEdits.GradualVolume;
         if (edited.Snooze != previous.Snooze) edits |= WakeUpEdits.Snooze;
         if (edited.Mission != previous.Mission) edits |= WakeUpEdits.Mission;
+        if (edited.WakeCheckMinutes != previous.WakeCheckMinutes) edits |= WakeUpEdits.WakeCheck;
         if (edited.Time != previous.Time || editedDate != date)
         {
             edits |= WakeUpEdits.Time;

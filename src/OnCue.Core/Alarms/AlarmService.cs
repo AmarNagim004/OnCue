@@ -7,7 +7,8 @@ using OnCue.Core.WakeUp;
 namespace OnCue.Core.Alarms;
 
 /// <summary>The alarm being rung or tested, as the ringing screen sees it.</summary>
-public sealed record RingSession(Alarm Alarm, DateTimeOffset Since, int SnoozesUsed, bool IsTest)
+/// <param name="AfterMissedCheck">It rings again because its wake-up check wasn't answered (M28).</param>
+public sealed record RingSession(Alarm Alarm, DateTimeOffset Since, int SnoozesUsed, bool IsTest, bool AfterMissedCheck = false)
 {
     public bool CanSnooze => Alarm.Snooze.Enabled && (Alarm.Snooze.MaxCount == 0 || SnoozesUsed < Alarm.Snooze.MaxCount);
 
@@ -30,6 +31,12 @@ public sealed record AlarmStrings
 
     /// <summary>Wake-up alarms without a label: {0} = event title, {1} = its start time.</summary>
     public string WakeUpTitle { get; init; } = "{0} at {1}";
+
+    /// <summary>The wake-up check's question (M28).</summary>
+    public string CheckTitle { get; init; } = "Are you awake?";
+
+    /// <summary>The wake-up check's text: {0} = the alarm's title.</summary>
+    public string CheckBody { get; init; } = "Tap \"I'm awake\" within 2 minutes, or {0} rings again.";
 
     public System.Globalization.CultureInfo Culture { get; init; } = System.Globalization.CultureInfo.InvariantCulture;
 }
@@ -74,6 +81,9 @@ public sealed class AlarmService
 
     /// <summary>An alarm started ringing: the UI opens the ringing screen.</summary>
     public event Action<Guid>? RingRequested;
+
+    /// <summary>A wake-up check was answered (M28): the UI says good morning.</summary>
+    public event Action<Guid>? AwakeConfirmed;
 
     /// <summary>
     /// The ringing screen is open (set by it). A system alert that sounds while it is, is silenced: the mission is
@@ -136,7 +146,7 @@ public sealed class AlarmService
 
                 if (_runtime.Ringing is { } id && _alarms.TryGetValue(id, out var alarm))
                 {
-                    return new RingSession(alarm, _runtime.RingingSince ?? _clock.GetUtcNow(), _runtime.SnoozeCount.GetValueOrDefault(id), false);
+                    return new RingSession(alarm, _runtime.RingingSince ?? _clock.GetUtcNow(), _runtime.SnoozeCount.GetValueOrDefault(id), false, _runtime.RingingAfterCheck);
                 }
 
                 return null;
@@ -168,6 +178,28 @@ public sealed class AlarmService
         }
 
         return best;
+    }
+
+    /// <summary>When this alarm's wake-up check asks "Are you awake?", or null when none is waiting (M28).</summary>
+    public DateTimeOffset? CheckAt(Guid alarmId) =>
+        Runtime.Checks.TryGetValue(alarmId, out var at) && at + WakeCheck.AnswerWithin > _clock.GetUtcNow() ? at : null;
+
+    /// <summary>The wake-up check whose question is showing now (between its time and the ring again), if any.</summary>
+    public (Alarm Alarm, DateTimeOffset RingsAt)? OpenCheck()
+    {
+        var now = _clock.GetUtcNow();
+        lock (_sync)
+        {
+            foreach (var (id, at) in _runtime.Checks.OrderBy(c => c.Value))
+            {
+                if (at <= now && now < at + WakeCheck.AnswerWithin && _runtime.Ringing != id && _alarms.TryGetValue(id, out var alarm))
+                {
+                    return (alarm, at + WakeCheck.AnswerWithin);
+                }
+            }
+        }
+
+        return null;
     }
 
     public string TitleOf(Alarm alarm)
@@ -294,6 +326,11 @@ public sealed class AlarmService
             {
                 _runtime = WithoutSnooze(_runtime, normalized.Id);
             }
+
+            if (!normalized.HasWakeCheck)
+            {
+                _runtime = WithoutCheck(_runtime, normalized.Id);
+            }
         }
 
         await WriteAlarmAsync(normalized).ConfigureAwait(false);
@@ -353,7 +390,7 @@ public sealed class AlarmService
         lock (_sync)
         {
             _alarms.Remove(id);
-            _runtime = WithoutSnooze(_runtime, id);
+            _runtime = WithoutCheck(WithoutSnooze(_runtime, id), id);
             if (_runtime.Ringing == id)
             {
                 _runtime = _runtime with { Ringing = null, RingingSince = null };
@@ -381,7 +418,7 @@ public sealed class AlarmService
             foreach (var id in changes.Deletes)
             {
                 _alarms.Remove(id);
-                _runtime = WithoutSnooze(_runtime, id);
+                _runtime = WithoutCheck(WithoutSnooze(_runtime, id), id);
             }
 
             foreach (var alarm in changes.Upserts)
@@ -465,6 +502,10 @@ public sealed class AlarmService
 
             await _scheduler.ArmAsync(rings).ConfigureAwait(false);
 
+            // Wake-up checks (M28): the question at its time; the ring again is one of the rings above.
+            var prompts = CheckPrompts(alarms, runtime, now);
+            await _scheduler.ArmChecksAsync(prompts).ConfigureAwait(false);
+
             lock (_sync)
             {
                 _runtime = _runtime with
@@ -477,6 +518,11 @@ public sealed class AlarmService
             await WriteRuntimeAsync().ConfigureAwait(false);
 
             var slots = style == RingStyle.NotificationChain ? AlarmPlanner.Slots(rings.Where(r => r.LastTime + r.ChainEvery > now).ToList()) : 0;
+            if (style != RingStyle.Single)
+            {
+                slots += prompts.Count; // iOS: each question is a notification too
+            }
+
             if (_reminders.ReservedForAlarms != slots)
             {
                 _reminders.ReservedForAlarms = slots;
@@ -514,10 +560,14 @@ public sealed class AlarmService
         {
             if (_runtime.Ringing != alarmId)
             {
-                _runtime = _runtime with
+                // The ring after an unanswered wake-up check uses the check up (M28); one long past is just dropped.
+                var pending = _runtime.Checks.TryGetValue(alarmId, out var prompt) && now >= prompt;
+                var missed = pending && now < prompt + WakeCheck.AnswerWithin + AlarmPlanner.FollowUpWindow;
+                _runtime = (pending ? WithoutCheck(_runtime, alarmId) : _runtime) with
                 {
                     Ringing = alarmId,
                     RingingSince = now,
+                    RingingAfterCheck = missed,
                     SnoozedUntil = _runtime.SnoozedUntil.Where(s => s.Key != alarmId).ToDictionary(),
                 };
             }
@@ -611,20 +661,20 @@ public sealed class AlarmService
         List<Alarm> rest = [];
         lock (_sync)
         {
-            _runtime = WithoutArmed(WithoutSnooze(_runtime, id), id) with { Ringing = null, RingingSince = null };
+            var now = _clock.GetUtcNow();
+            _runtime = WithoutArmed(WithoutSnooze(_runtime, id), id) with { Ringing = null, RingingSince = null, RingingAfterCheck = false };
+
+            // Wake-up check (M28): a few minutes from now OnCue asks whether you're still up.
+            if (_alarms.TryGetValue(id, out var stored) && stored.WakeCheckMinutes is > 0 and var minutes)
+            {
+                var checks = new Dictionary<Guid, DateTimeOffset>(_runtime.Checks) { [id] = now + TimeSpan.FromMinutes(minutes) };
+                _runtime = _runtime with { CheckAt = checks };
+            }
 
             // A wake-up mission done means you're up: the rest of that morning's series stays quiet.
-            if (session.Alarm is { WakeUp: { } link, Mission.Kind: not MissionKind.None })
+            if (session.Alarm is { WakeUp: not null, Mission.Kind: not MissionKind.None })
             {
-                var now = _clock.GetUtcNow();
-                rest = _alarms.Values
-                    .Where(a => a.Enabled && a.WakeUp is { } l && l.RuleId == link.RuleId && l.Day == link.Day && l.Index > link.Index)
-                    .Select(a => a with { Enabled = false, WakeUp = a.WakeUp! with { Edits = a.WakeUp.Edits | WakeUpEdits.Enabled }, UpdatedAt = now })
-                    .ToList();
-                foreach (var a in rest)
-                {
-                    _alarms[a.Id] = a;
-                }
+                rest = QuietRestOfSeries(session.Alarm, now);
             }
         }
 
@@ -635,6 +685,39 @@ public sealed class AlarmService
 
         await WriteRuntimeAsync().ConfigureAwait(false);
         await RearmAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// "I'm awake" (M28): the wake-up check of this alarm is answered, so it won't ring again. For a wake-up alarm the
+    /// rest of that morning's series stays quiet too. False when no check is waiting (or the alarm already rings again).
+    /// </summary>
+    public async Task<bool> ConfirmAwakeAsync(Guid alarmId)
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        List<Alarm> rest = [];
+        lock (_sync)
+        {
+            if (!_runtime.Checks.ContainsKey(alarmId) || _runtime.Ringing == alarmId)
+            {
+                return false;
+            }
+
+            _runtime = WithoutCheck(_runtime, alarmId);
+            if (_alarms.TryGetValue(alarmId, out var alarm) && alarm.WakeUp is not null)
+            {
+                rest = QuietRestOfSeries(alarm, _clock.GetUtcNow());
+            }
+        }
+
+        foreach (var a in rest)
+        {
+            await WriteAlarmAsync(a).ConfigureAwait(false);
+        }
+
+        await WriteRuntimeAsync().ConfigureAwait(false);
+        await RearmAsync().ConfigureAwait(false);
+        AwakeConfirmed?.Invoke(alarmId);
+        return true;
     }
 
     /// <summary>
@@ -694,7 +777,7 @@ public sealed class AlarmService
             return null;
         }
 
-        return new RingState(s.Alarm.Id, s.Since, s.Alarm.Mission.Kind != MissionKind.None, s.IsTest);
+        return new RingState(s.Alarm.Id, s.Since, s.Alarm.StopsInApp, s.IsTest);
     }
 
     /// <summary>The alarm a ring asked to show before the UI was ready (cold start). Returns it once.</summary>
@@ -738,9 +821,24 @@ public sealed class AlarmService
                     .FirstOrDefault();
                 if (going is { } id && _runtime.Armed.TryGetValue(id, out var since))
                 {
-                    _runtime = _runtime with { Ringing = id, RingingSince = since, SnoozedUntil = _runtime.SnoozedUntil.Where(s => s.Key != id).ToDictionary() };
+                    var missed = _runtime.Checks.TryGetValue(id, out var prompt) && since >= prompt;
+                    _runtime = (missed ? WithoutCheck(_runtime, id) : _runtime) with
+                    {
+                        Ringing = id,
+                        RingingSince = since,
+                        RingingAfterCheck = missed,
+                        SnoozedUntil = _runtime.SnoozedUntil.Where(s => s.Key != id).ToDictionary(),
+                    };
                     ringing = id;
                 }
+            }
+
+            // Wake-up checks whose ring again is well past are over: it rang (and was dealt with) while we weren't
+            // running. Not at once: the ring itself may reach the app a moment after a re-arm (M28).
+            var keep = WakeCheck.AnswerWithin + WakeCheck.KeepAfterRing;
+            if (_runtime.Checks.Any(c => c.Value + keep <= now))
+            {
+                _runtime = _runtime with { CheckAt = _runtime.Checks.Where(c => c.Value + keep > now).ToDictionary() };
             }
 
             foreach (var (id, at) in _runtime.Armed)
@@ -779,7 +877,7 @@ public sealed class AlarmService
         lock (_sync)
         {
             var done = _alarms.Values
-                .Where(a => a.Quick && !a.Enabled && _runtime.Ringing != a.Id && !_runtime.SnoozedUntil.ContainsKey(a.Id))
+                .Where(a => a.Quick && !a.Enabled && _runtime.Ringing != a.Id && !_runtime.SnoozedUntil.ContainsKey(a.Id) && !_runtime.Checks.ContainsKey(a.Id))
                 .Select(a => a.Id)
                 .ToList();
             foreach (var id in done)
@@ -815,6 +913,45 @@ public sealed class AlarmService
 
         Changed?.Invoke();
     }
+
+    /// <summary>The wake-up check questions to show (M28): every check still waiting, localised.</summary>
+    private List<WakeCheckPrompt> CheckPrompts(IReadOnlyList<Alarm> alarms, AlarmRuntime runtime, DateTimeOffset now)
+    {
+        var prompts = new List<WakeCheckPrompt>();
+        foreach (var (id, at) in runtime.Checks)
+        {
+            if (at + WakeCheck.AnswerWithin > now && runtime.Ringing != id && alarms.FirstOrDefault(a => a.Id == id) is { } alarm)
+            {
+                var body = string.Format(Strings.Culture, Strings.CheckBody, TitleOf(alarm));
+                prompts.Add(new WakeCheckPrompt(id, at, at + WakeCheck.AnswerWithin, Strings.CheckTitle, body));
+            }
+        }
+
+        return prompts;
+    }
+
+    /// <summary>You're up: the later alarms of this wake-up alarm's morning series turn off (call under the lock).</summary>
+    private List<Alarm> QuietRestOfSeries(Alarm alarm, DateTimeOffset now)
+    {
+        if (alarm.WakeUp is not { } link)
+        {
+            return [];
+        }
+
+        var rest = _alarms.Values
+            .Where(a => a.Enabled && a.WakeUp is { } l && l.RuleId == link.RuleId && l.Day == link.Day && l.Index > link.Index)
+            .Select(a => a with { Enabled = false, WakeUp = a.WakeUp! with { Edits = a.WakeUp.Edits | WakeUpEdits.Enabled }, UpdatedAt = now })
+            .ToList();
+        foreach (var a in rest)
+        {
+            _alarms[a.Id] = a;
+        }
+
+        return rest;
+    }
+
+    private static AlarmRuntime WithoutCheck(AlarmRuntime runtime, Guid id) =>
+        runtime.Checks.ContainsKey(id) ? runtime with { CheckAt = runtime.Checks.Where(c => c.Key != id).ToDictionary() } : runtime;
 
     private static AlarmRuntime WithoutSnooze(AlarmRuntime runtime, Guid id) => runtime with
     {
