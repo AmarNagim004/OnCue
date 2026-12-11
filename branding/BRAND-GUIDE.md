@@ -99,6 +99,10 @@ There are 148 icons (55 from the first kit, 39 redrawn, 15 new and 39 marks) on 
 
 Eighteen animated icons, CSS only (`brand/motion/oncue-motion.css`, `OcAnimatedIcon`). The rest state is the static icon, nothing moves unless it is triggered, and reduced motion turns it all off. Rules, names and where to use them: `branding/icon-pack-v2/README.md`.
 
+### 5c. Stopping an alarm
+
+Full-screen moments for the second an alarm is stopped: **Greeting** (sunrise, sun or moon for the time of day, then the orb swallows the screen), **Hush** (the logo's bells ring out and we fly into today's cell), **Tear-off** (the ringing screen flips away like a calendar page) and **Press** (the Stop button pulls into a check). CSS and inline SVG on the brand tokens, the same easings as the icon motion, off with reduced motion. Live preview, markup, timings and GIFs: `branding/stop-animations/`.
+
 ## 6. Putting it in the solution
 
 ### Shared Razor Class Library (all platforms)

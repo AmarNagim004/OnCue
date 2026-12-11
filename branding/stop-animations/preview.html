@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnCue · stop-alarm motion</title>
+<link rel="stylesheet" href="../../src/OnCue.UI/wwwroot/brand/brand.css">
+<link rel="stylesheet" href="../icon-pack-v2/motion/oncue-motion.css">
+<link rel="stylesheet" href="oncue-stop.css">
+<style>
+/* ---- Page ------------------------------------------------------------------ */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--oc-paper); color: var(--oc-midnight); font: 14px/1.45 var(--oc-font-ui); }
+.page { display: grid; grid-template-columns: auto minmax(300px, 420px); gap: 48px; justify-content: center; align-items: start; padding: 32px 32px 48px; }
+.intro h1 { font: 600 30px/1.1 var(--oc-font-display); margin: 0 0 6px; letter-spacing: -.01em; }
+.intro p { margin: 0 0 18px; color: var(--oc-n-600); }
+.panel { position: sticky; top: 32px; display: flex; flex-direction: column; gap: 12px; }
+.pick { all: unset; cursor: pointer; display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; padding: 14px 16px; border-radius: 18px; background: #fff; box-shadow: var(--oc-shadow); outline: 2px solid transparent; }
+.pick[aria-pressed=true] { outline-color: var(--oc-cue); }
+.pick b { font: 600 16px var(--oc-font-display); align-self: end; }
+.pick small { grid-column: 2; color: var(--oc-n-600); font-size: 12.5px; }
+.pick .ic { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--oc-midnight); color: var(--oc-cue); }
+.pick .ic svg { width: 22px; height: 22px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > span { width: 96px; color: var(--oc-n-600); font-size: 12.5px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--oc-n-50); }
+.seg button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; font: 500 13px var(--oc-font-ui); color: var(--oc-n-600); }
+.seg button[aria-pressed=true] { background: #fff; color: var(--oc-midnight); box-shadow: 0 1px 3px rgb(22 20 46 / .12); }
+.go { all: unset; cursor: pointer; padding: 10px 18px; border-radius: 99px; background: var(--oc-cue); color: var(--oc-midnight); font: 600 14px var(--oc-font-ui); }
+.ghost { all: unset; cursor: pointer; padding: 10px 16px; border-radius: 99px; background: var(--oc-n-50); font: 600 14px var(--oc-font-ui); }
+.scrub { width: 100%; accent-color: var(--oc-cue); }
+.beats { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--oc-n-50); color: var(--oc-n-700); font-size: 12.5px; list-style: none; }
+.beats li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 2px 0; }
+.beats li b { font-variant-numeric: tabular-nums; color: var(--oc-cue-strong); font-weight: 600; }
+.press-tile { display: grid; place-items: center; gap: 10px; padding: 22px; border-radius: 18px; background: var(--oc-midnight); }
+.press-tile small { color: var(--oc-n-400); font-size: 12px; }
+.press-tile .r-stop { width: 260px; }
+.lbl { font: 600 12px var(--oc-font-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--oc-n-500); margin: 6px 0 -4px; }
+
+/* ---- Phone ------------------------------------------------------------------ */
+.phone-wrap { width: calc(418px * var(--fit, 1)); height: calc(872px * var(--fit, 1)); }
+.phone { width: 418px; height: 872px; padding: 14px; border-radius: 62px; background: var(--oc-n-950); box-shadow: 0 0 0 2px var(--oc-n-700), 0 30px 80px -20px rgb(22 20 46 / .45); transform: scale(var(--fit, 1)); transform-origin: 0 0; }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; background: var(--oc-bg); isolation: isolate; }
+.screen::after { content: ""; position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; border-radius: 20px; background: #000; z-index: 100; }
+.screen .ocs { position: absolute; }
+
+/* App theme inside the phone (sets --oc-bg, which is also where the overlays land). */
+.screen[data-theme=light] { --oc-text: var(--oc-midnight); --oc-accent-text: var(--oc-cue-strong); }
+.screen[data-theme=dark] { --oc-text: var(--oc-paper); --oc-accent-text: var(--oc-cue); }
+.screen[data-theme=light] { --oc-bg: var(--oc-paper); --s: #fff; --s2: var(--oc-n-50); --t: var(--oc-midnight); --m: var(--oc-n-600); --b: var(--oc-n-100); }
+.screen[data-theme=dark] { --oc-bg: var(--oc-n-950); --s: var(--oc-midnight); --s2: var(--oc-n-800); --t: var(--oc-paper); --m: var(--oc-n-400); --b: var(--oc-n-800); }
+
+/* ---- Mock Today (what the alarm hands over to) ---------------------------- */
+.app { position: absolute; inset: 0; padding: 62px 20px 0; background: var(--oc-bg); color: var(--t); }
+.a-date { margin: 0; color: var(--m); font-size: 14px; }
+.app h2 { margin: 0 0 16px; font: 600 34px/1.1 var(--oc-font-display); letter-spacing: -.02em; }
+.a-next { display: grid; gap: 2px; padding: 14px 16px; border-radius: 20px; background: var(--s); box-shadow: var(--oc-shadow); border-left: 4px solid var(--oc-cue); }
+.a-chip { justify-self: start; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px; background: rgb(255 79 26 / .14); color: var(--oc-cue-strong); font-size: 12px; font-weight: 600; }
+.screen[data-theme=dark] .a-chip { color: var(--oc-cue); }
+.a-next b { font: 600 18px var(--oc-font-display); }
+.a-next span:last-child, .a-list span { color: var(--m); font-size: 13px; font-variant-numeric: tabular-nums; }
+.a-list { list-style: none; margin: 14px 0 0; padding: 0; border-radius: 20px; background: var(--s); box-shadow: var(--oc-shadow); }
+.a-list li { display: grid; gap: 1px; padding: 12px 16px 12px 30px; position: relative; border-top: 1px solid var(--b); }
+.a-list li:first-child { border-top: 0; }
+.a-list li::before { content: ""; position: absolute; left: 14px; top: 13px; bottom: 13px; width: 4px; border-radius: 4px; background: var(--c); }
+.a-list b { font-weight: 600; font-size: 15px; }
+.a-sub { margin: 20px 0 8px; font: 600 18px var(--oc-font-display); }
+.a-task { display: flex; align-items: center; gap: 12px; padding: 11px 16px; margin-bottom: 8px; border-radius: 16px; background: var(--s); font-size: 15px; }
+.a-task i { width: 20px; height: 20px; border-radius: 7px; border: 2px solid var(--m); }
+.a-task.is-done { color: var(--m); text-decoration: line-through; }
+.a-task.is-done i { background: var(--oc-cue); border-color: var(--oc-cue); }
+.a-tabs { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 10px 8px 28px; background: var(--s); border-top: 1px solid var(--b); }
+.a-tabs span { display: grid; justify-items: center; gap: 3px; font-size: 10.5px; color: var(--m); }
+.a-tabs span.on { color: var(--oc-cue-strong); }
+.screen[data-theme=dark] .a-tabs span.on { color: var(--oc-cue); }
+.a-tabs svg { width: 24px; height: 24px; }
+.ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Mock ringing screen (same look as RingingPage) ----------------------- */
+.ring { position: absolute; inset: 0; overflow: hidden; color: var(--oc-paper); background: linear-gradient(180deg, var(--oc-n-950) 0%, var(--oc-midnight) 55%, #2A1630 100%); }
+.r-glow { position: absolute; left: 50%; bottom: -55vmax; width: 120vmax; height: 120vmax; margin-left: -60vmax; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--oc-cue) 75%, transparent) 0%, color-mix(in srgb, var(--oc-dawn) 35%, transparent) 30%, transparent 62%); opacity: .85; }
+.r-stars { position: absolute; inset: 0 0 45% 0; background-image: radial-gradient(1.5px 1.5px at 12% 18%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1px 1px at 28% 8%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 46% 26%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1px 1px at 63% 12%, var(--oc-paper) 50%, transparent 51%), radial-gradient(2px 2px at 82% 22%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1px 1px at 90% 6%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1.5px 1.5px at 7% 40%, var(--oc-paper) 50%, transparent 51%), radial-gradient(1px 1px at 74% 38%, var(--oc-paper) 50%, transparent 51%); opacity: .55; }
+.r-date { position: absolute; top: 74px; width: 100%; margin: 0; text-align: center; color: rgb(247 245 240 / .7); font-size: 16px; }
+.r-bell { position: absolute; left: 50%; top: 285px; width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+.r-ripples, .r-ripples i { position: absolute; inset: 0; border-radius: 50%; }
+.r-ripples i { border: 2px solid color-mix(in srgb, var(--oc-cue) 80%, transparent); opacity: 0; animation: r-ripple 2.4s calc(var(--d, 0) * .8s) cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes r-ripple { from { transform: scale(1); opacity: .7; } to { transform: scale(2.6); opacity: 0; } }
+.r-disc { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--oc-cue); color: var(--oc-midnight); --oc-icon-accent: currentColor; }
+.r-clock { position: absolute; top: 352px; width: 100%; margin: 0; text-align: center; font: 600 94px/.95 var(--oc-font-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.r-title { position: absolute; top: 468px; left: 50%; margin: 0; padding: 8px 18px; transform: translateX(-50%); border-radius: 99px; background: rgb(247 245 240 / .12); font-size: 20px; font-weight: 600; white-space: nowrap; }
+.r-title.ocs-quiet-fade { translate: -50% 0; transform: none; }
+.r-actions { position: absolute; left: 20px; right: 20px; bottom: 40px; display: grid; gap: 12px; }
+.r-snooze, .r-stop { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; border: 0; border-radius: 99px; font: 600 20px var(--oc-font-ui); cursor: pointer; }
+.r-snooze { background: rgb(247 245 240 / .14); color: var(--oc-paper); }
+.r-stop { min-height: 76px; background: var(--oc-cue); color: var(--oc-midnight); box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--oc-cue) 70%, transparent); }
+.r-snooze svg, .r-stop svg.ico { width: 26px; height: 26px; }
+
+/* ---- Render mode (GIFs): just the screen, 1:1 ------------------------------ */
+body.render { background: #000; }
+body.render .page { display: block; padding: 0; }
+body.render .panel, body.render .intro { display: none; }
+body.render .phone-wrap { width: 390px; height: 844px; }
+body.render .phone { padding: 0; border-radius: 0; box-shadow: none; transform: none; }
+body.render .screen { border-radius: 0; }
+body.render .screen::after { display: none; }
+
+@media (max-width: 900px) { .page { grid-template-columns: 1fr; justify-items: center; } .panel { position: static; width: 100%; max-width: 420px; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="phone-wrap"><div class="phone"><div class="screen" id="screen" data-theme="light">
+
+    <!-- What the alarm hands over to (mock Today) -->
+    <div class="app" aria-hidden="true">
+      <p class="a-date">Friday 11 December</p>
+      <h2>Today</h2>
+      <div class="a-next"><span class="a-chip">Next up · in 25 min</span><b>Standup</b><span>09:30 – 09:45 · Room 4</span></div>
+      <ul class="a-list">
+        <li style="--c: var(--oc-cal-5)"><b>Design review</b><span>11:00 – 12:00</span></li>
+        <li style="--c: var(--oc-cal-3)"><b>Lunch with Sam</b><span>12:30 – 13:30</span></li>
+        <li style="--c: var(--oc-cal-8)"><b>Gym</b><span>18:00 – 19:00</span></li>
+      </ul>
+      <h3 class="a-sub">Plan</h3>
+      <div class="a-task"><i></i>Send the sprint notes</div>
+      <div class="a-task is-done"><i></i>Book the dentist</div>
+      <nav class="a-tabs">
+        <span class="on"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="4"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><circle cx="12" cy="15" r="2.4" fill="currentColor" stroke="none"/></svg>Today</span>
+        <span><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="4"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Calendar</span>
+        <span><svg class="ico" viewBox="0 0 24 24"><path d="M15.5 4.5h1a3 3 0 0 1 3 3V18a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3h1"/><rect x="8.5" y="2.5" width="7" height="4" rx="1.5"/><path d="M8.5 12.25l2.1 2.1 4.4-4.4M9 17.5h6"/></svg>Plan</span>
+        <span><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M3.2 7.3a3.4 3.4 0 0 1 4-4M20.8 7.3a3.4 3.4 0 0 0-4-4"/><path d="M7.3 19.3 5.8 21M16.7 19.3l1.5 1.7"/><path d="M12 10.5v3l2.5 2.5"/></svg>Alarms</span>
+        <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</span>
+      </nav>
+    </div>
+
+    <!-- The ringing screen (mock of RingingPage). On Stop it gets .ocs-stopping. -->
+    <div class="ring" id="ring">
+      <div class="r-stars"></div>
+      <div class="r-glow"></div>
+      <p class="r-date ocs-quiet-fade">Friday 11 December</p>
+      <div class="r-bell">
+        <span class="r-ripples ocs-quiet-collapse"><i></i><i style="--d: 1"></i><i style="--d: 2"></i></span>
+        <span class="r-disc"><span class="ocs-quiet-collapse" style="display: grid">
+          <svg class="oc-anim is-looping" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="oca-ar-body"><circle cx="12" cy="13.5" r="7"/><path d="M7.3 19.3 5.8 21M16.7 19.3l1.5 1.7"/><path d="M12 10.5v3l2.5 2.5"/></g><path class="oca-ar-bl" d="M3.2 7.3a3.4 3.4 0 0 1 4-4"/><path class="oca-ar-br" d="M20.8 7.3a3.4 3.4 0 0 0-4-4"/><path class="oca-ar-wl" d="M1.6 11a7.6 7.6 0 0 0 0 5" style="stroke: var(--oc-icon-accent, currentColor)"/><path class="oca-ar-wr" d="M22.4 11a7.6 7.6 0 0 1 0 5" style="stroke: var(--oc-icon-accent, currentColor)"/></svg>
+        </span></span>
+      </div>
+      <h1 class="r-clock ocs-quiet-fade" id="clock">07:00</h1>
+      <p class="r-title ocs-quiet-fade">Wake up</p>
+      <div class="r-actions">
+        <button type="button" class="r-snooze ocs-quiet-fade"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 11.5h7l-7 9h7M14 4h6l-6 7h6"/></svg>Snooze 9 min</button>
+        <!-- press: the Stop button -->
+        <button type="button" class="r-stop ocs-press" id="stop">
+          <span class="ocs-press-label"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M3.2 7.3a3.4 3.4 0 0 1 4-4M20.8 7.3a3.4 3.4 0 0 0-4-4"/><path d="M7.3 19.3 5.8 21M16.7 19.3l1.5 1.7"/><path d="M3 3l18 18"/></svg>Stop</span>
+          <svg class="ocs-press-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9" pathLength="1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== greeting =========================================================== -->
+    <div class="ocs ocs-greeting is-morning" id="ov-greeting" aria-hidden="true">
+      <div class="ocs-sky ocs-sky--night"></div>
+      <div class="ocs-glow"></div>
+      <div class="ocs-sky ocs-sky--day"></div>
+      <div class="ocs-stars"></div>
+      <svg class="ocs-scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <path id="ocs-spark" d="M0-7.5c.7 4.5 3 6.8 7.5 7.5-4.5.7-6.8 3-7.5 7.5-.7-4.5-3-6.8-7.5-7.5 4.5-.7 6.8-3 7.5-7.5Z"/>
+          <mask id="ocs-moon" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="4400" height="4800">
+            <rect x="-2000" y="-2000" width="4400" height="4800" fill="#fff"/>
+            <circle class="ocs-g-bite" cx="195" cy="285" r="40" fill="#000"/>
+          </mask>
+        </defs>
+        <g class="ocs-g-sparks">
+          <g transform="translate(58 128) scale(1.5)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 0"/></g>
+          <g transform="translate(326 104) scale(1.15)"><use class="ocs-g-spark is-warm" href="#ocs-spark" style="--i: 1"/></g>
+          <g transform="translate(152 74) scale(.7)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 2"/></g>
+          <g transform="translate(306 214) scale(.8)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 3"/></g>
+          <g transform="translate(84 250) scale(.9)"><use class="ocs-g-spark is-warm" href="#ocs-spark" style="--i: 4"/></g>
+          <g transform="translate(352 352) scale(1.1)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 5"/></g>
+          <g transform="translate(38 400) scale(.75)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 6"/></g>
+        </g>
+        <path class="ocs-g-shoot" d="M348 58 L236 146" pathLength="1"/>
+        <g class="ocs-g-pose">
+          <g class="ocs-g-halos"><circle class="ocs-g-halo" cx="195" cy="285" r="58" style="--i: 0"/><circle class="ocs-g-halo" cx="195" cy="285" r="78" style="--i: 1"/></g>
+          <g class="ocs-g-rays"><path style="--i: 0" d="M195 228L195 214" pathLength="1"/><path style="--i: 1" d="M224.5 233.9L228.5 227" pathLength="1"/><path style="--i: 2" d="M244.4 256.5L256.5 249.5" pathLength="1"/><path style="--i: 3" d="M254 285L262 285" pathLength="1"/><path style="--i: 4" d="M244.4 313.5L256.5 320.5" pathLength="1"/><path style="--i: 5" d="M224.5 336.1L228.5 343" pathLength="1"/><path style="--i: 6" d="M195 342L195 356" pathLength="1"/><path style="--i: 7" d="M165.5 336.1L161.5 343" pathLength="1"/><path style="--i: 8" d="M145.6 313.5L133.5 320.5" pathLength="1"/><path style="--i: 9" d="M136 285L128 285" pathLength="1"/><path style="--i: 10" d="M145.6 256.5L133.5 249.5" pathLength="1"/><path style="--i: 11" d="M165.5 233.9L161.5 227" pathLength="1"/></g>
+        </g>
+        <g class="ocs-g-orb"><g class="ocs-g-pop"><circle class="ocs-g-disc" cx="195" cy="285" r="42" mask="url(#ocs-moon)"/></g></g>
+        <g class="ocs-g-clouds">
+          <g transform="translate(62 322)"><g class="ocs-g-cloud" style="--i: 0; --dx: -50"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+          <g transform="translate(318 196) scale(.8)"><g class="ocs-g-cloud" style="--i: 1; --dx: 50"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+          <g transform="translate(316 470) scale(.6)"><g class="ocs-g-cloud is-extra" style="--i: 2; --dx: 40"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+        </g>
+        <g class="ocs-g-birds">
+          <g transform="translate(88 358) scale(1.3)"><g class="ocs-g-bird" style="--i: 0"><path d="M-9 0q4.5-6 9 0q4.5-6 9 0"/></g></g>
+          <g transform="translate(120 338) scale(.95)"><g class="ocs-g-bird" style="--i: 1"><path d="M-9 0q4.5-6 9 0q4.5-6 9 0"/></g></g>
+        </g>
+        <g class="ocs-g-hills">
+          <path class="ocs-g-hill" d="M-900 520C-620 480-380 420-140 452C20 474 110 512 200 508C300 504 370 462 480 444C700 410 960 450 1290 500V1600H-900Z"/>
+          <path class="ocs-g-hill" d="M-900 560C-560 520-260 470-20 540C100 576 160 600 230 598C300 596 360 556 460 526C640 474 920 500 1290 560V1600H-900Z"/>
+          <path class="ocs-g-hill" d="M-900 700C-560 720-300 600-40 640C80 660 150 686 240 680C330 674 380 640 470 628C680 600 940 640 1290 680V1600H-900Z"/>
+        </g>
+        <text class="ocs-title ocs-g-title" x="195" y="740">Good morning</text>
+        <text class="ocs-sub ocs-g-sub" x="195" y="776">Friday 11 December</text>
+        <g class="ocs-g-pose"><circle class="ocs-g-exit" cx="195" cy="285" r="42"/></g>
+      </svg>
+    </div>
+
+    <!-- ===== hush =============================================================== -->
+    <div class="ocs ocs-hush" id="ov-hush" aria-hidden="true">
+      <div class="ocs-sky ocs-sky--night"></div>
+      <div class="ocs-glow"></div>
+      <div class="ocs-stars"></div>
+      <svg class="ocs-scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid meet">
+        <circle class="ocs-h-bell" cx="195" cy="285" r="42"/>
+        <!-- The symbol, placed so that today (the hand's start, 127.6 139.4) sits on the bell (195 285). -->
+        <svg class="ocs-h-logo" x="85.4" y="165.2" width="220" height="220" viewBox="0 0 256 256">
+          <g class="ocs-h-pop"><g class="ocs-h-zoom">
+            <path class="ocs-h-wave is-l" style="--i: 0" d="M10 40A44 44 0 0 1 32 1.9"/>
+            <path class="ocs-h-wave is-l" style="--i: 1" d="M-9.8 34.4A64 64 0 0 1 17.3-12.4"/>
+            <path class="ocs-h-wave is-r" style="--i: 0" d="M246 40A44 44 0 0 0 224 1.9"/>
+            <path class="ocs-h-wave is-r" style="--i: 1" d="M265.8 34.4A64 64 0 0 0 238.7-12.4"/>
+            <path class="ocs-h-page" d="M144.62 217.38H91.62A54 54 0 0 1 37.62 163.38V91.38A54 54 0 0 1 91.62 37.38H163.62A54 54 0 0 1 217.62 91.38V163.38A11 11 0 0 1 195.62 163.38V101.38A14 14 0 0 0 181.62 87.38H73.62A14 14 0 0 0 59.62 101.38V163.38A32 32 0 0 0 91.62 195.38H144.62A11 11 0 0 1 144.62 217.38Z"/>
+            <path class="ocs-h-c" style="--i: 0" d="M86.62 161.38H96.62A5 5 0 0 1 101.62 166.38V176.38A5 5 0 0 1 96.62 181.38H86.62A5 5 0 0 1 81.62 176.38V166.38A5 5 0 0 1 86.62 161.38Z"/>
+            <path class="ocs-h-c" style="--i: 1" d="M86.62 129.38H96.62A5 5 0 0 1 101.62 134.38V144.38A5 5 0 0 1 96.62 149.38H86.62A5 5 0 0 1 81.62 144.38V134.38A5 5 0 0 1 86.62 129.38Z"/>
+            <path class="ocs-h-c" style="--i: 2" d="M86.62 97.38H96.62A5 5 0 0 1 101.62 102.38V112.38A5 5 0 0 1 96.62 117.38H86.62A5 5 0 0 1 81.62 112.38V102.38A5 5 0 0 1 86.62 97.38Z"/>
+            <path class="ocs-h-c" style="--i: 3" d="M122.62 97.38H132.62A5 5 0 0 1 137.62 102.38V112.38A5 5 0 0 1 132.62 117.38H122.62A5 5 0 0 1 117.62 112.38V102.38A5 5 0 0 1 122.62 97.38Z"/>
+            <path class="ocs-h-c" style="--i: 4" d="M158.62 97.38H168.62A5 5 0 0 1 173.62 102.38V112.38A5 5 0 0 1 168.62 117.38H158.62A5 5 0 0 1 153.62 112.38V102.38A5 5 0 0 1 158.62 97.38Z"/>
+            <path class="ocs-h-hand" d="M119.85 147.15L211.85 239.15A11 11 0 0 0 227.4 223.6L135.4 131.6A11 11 0 0 0 119.85 147.15Z"/>
+            <path class="ocs-h-today" d="M122.62 129.38H132.62A5 5 0 0 1 137.62 134.38V144.38A5 5 0 0 1 132.62 149.38H122.62A5 5 0 0 1 117.62 144.38V134.38A5 5 0 0 1 122.62 129.38Z"/>
+            <path class="ocs-h-bl" d="M77.47 22.55A29 29 0 0 0 30.55 56.64Z"/>
+            <path class="ocs-h-br" d="M224.7 56.64A29 29 0 0 0 177.78 22.55Z"/>
+          </g></g>
+        </svg>
+        <text class="ocs-title ocs-h-title" x="195" y="462">Alarm off</text>
+        <text class="ocs-sub ocs-h-sub" x="195" y="496">07:00 · Wake up</text>
+      </svg>
+    </div>
+
+    <!-- ===== tear-off =========================================================== -->
+    <div class="ocs ocs-tear" id="ov-tear" aria-hidden="true">
+      <div class="ocs-t-page">
+        <p class="ocs-t-day">11</p>
+        <p class="ocs-t-month">December</p>
+        <p class="ocs-t-note">First up · Standup 09:30</p>
+      </div>
+      <div class="ocs-t-shade"></div>
+      <div class="ocs-t-sheet">
+        <div class="ocs-sky ocs-sky--night"></div>
+        <div class="ocs-glow"></div>
+        <div class="ocs-stars"></div>
+        <span class="ocs-t-disc"></span>
+        <span class="ocs-t-sheen"></span>
+      </div>
+      <div class="ocs-t-strip"><p class="ocs-t-dow">Friday</p><i class="ocs-t-ring"></i><i class="ocs-t-ring"></i><i class="ocs-t-perf"></i></div>
+    </div>
+
+  </div></div></div>
+
+  <aside class="panel">
+    <div class="intro">
+      <h1>Stop-alarm motion</h1>
+      <p>What plays when you stop an alarm. Press <b>Stop</b> on the phone, or pick one below. CSS only, brand tokens only.</p>
+    </div>
+    <button class="pick" data-anim="greeting" aria-pressed="true"><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2.5v2M4.6 6.6l1.4 1.4M19.4 6.6 18 8M2.5 14h2M19.5 14h2M7 18a5 5 0 0 1 10 0M3 21h18"/></svg></span><b>Greeting</b><small>Sunrise, sun or moon for the time of day. The orb swallows the screen.</small></button>
+    <button class="pick" data-anim="hush" aria-pressed="false"><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M3.2 7.3a3.4 3.4 0 0 1 4-4M20.8 7.3a3.4 3.4 0 0 0-4-4"/><circle cx="12" cy="13.5" r="7"/><path d="M12 10.5v3l2.5 2.5"/></svg></span><b>Hush</b><small>The logo's bells ring out and go quiet, then we fly into today.</small></button>
+    <button class="pick" data-anim="tear" aria-pressed="false"><span class="ic"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="4"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M10.5 13.5 12.5 12v6"/></svg></span><b>Tear-off</b><small>The ringing screen is a calendar page: it flips away and today’s page is underneath.</small></button>
+    <div class="row" id="tod-row"><span>Time of day</span><div class="seg" id="tod"><button data-v="morning" aria-pressed="true">Morning</button><button data-v="afternoon" aria-pressed="false">Afternoon</button><button data-v="evening" aria-pressed="false">Evening</button></div></div>
+    <div class="row"><span>App theme</span><div class="seg" id="theme"><button data-v="light" aria-pressed="true">Light</button><button data-v="dark" aria-pressed="false">Dark</button></div></div>
+    <div class="row"><span>Speed</span><div class="seg" id="speed"><button data-v="1" aria-pressed="true">1×</button><button data-v=".25" aria-pressed="false">¼×</button></div></div>
+    <div class="row"><button class="go" id="play">Stop the alarm</button><button class="ghost" id="again">Ring again</button></div>
+    <div class="row"><span>Scrub</span><input class="scrub" id="scrub" type="range" min="0" max="3500" step="10" value="0" style="flex: 1"></div>
+    <ul class="beats" id="beats"></ul>
+    <p class="lbl">Press, on its own</p>
+    <div class="press-tile">
+      <button type="button" class="r-stop ocs-press" id="stop-solo">
+        <span class="ocs-press-label"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M3.2 7.3a3.4 3.4 0 0 1 4-4M20.8 7.3a3.4 3.4 0 0 0-4-4"/><path d="M7.3 19.3 5.8 21M16.7 19.3l1.5 1.7"/><path d="M3 3l18 18"/></svg>Stop</span>
+        <svg class="ocs-press-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9" pathLength="1"/></svg>
+      </button>
+      <small>Tap it. Plays first in every flow.</small>
+    </div>
+  </aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const screen = $('#screen'), ring = $('#ring'), stopBtn = $('#stop');
+const ovs = { greeting: $('#ov-greeting'), hush: $('#ov-hush'), tear: $('#ov-tear') };
+const qs = new URLSearchParams(location.search);
+const st = { anim: qs.get('anim') || 'greeting', tod: qs.get('tod') || 'morning', theme: qs.get('theme') || 'light', speed: 1 };
+const RENDER = qs.has('render');
+let scrubbing = RENDER;
+
+const TEXT = {
+  morning: ['Good morning', '07:00'], afternoon: ['Good afternoon', '14:30'], evening: ['Good evening', '19:45'],
+};
+const BEATS = {
+  greeting: [['0.00', 'Stop. The bell’s orange disc becomes the orb.'], ['0.50', 'It sinks into the hills; the sky turns to day.'], ['1.05', 'The sun comes up, rays draw on. Evening: it cools into a crescent moon, stars pop.'], ['1.35', 'Greeting on the hill.'], ['2.65', 'The orb swells over everything and becomes the app’s background.'], ['3.20', '<code>ocs-covered</code>: navigate underneath.'], ['3.45', '<code>ocs-done</code>.']],
+  hush: [['0.40', 'The bell gives way to the OnCue symbol, still ringing.'], ['0.45', 'The bells ring out and fall silent; the waves fold back in.'], ['1.00', 'The hand sweeps an hour; the day cells tick in order.'], ['1.55', 'Today’s cell pops in, where the hand starts.'], ['1.85', 'We fly into today’s cell.'], ['2.45', '<code>ocs-covered</code>.'], ['2.70', '<code>ocs-done</code>.']],
+  tear: [['0.55', 'A Cue Orange binding strip drops in; the perforation draws.'], ['0.96', 'A tug on the page.'], ['1.12', 'The night page, alarm and all, flips away over the binding.'], ['1.35', 'Today’s page: weekday on the strip, the day number lands, first event.'], ['1.80', '<code>ocs-covered</code>: navigate underneath.'], ['2.30', 'The strip lifts; the page cross-fades into Today.'], ['2.70', '<code>ocs-done</code>.']],
+};
+
+function sync() {
+  screen.dataset.theme = st.theme;
+  const g = ovs.greeting;
+  g.classList.remove('is-morning', 'is-afternoon', 'is-evening');
+  g.classList.add('is-' + st.tod);
+  g.querySelector('.ocs-g-title').textContent = TEXT[st.tod][0];
+  $('#clock').textContent = TEXT[st.tod][1];
+  ovs.hush.querySelector('.ocs-h-sub').textContent = TEXT[st.tod][1] + ' · Wake up';
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.anim === st.anim));
+  for (const [id, key] of [['#tod', 'tod'], ['#theme', 'theme'], ['#speed', 'speed']])
+    document.querySelectorAll(id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v == st[key]));
+  $('#tod-row').style.opacity = st.anim === 'greeting' ? 1 : .4;
+  $('#beats').innerHTML = BEATS[st.anim].map(([t, s]) => `<li><b>${t}s</b><span>${s}</span></li>`).join('');
+  const covered = parseFloat(getComputedStyle(ovs[st.anim]).getPropertyValue('--ocs-covered')) * 1000;
+  $('#scrub').max = Math.round(covered + 400);
+}
+
+function reset() {
+  for (const o of Object.values(ovs)) { o.classList.remove('is-playing'); o.style.visibility = ''; }
+  stopBtn.classList.remove('is-playing');
+  ring.classList.remove('ocs-stopping');
+  ring.style.visibility = '';
+  void screen.offsetWidth; // restart CSS animations
+}
+
+function start() {
+  ring.classList.add('ocs-stopping');
+  stopBtn.classList.add('is-playing');
+  ovs[st.anim].classList.add('is-playing');
+}
+
+function play() {
+  scrubbing = false;
+  for (const a of document.getAnimations()) a.play();
+  reset(); sync(); start();
+  if (st.speed != 1) for (const a of document.getAnimations()) a.playbackRate = st.speed;
+}
+
+for (const o of Object.values(ovs)) o.addEventListener('animationend', e => {
+  if (scrubbing || e.target !== o) return;
+  if (e.animationName === 'ocs-covered') ring.style.visibility = 'hidden';   // the app navigates here
+  if (e.animationName === 'ocs-done') o.classList.remove('is-playing');     // and removes the overlay here
+});
+
+/* Seek the whole thing: t in ms, Stop pressed at `pre`. Used by the scrubber and the GIF renderer. */
+window.seek = (t, pre = 0) => {
+  scrubbing = true;
+  const playing = ovs[st.anim].classList.contains('is-playing');
+  if (t >= pre && !playing) start();
+  if (t < pre && playing) reset();
+  const covered = parseFloat(getComputedStyle(ovs[st.anim]).getPropertyValue('--ocs-covered')) * 1000;
+  for (const a of document.getAnimations()) {
+    a.pause();
+    a.currentTime = (a.animationName || '').startsWith('ocs-') ? Math.max(0, t - pre) : t;
+  }
+  ring.style.visibility = t - pre >= covered ? 'hidden' : '';
+  const ov = ovs[st.anim];
+  const done = parseFloat(getComputedStyle(ov).getPropertyValue('--ocs-done-at')) * 1000 || covered + 250;
+  ov.style.visibility = t - pre >= done ? 'hidden' : '';
+};
+
+function fit() {
+  if (RENDER) return;
+  const f = Math.min(1, (innerHeight - 64) / 872);
+  document.documentElement.style.setProperty('--fit', f.toFixed(3));
+}
+
+document.querySelectorAll('.pick').forEach(b => b.onclick = () => { st.anim = b.dataset.anim; play(); });
+for (const [id, key] of [['#tod', 'tod'], ['#theme', 'theme'], ['#speed', 'speed']])
+  document.querySelectorAll(id + ' button').forEach(b => b.onclick = () => { st[key] = key === 'speed' ? +b.dataset.v : b.dataset.v; key === 'theme' ? sync() : play(); });
+stopBtn.onclick = play; $('#play').onclick = play;
+$('#again').onclick = () => { scrubbing = false; for (const a of document.getAnimations()) a.play(); reset(); sync(); $('#scrub').value = 0; };
+$('#scrub').oninput = e => { sync(); seek(+e.target.value, 0); };
+$('#stop-solo').onclick = e => { const b = e.currentTarget; b.classList.remove('is-playing'); void b.offsetWidth; b.classList.add('is-playing'); setTimeout(() => b.classList.remove('is-playing'), 1400); };
+
+if (RENDER) document.body.classList.add('render');
+fit(); addEventListener('resize', fit);
+sync();
+</script>
+</body>
+</html>
