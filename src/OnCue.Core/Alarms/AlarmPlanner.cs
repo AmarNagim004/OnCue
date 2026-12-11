@@ -7,7 +7,7 @@ public sealed record ScheduledRing
 {
     public required Guid AlarmId { get; init; }
 
-    /// <summary>Stable key: <c>{alarmId:N}:next</c> or <c>{alarmId:N}:snooze</c>.</summary>
+    /// <summary>Stable key: <c>{alarmId:N}:next</c>, <c>{alarmId:N}:snooze</c> or <c>{alarmId:N}:check</c> (M28).</summary>
     public required string Key { get; init; }
 
     public required DateTimeOffset At { get; init; }
@@ -45,6 +45,9 @@ public sealed record ScheduledRing
     /// <summary>The ring in progress (kept going while its mission is open), not a planned one.</summary>
     public bool IsActive => Key.EndsWith(":active", StringComparison.Ordinal);
 
+    /// <summary>The ring after an unanswered wake-up check (M28).</summary>
+    public bool IsCheck => Key.EndsWith(":check", StringComparison.Ordinal);
+
     public IEnumerable<DateTimeOffset> ChainTimes()
     {
         if (Times is not null)
@@ -69,6 +72,8 @@ public sealed record ScheduledRing
     public static string MakeKey(Guid alarmId, bool snooze) => $"{alarmId:N}:{(snooze ? "snooze" : "next")}";
 
     public static string ActiveKey(Guid alarmId) => $"{alarmId:N}:active";
+
+    public static string CheckKey(Guid alarmId) => $"{alarmId:N}:check";
 }
 
 /// <summary>One iOS system alarm (AlarmKit) to schedule: a ring or one of its follow-ups.</summary>
@@ -98,6 +103,21 @@ public sealed record AlarmRuntime
 
     /// <summary>Alarm id → the ring the platform was last given (to notice one-off alarms that rang while we weren't running).</summary>
     public IReadOnlyDictionary<Guid, DateTimeOffset> Armed { get; init; } = new Dictionary<Guid, DateTimeOffset>();
+
+    /// <summary>
+    /// Wake-up checks waiting (M28): alarm id → when "Are you awake?" appears. Without an answer the alarm rings again
+    /// <see cref="WakeCheck.AnswerWithin"/> later.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, DateTimeOffset>? CheckAt { get; init; }
+
+    /// <summary>The ring in progress came after an unanswered wake-up check (the ringing screen says so).</summary>
+    public bool RingingAfterCheck { get; init; }
+
+    /// <summary>Pending checks, never null (older documents don't have them).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyDictionary<Guid, DateTimeOffset> Checks => CheckAt ?? Empty;
+
+    private static readonly IReadOnlyDictionary<Guid, DateTimeOffset> Empty = new Dictionary<Guid, DateTimeOffset>();
 
     public DateTimeOffset UpdatedAt { get; init; }
 }
@@ -154,6 +174,12 @@ public static class AlarmPlanner
             if (AlarmSchedule.NextRing(alarm, now, zone) is { } next)
             {
                 rings.Add(Ring(alarm, next, snooze: false, title, runtime));
+            }
+
+            // An unanswered wake-up check rings the alarm again (also a one-off, which turned off when it rang).
+            if (runtime.Checks.TryGetValue(alarm.Id, out var prompt) && prompt + WakeCheck.AnswerWithin > now)
+            {
+                rings.Add(Ring(alarm, prompt + WakeCheck.AnswerWithin, snooze: false, title, runtime) with { Key = ScheduledRing.CheckKey(alarm.Id) });
             }
         }
 
@@ -238,7 +264,7 @@ public static class AlarmPlanner
     public static TimeSpan RingWindow(Alarm alarm, RingStyle style) => style switch
     {
         RingStyle.NotificationChain => TimeSpan.FromMinutes(MaxChainLength),
-        RingStyle.SystemAlarms when alarm.Mission.Kind != MissionKind.None => FollowUpWindow + FollowUpSlow,
+        RingStyle.SystemAlarms when alarm.StopsInApp => FollowUpWindow + FollowUpSlow,
         _ => TimeSpan.Zero,
     };
 
@@ -431,7 +457,8 @@ public static class AlarmPlanner
             Vibrate = alarm.Vibrate,
             Vibration = VibrationPatterns.Effective(alarm.Vibrate, alarm.Vibration),
             GradualVolume = alarm.GradualVolume,
-            HasMission = alarm.Mission.Kind != MissionKind.None,
+            // A wake-up check counts too: the ring must be stopped in OnCue so it knows when to check (M28).
+            HasMission = alarm.StopsInApp,
             SnoozeMinutes = canSnooze ? alarm.Snooze.Minutes : 0,
         };
     }

@@ -46,6 +46,12 @@ public sealed record WakeUpRule
     /// <summary>Vibration pattern while <see cref="Vibrate"/> is on (<see cref="VibrationPatterns"/>). Null = Basic (M27).</summary>
     public string? Vibration { get; init; }
 
+    /// <summary>
+    /// Wake-up check minutes (M28), null = off. Only the series' last alarm gets it, and alarms with a mission (a
+    /// mission done ends the series), so a check never collides with the series' later alarms.
+    /// </summary>
+    public int? WakeCheckMinutes { get; init; }
+
     public MissionSettings Mission { get; init; } = new();
 
     /// <summary>Earlier alarms of the series stop with one tap; only the last one needs the mission.</summary>
@@ -122,6 +128,8 @@ public enum WakeUpEdits
     GradualVolume = 32,
     Snooze = 64,
     Mission = 128,
+    /// <summary>The wake-up check (M28).</summary>
+    WakeCheck = 256,
 }
 
 /// <summary>Marks an <see cref="Alarm"/> as made by a wake-up rule, and links it to its slot and event.</summary>

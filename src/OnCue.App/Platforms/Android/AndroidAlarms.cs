@@ -17,7 +17,7 @@ namespace OnCue;
 /// plays the sound with alarm audio attributes and posts a full-screen notification that opens the ringing screen
 /// over the lock screen. Ring details travel in the intent, so the sound starts before any .NET UI is up.
 /// </summary>
-internal sealed class AndroidAlarmScheduler(INotificationScheduler notifications) : IAlarmScheduler
+internal sealed partial class AndroidAlarmScheduler(INotificationScheduler notifications) : IAlarmScheduler
 {
     public const string ActionRing = "com.oncue.app.ALARM_RING";
     private const string PrefsName = "oncue_alarms";

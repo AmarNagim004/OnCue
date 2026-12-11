@@ -6,6 +6,7 @@ using OnCue.Core.Storage;
 using OnCue.Services;
 using OnCue.UI;
 using Plugin.LocalNotification;
+using Plugin.LocalNotification.EventArgs;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace OnCue;
@@ -88,6 +89,11 @@ internal sealed class NotificationBridge : IMauiInitializeService
     {
         LocalNotificationCenter.Current.NotificationActionTapped += e =>
         {
+            if (TryConfirmAwake(services, e))
+            {
+                return;
+            }
+
             if (!TryRing(services, e.Request?.ReturningData))
             {
                 MauiNotificationScheduler.OnActionTapped(services, e);
@@ -95,6 +101,26 @@ internal sealed class NotificationBridge : IMauiInitializeService
         };
         // iOS: an alarm notification arriving while the app is open rings in the app straight away.
         LocalNotificationCenter.Current.NotificationReceived += e => TryRing(services, e.Request?.ReturningData);
+    }
+
+    /// <summary>
+    /// iOS wake-up checks carry <c>wakecheck:{id}</c> (M28): "I'm awake" answers it; tapping the notification just opens
+    /// OnCue, which asks again in the app.
+    /// </summary>
+    private static bool TryConfirmAwake(IServiceProvider services, NotificationActionEventArgs e)
+    {
+        if (e.Request?.ReturningData is not { } data || !data.StartsWith("wakecheck:", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (e.ActionId == MauiNotificationScheduler.ActionAwake && Guid.TryParse(data[10..], out var id)
+            && services.GetService<OnCue.Core.Alarms.AlarmService>() is { } alarms)
+        {
+            _ = alarms.ConfirmAwakeAsync(id);
+        }
+
+        return true;
     }
 
     /// <summary>iOS alarm chain notifications carry <c>alarm:{id}</c>: tapping one (or receiving it in the app) rings.</summary>

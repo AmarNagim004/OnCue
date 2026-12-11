@@ -199,6 +199,25 @@
   font-size: var(--text-title3);
 }
 
+.ring-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 340px;
+  margin: var(--space-3) auto 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--oc-paper) 8%, transparent);
+  color: var(--ring-muted);
+  font-size: var(--text-subhead);
+  text-align: start;
+}
+
+.ring-check strong {
+  color: var(--ring-text);
+  font-weight: var(--weight-semibold);
+}
+
 .ring-actions {
   display: flex;
   flex-direction: column;
@@ -286,6 +305,11 @@
 }
 
 /* ---- Done: a pop, a check and a little confetti ---- */
+/* Stopped: nothing rings any more, so app sheets (the wake-up check, M28) may come over it; it still covers nav and +. */
+.ring.is-done {
+  z-index: calc(var(--z-sheet, 40) - 1);
+}
+
 .ring.is-done .ring-glow {
   animation: ring-breathe 3.2s ease-in-out infinite alternate;
 }

@@ -1,0 +1,96 @@
+@implements IDisposable
+@inject OnCue.Core.Alarms.AlarmService Alarms
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IHaptics Haptics
+@inject TimeProvider Clock
+@*
+    Wake-up check (M28) while OnCue is in front: "Are you awake?" with a countdown to the ring again. The phone's own
+    notification asks the same when OnCue isn't in front; answering either ends the check. It can't be swiped away:
+    answer it, or let the alarm ring again.
+*@
+<OcSheet IsOpen="_check is not null" Title="@L["Check_Title"]" FitContent Dismissible="false">
+    @if (_check is { } check)
+    {
+        <div class="appear-on-top wake-check">
+            <span class="appear-on-top-icon" aria-hidden="true"><OcAnimatedIcon Name="alarm-ring" Size="32" Loop="true" /></span>
+            <p>@L["Check_Body", Alarms.TitleOf(check.Alarm)]</p>
+            <p class="wake-check-left" aria-live="polite">@L["Check_RingsIn", Left(check.RingsAt)]</p>
+            <div class="appear-on-top-actions">
+                <OcButton OnClick="ConfirmAsync">@L["Check_Awake"]</OcButton>
+            </div>
+        </div>
+    }
+</OcSheet>
+
+@code {
+    private (OnCue.Core.Alarms.Alarm Alarm, DateTimeOffset RingsAt)? _check;
+    private ITimer? _timer;
+
+    protected override void OnInitialized()
+    {
+        Alarms.Changed += OnChanged;
+        Alarms.AwakeConfirmed += OnConfirmed;
+        _timer = Clock.CreateTimer(_ => InvokeAsync(Refresh), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void OnChanged() => InvokeAsync(Refresh);
+
+    /// <summary>"1:47": ticks every second, so the time running out is plain.</summary>
+    private string Left(DateTimeOffset ringsAt)
+    {
+        var left = ringsAt - Clock.GetUtcNow();
+        if (left < TimeSpan.Zero)
+        {
+            left = TimeSpan.Zero;
+        }
+
+        return $"{(int)left.TotalMinutes}:{left.Seconds:00}";
+    }
+
+    private void Refresh()
+    {
+        // A ringing alarm is already the louder question; onboarding keeps its screen. The ringing page's
+        // "stopped" state is where you're most likely to still be, so the sheet does show there.
+        var path = Nav.ToBaseRelativePath(Nav.Uri);
+        var check = Alarms.Current is not null || path.StartsWith("welcome", StringComparison.Ordinal)
+            ? null
+            : Alarms.OpenCheck();
+        if (check is null && _check is null)
+        {
+            return; // nothing to show: no re-render every second
+        }
+
+        if (check is not null && check?.Alarm.Id != _check?.Alarm.Id)
+        {
+            Haptics.Play(HapticKind.Impact);
+        }
+
+        _check = check;
+        StateHasChanged();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (_check is { } check)
+        {
+            Haptics.Play(HapticKind.Success);
+            _check = null;
+            await Alarms.ConfirmAwakeAsync(check.Alarm.Id);
+        }
+    }
+
+    private void OnConfirmed(Guid _) => InvokeAsync(() =>
+    {
+        _check = null;
+        Toasts.Show(L["Check_Confirmed"], ToastKind.Success);
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Alarms.Changed -= OnChanged;
+        Alarms.AwakeConfirmed -= OnConfirmed;
+        _timer?.Dispose();
+    }
+}

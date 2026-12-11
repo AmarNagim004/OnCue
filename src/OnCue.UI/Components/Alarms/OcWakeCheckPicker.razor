@@ -1,0 +1,28 @@
+@using OnCue.Core.Alarms
+@* Wake-up check (M28): on or off, and how many minutes after the stop OnCue asks "Are you awake?". *@
+<OcListGroup Header="@L["Alarm_WakeCheck"]" Info="@(Info ?? L["Alarm_WakeCheckInfo"])">
+    <OcListRow Icon="alarm-check" IconTone="Tone.Neutral" Title="@L["Alarm_WakeCheckOn"]" Chevron="false">
+        <Trailing><OcToggle Checked="Value is > 0" CheckedChanged="v => ValueChanged.InvokeAsync(v ? WakeCheck.DefaultMinutes : null)" AriaLabel="@L["Alarm_WakeCheckOn"]" /></Trailing>
+    </OcListRow>
+    @if (Value is > 0 and var minutes)
+    {
+        <div class="oc-list-field">
+            <p class="oc-field-label">@L["Alarm_WakeCheckAfter"]</p>
+            <OcSegmented TValue="int" Options="_minutes" Value="minutes" ValueChanged="v => ValueChanged.InvokeAsync(v)" Block Label="@L["Alarm_WakeCheckAfter"]" />
+        </div>
+    }
+</OcListGroup>
+
+@code {
+    private SegmentOption<int>[] _minutes = [];
+
+    /// <summary>Minutes after the stop; null = off.</summary>
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public EventCallback<int?> ValueChanged { get; set; }
+
+    /// <summary>The i's text; null = the alarm explanation.</summary>
+    [Parameter] public string? Info { get; set; }
+
+    protected override void OnInitialized() =>
+        _minutes = WakeCheck.Choices.Select(m => new SegmentOption<int>(m, L["Duration_Minutes", m])).ToArray();
+}

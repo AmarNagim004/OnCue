@@ -129,6 +129,9 @@ else
 
     <OcSnoozePicker Value="r.Snooze" ValueChanged="v => Change(x => x with { Snooze = v })" Info="@L["WakeRule_SnoozeHint"]" />
 
+    <OcWakeCheckPicker Value="r.WakeCheckMinutes" ValueChanged="v => Change(x => x with { WakeCheckMinutes = v })"
+                       Info="@($"{L["Alarm_WakeCheckInfo"]} {L["WakeRule_WakeCheckHint"]}")" />
+
     <OcListGroup>
         <div class="oc-list-field">
             <OcTextField Label="@L["WakeRule_Name"]" Value="@r.Name" ValueChanged="v => Change(x => x with { Name = v })" Placeholder="@L["WakeRule_NamePlaceholder"]" EnterKeyHint="done" />

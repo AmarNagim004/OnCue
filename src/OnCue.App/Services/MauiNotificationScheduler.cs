@@ -23,6 +23,9 @@ internal sealed class MauiNotificationScheduler : INotificationScheduler
     public const int ActionGotIt = 102;
     public const int ActionOpen = 103;
 
+    /// <summary>"I'm awake" on an iOS wake-up check (M28; category <see cref="NotificationCategoryType.Alarm"/>).</summary>
+    public const int ActionAwake = 104;
+
     private const string AskedKey = "oncue.notifications.asked";
 
     /// <summary>
@@ -58,6 +61,18 @@ internal sealed class MauiNotificationScheduler : INotificationScheduler
                 },
             ],
         });
+        config.AddCategory(new NotificationCategory(NotificationCategoryType.Alarm)
+        {
+            ActionList =
+            [
+                new NotificationAction(ActionAwake)
+                {
+                    Title = Strings.Get("Check_Awake"),
+                    Android = { LaunchAppWhenTapped = false },
+                    Apple = { Action = AppleActionType.None },
+                },
+            ],
+        });
         config.AddAndroid(android =>
         {
             android.AddChannel(new AndroidNotificationChannelRequest
@@ -83,6 +98,7 @@ internal sealed class MauiNotificationScheduler : INotificationScheduler
     public static void OnActionTapped(IServiceProvider services, NotificationActionEventArgs e)
     {
         if (e.Request?.ReturningData is not { Length: > 0 } data || data.StartsWith("alarm:", StringComparison.Ordinal)
+            || data.StartsWith("wakecheck:", StringComparison.Ordinal)
             || services.GetService<ReminderService>() is not { } reminders)
         {
             return;

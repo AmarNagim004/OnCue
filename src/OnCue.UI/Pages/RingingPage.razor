@@ -36,6 +36,10 @@
             {
                 <span class="ring-badge">@L["Ring_Test"]</span>
             }
+            else if (_session.AfterMissedCheck)
+            {
+                <span class="ring-badge">@L["Ring_MissedCheck"]</span>
+            }
             <p class="ring-date">@UiFormat.Capitalize(Local.ToString("dddd d MMMM", CultureInfo.CurrentCulture))</p>
         </div>
         <div class="ring-center">
@@ -103,6 +107,10 @@
             <span class="ring-done-check"><OcAnimatedIcon Name="check-draw" Size="72" PlayKey="1" /></span>
             <h1 class="ring-done-title" tabindex="-1">@DoneTitle</h1>
             <p class="ring-label">@L["Ring_DoneLead"]</p>
+            @if (_session is { IsTest: false } && Alarms.CheckAt(_session.Alarm.Id) is { } check)
+            {
+                <p class="ring-check"><OcIcon Name="alarm-check" Size="16" /> <span><strong>@L["Ring_CheckAt", UiFormat.Time(check, Clock.LocalTimeZone)]</strong> @L["Ring_CheckAtLead"]</span></p>
+            }
             <span class="ring-confetti" aria-hidden="true">
                 @for (var i = 0; i < 14; i++)
                 {
@@ -154,11 +162,17 @@
         _clock = Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
 
         await Alarms.EnsureLoadedAsync();
-        _session = Alarms.Current;
-        if (_session is null)
+        if (Alarms.Current is { } session)
         {
-            return;
+            await BeginAsync(session);
         }
+    }
+
+    /// <summary>Shows a ring: on opening, and again when one starts while "stopped" is still on screen (M28: the ring after a missed wake-up check).</summary>
+    private async Task BeginAsync(RingSession session)
+    {
+        _session = session;
+        _stage = Stage.Ringing;
 
         // A system alert that sounds now is silenced: the mission is on screen (M25 5.0).
         Alarms.ScreenShowing = true;
@@ -237,10 +251,22 @@
     private void Leave() => Nav.NavigateTo("", replace: true);
 
     /// <summary>Another ring took over, or this one was snoozed from the notification.</summary>
-    private void OnAlarmsChanged() => InvokeAsync(() =>
+    private void OnAlarmsChanged() => InvokeAsync(async () =>
     {
-        if (_stage == Stage.Done || _settling)
+        if (_settling)
         {
+            return;
+        }
+
+        if (_stage == Stage.Done)
+        {
+            // A new ring while "stopped" still shows: ring again here instead of keeping the old screen.
+            if (Alarms.Current is { } next && (next.Alarm.Id != _session?.Alarm.Id || next.Since != _session?.Since))
+            {
+                await BeginAsync(next);
+                StateHasChanged();
+            }
+
             return;
         }
 

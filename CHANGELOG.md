@@ -1,5 +1,33 @@
 # Changelog
 
+## Milestone 28: Wake-up check (2026-12-11)
+The decisions are DECISIONS §37; the device checklist is `docs/test-checklists/m28-wake-up-check.md`.
+
+### Are you awake?
+- **Wake-up check**, per alarm in the editor (under Snooze) and per automatic alarm rule: off by default, or 3 / 5 / 10 / 15 minutes. That long after you **stop** the alarm (mission done, or Stop), OnCue asks **"Are you awake?"**.
+- **I'm awake** within 2 minutes ends it. Otherwise the alarm **rings again** as itself (same sound, mission and snooze rules), with "Missed wake-up check" on the ringing screen. Stopping that ring asks again.
+- Where it asks: on Android a heads-up notification on its own channel "Wake-up checks", and on the iPhone a time-sensitive notification. Both have an **I'm awake** button that answers without opening OnCue. Inside OnCue a sheet asks, with the countdown to the ring again, also over the ringing screen's "Alarm stopped". That screen shows when the check comes ("Wake-up check at 07:05").
+- Snooze and test alarms don't ask. Answering a wake-up alarm's check quiets the rest of that morning's series. A rule's check goes only to its last alarm and to alarms with a mission.
+- An alarm with a check always stops in OnCue, like one with a mission: on the iPhone (iOS 26) the system alarm's lock-screen Stop brings it back until you stop it in OnCue, so OnCue knows when to ask.
+- The ring again works for one-off and quick alarms too. A quick alarm stays in the list until its check is answered.
+
+### Fixed on the way
+- The ringing screen stays on "Alarm stopped" after Stop. A new ring while it shows (the ring after a missed check, or another alarm) now turns it back into the ringing screen; before, the alarm sounded behind "Alarm stopped".
+
+### Tests
+- Core: 15 new tests (stopping asks and arms the ring again; no check, snooze or test: no question; I'm awake ends it; a missed check rings again, marked, and the next stop asks again; turning it off or deleting drops it; restart; a re-arm just before the ring keeps it a missed check; quick alarms stay while a check waits; stopping in OnCue, follow-ups and the ring window; iPhone system alarms; a wake-up series quieted by the answer; older stored data; rules on the last or mission slots; an edited check kept). 649 in total with the iPhone loudness fix.
+- Web: 46, unchanged.
+
+### Verified
+- **Android emulator (Pixel 7, API 36, Release build):**
+  - A quick alarm with a 3-minute check rang; Stop showed "Wake-up check at 11:13 PM".
+  - The question (exact alarm at 23:13:18) and the ring again (23:15:18) were armed to the second. "Are you awake?" came as a heads-up with I'm awake.
+  - Unanswered, the alarm rang again with "Missed wake-up check". The next Stop asked again (11:50 PM), and I'm awake on the notification cancelled the ring again.
+  - On the "Alarm stopped" screen, the in-app sheet came up with its countdown, and a new ring turned the screen back into the ringing screen. Both were broken before this run and fixed in it.
+- **Web (Release) in the preview browser:** the editor and rule settings; a stored check brought up the sheet with its countdown; I'm awake cleared it and showed "You're up".
+- Android (Release) and iOS (compile check) build.
+- **Not verified:** real phones. iOS hasn't run at all: the notification, its I'm awake action and the lock-screen Stop of a system alarm with a check.
+
 ## Fix: iPhone alarm quiet on the lock screen, gradually louder (2026-12-11)
 - **What you saw:** with OnCue in the background and the phone locked, the alarm wasn't loud with the volume at 100 %, until you tapped Snooze or Stop; then it was loud at once. And "Gradually louder" sounded loud from the start.
 - **Cause:** the system alarm on the lock screen plays its own sound at the **Ringtone and Alerts** volume (Apple confirms no app can change it), and while it plays iOS turns other sound down, OnCue's included. Snooze or Stop ended it, so OnCue's sound came back at full volume.
@@ -7,6 +35,7 @@
 - **Gradually louder** now starts really quiet and rises evenly over a minute (it started at about a third of full and the ear heard that as nearly full). Same on Android. It works on the lock screen too now that the system alarm is silent.
 - **Built:** iOS (compile check). 633 of 634 Core tests pass; the one widget test needs the main checkout's `.git` folder and can't run in this separate work folder.
 - **Not verified:** on an iPhone. The big open question is whether iOS also turns OnCue down for a system alarm that plays silence; checks in `docs/test-checklists/m26-phone-feedback-3.md`.
+
 
 ## Milestone 27: Custom alarm sounds and vibration (2026-12-11)
 The decisions are DECISIONS §36; the device checklist is `docs/test-checklists/m27-custom-sounds.md`.

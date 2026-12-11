@@ -656,3 +656,26 @@ The user asked to import their own MP3s and MP4s as alarm sounds (from a video o
 - iPhone: apps can't play their own patterns outside Core Haptics, which stops in the background. OnCue's ring plays the same rhythm as pulses of the standard vibration, at least 450 ms apart (`Pulses`). System alarms (AlarmKit) vibrate the way iOS does.
 - Web: `navigator.vibrate` where it exists (Android browsers), a list that ends on a whole loop so the loop can repeat.
 - Picking a pattern plays 5 seconds of it. Stored as `Alarm.Vibration` / `WakeUpRule.Vibration`, null for Basic, so alarms from before M27 stay as they were; Off is `Vibrate = false`. On a wake-up alarm the pattern is part of the Vibrate edit (`WakeUpEdits.Vibrate`).
+
+## 37. Wake-up check (M28)
+Asked for as "add wake up check" after OnCue suggested it: the last way past a hard-to-silence alarm is doing the mission half asleep and going back to bed. Alarmy has the same idea.
+
+**What it does.** Per alarm (`Alarm.WakeCheckMinutes`, off by default, 3 / 5 / 10 / 15 minutes): a set time after the alarm is **stopped** (mission done, or Stop), OnCue asks "Are you awake?". "I'm awake" within **2 minutes** (`WakeCheck.AnswerWithin`) ends it. Otherwise the alarm rings again, as itself (sound, mission, snooze rules), with "Missed wake-up check" on the ringing screen. Stopping that ring asks again; answering ends the cycle.
+- Snooze doesn't ask (the alarm comes back anyway), and test alarms never ask.
+- Answering a **wake-up alarm's** check quiets the rest of that morning's series, like a finished mission does (§33). Stopping alone doesn't, because the check is there to catch that.
+- A rule's check goes to the series' **last alarm** and to alarms with a mission only. An earlier alarm without a mission is followed by the next alarm anyway, so its check would only collide with it.
+
+**Stored in the device-local runtime.** `AlarmRuntime.CheckAt` (alarm id → question time) and `RingingAfterCheck`, both null-safe for older documents. Nothing new syncs: a check belongs to the phone that rang. The ring again is a normal planned ring with the key `{id}:check` at question + 2 min, so every platform arms and rings it with what it already has (Android `SetAlarmClock`, iOS AlarmKit, chains or the in-app takeover). It also works for a one-off alarm that turned itself off when it rang.
+- `OnRingAsync` at or after the question time uses the check up. A check whose ring time has passed while OnCue wasn't running is dropped by a later re-arm, 10 minutes after that ring time (`WakeCheck.KeepAfterRing`), not at once: on Android a re-arm can run between the ring being due and its broadcast reaching the app, and the ring must still know it followed a missed check. With system alarms it then counts as ringing, as §33 does for any missed ring.
+- Turning the check off, deleting the alarm, or a rule deleting its alarm drops a waiting check. A finished quick alarm stays in the list while its check waits.
+
+**The question.**
+- `IAlarmScheduler.ArmChecksAsync` gets the full list on every re-arm, as `ArmAsync` does. The web does nothing, because it can't ring.
+- **Android:** an exact `SetExactAndAllowWhileIdle` broadcast (not `SetAlarmClock`, which would show up as the next alarm) → `WakeCheckReceiver` → a heads-up notification on its own channel "Wake-up checks". It has an **I'm awake** button that answers without opening OnCue, and a timeout at the ring time. Tapping the notification opens OnCue.
+- **iOS:** a local notification in the plugin's otherwise unused `Alarm` category, whose background action "I'm awake" goes through `NotificationBridge`. Its ids sit below the alarm range (`0x00E0_0000…`), because re-arming alarms cancels unknown ids in that range. It has time-sensitive priority, and is hidden while OnCue is in front, where the sheet asks. It's counted in `ReservedForAlarms`. The file is new (`IosAlarms.WakeChecks.cs`): nothing else in the iOS alarm code changed.
+- **In OnCue:** `WakeCheckSheet` (in `AppShell`), which can't be swiped away, shows the countdown to the ring again. It hides only while something rings (and during onboarding). The ringing screen's done state shows "Wake-up check at 07:05".
+- **The ringing screen stays open after Stop**, and that is where someone who stopped the alarm and went back to sleep still is. So two things hold there (both found on the emulator): its done state sits just below the sheet layer (`--z-sheet` − 1, still above nav and +), so the question comes up over it, and a new ring while it shows "stopped" starts the page over (`RingingPage.BeginAsync`) instead of leaving "stopped" on screen with the alarm sounding behind it.
+
+**A check makes the alarm stop in OnCue** (`Alarm.StopsInApp`, used where a mission used to be): on iOS 26 the system alarm's lock-screen Stop doesn't count as stopped, and it rings again (§33) until OnCue is opened and stopped. Without that, OnCue wouldn't know when the alarm was stopped, and the check would never be asked when OnCue isn't running. The i next to the setting says so.
+
+**Not done.** No escalation, such as a shorter wait or louder sound after several missed checks. The answer time is fixed at 2 minutes. The question isn't a mission.

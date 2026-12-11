@@ -20,6 +20,8 @@ public static class LocalizedTexts
         ChainBody = L["Alarm_ChainBody"],
         RingingBody = L["Alarm_RingingBody"],
         WakeUpTitle = L["WakeText_AlarmTitle"],
+        CheckTitle = L["Check_Title"],
+        CheckBody = L["Check_Body"],
         Culture = CultureInfo.CurrentCulture,
     };
 

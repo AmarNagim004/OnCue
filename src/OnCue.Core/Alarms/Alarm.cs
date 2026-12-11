@@ -116,6 +116,23 @@ public sealed record Alarm
     /// <summary>Set when a wake-up rule made this alarm (see <see cref="WakeUp.WakeUpPlanner"/>).</summary>
     public WakeUp.WakeUpLink? WakeUp { get; init; }
 
+    /// <summary>
+    /// Wake-up check (M28): this many minutes after the alarm is stopped, OnCue asks whether you're awake; without an
+    /// answer within <see cref="WakeCheck.AnswerWithin"/> it rings again. Null or 0 = off.
+    /// </summary>
+    public int? WakeCheckMinutes { get; init; }
+
+    /// <summary>The wake-up check is on.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasWakeCheck => WakeCheckMinutes is > 0;
+
+    /// <summary>
+    /// The ring is only over once it's stopped in OnCue (a mission, or a wake-up check that has to know when it was
+    /// stopped). iOS system alarms of such alarms get follow-ups and come back after the lock-screen Stop.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool StopsInApp => Mission.Kind != MissionKind.None || HasWakeCheck;
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
@@ -123,6 +140,25 @@ public sealed record Alarm
     public bool Repeats => Date is null && RepeatDays.Count > 0;
 
     public bool IsWakeUp => WakeUp is not null;
+}
+
+/// <summary>The wake-up check's rules (M28, DECISIONS §37).</summary>
+public static class WakeCheck
+{
+    /// <summary>After "Are you awake?" appears, this long to answer before the alarm rings again.</summary>
+    public static readonly TimeSpan AnswerWithin = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// How long a check is kept after its ring again was due, so the ring (which may reach the app a little late)
+    /// still knows it followed a missed check. Nothing asks or arms it in that time.
+    /// </summary>
+    public static readonly TimeSpan KeepAfterRing = TimeSpan.FromMinutes(10);
+
+    /// <summary>Minutes after the stop the editor offers.</summary>
+    public static readonly IReadOnlyList<int> Choices = [3, 5, 10, 15];
+
+    /// <summary>What turning the check on picks.</summary>
+    public const int DefaultMinutes = 5;
 }
 
 /// <summary>
