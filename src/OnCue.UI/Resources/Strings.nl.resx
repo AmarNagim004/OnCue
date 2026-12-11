@@ -501,7 +501,7 @@
   <data name="Alarm_Sound" xml:space="preserve"><value>Geluid</value></data>
   <data name="Alarm_Preview" xml:space="preserve"><value>Voorbeeld</value></data>
   <data name="Alarm_Gradual" xml:space="preserve"><value>Geleidelijk harder</value></data>
-  <data name="Alarm_GradualHint" xml:space="preserve"><value>Begint zacht en staat na 30 seconden op vol volume.</value></data>
+  <data name="Alarm_GradualHint" xml:space="preserve"><value>Begint heel zacht en staat na een minuut op vol volume.</value></data>
   <data name="Alarm_Vibrate" xml:space="preserve"><value>Trillen</value></data>
   <data name="Alarm_SnoozeAllow" xml:space="preserve"><value>Sluimeren toestaan</value></data>
   <data name="Alarm_SnoozeLength" xml:space="preserve"><value>Sluimeren voor</value></data>

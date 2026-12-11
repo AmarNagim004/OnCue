@@ -501,7 +501,7 @@
   <data name="Alarm_Sound" xml:space="preserve"><value>Sound</value></data>
   <data name="Alarm_Preview" xml:space="preserve"><value>Preview</value></data>
   <data name="Alarm_Gradual" xml:space="preserve"><value>Gradually louder</value></data>
-  <data name="Alarm_GradualHint" xml:space="preserve"><value>Starts soft and reaches full volume after 30 seconds.</value></data>
+  <data name="Alarm_GradualHint" xml:space="preserve"><value>Starts very soft and reaches full volume after a minute.</value></data>
   <data name="Alarm_Vibrate" xml:space="preserve"><value>Vibrate</value></data>
   <data name="Alarm_SnoozeAllow" xml:space="preserve"><value>Allow snooze</value></data>
   <data name="Alarm_SnoozeLength" xml:space="preserve"><value>Snooze for</value></data>

@@ -242,11 +242,31 @@ public class AlarmPlannerTests
     }
 
     [Fact]
+    public void Rings_OnCue_rings_itself_keep_a_silent_system_alarm_and_follow_ups_keep_their_sound()
+    {
+        var at = Now.AddMinutes(10);
+        var alarm = new SystemAlarm(Guid.NewGuid(), Guid.NewGuid(), at, "Wake", "classic.caf", 9, IsFollowUp: false, OpensApp: true);
+        var followUp = alarm with { Id = Guid.NewGuid(), At = at.AddSeconds(20), IsFollowUp = true, SnoozeMinutes = 0 };
+        var other = alarm with { Id = Guid.NewGuid(), AlarmId = Guid.NewGuid() };
+
+        var result = AlarmPlanner.SilenceRungInApp([alarm, followUp, other], (id, when) => id == alarm.AlarmId, "silent.caf");
+
+        Assert.Equal("silent.caf", result[0].Sound);
+        Assert.NotEqual(alarm.Id, result[0].Id); // AlarmKit can't change a sound: a new alarm replaces it
+        Assert.Equal(AlarmPlanner.SystemAlarmId(alarm.AlarmId, at, "Wake", "silent.caf", 9, true), result[0].Id);
+        Assert.Equal((alarm.Title, alarm.SnoozeMinutes, alarm.OpensApp), (result[0].Title, result[0].SnoozeMinutes, result[0].OpensApp));
+        Assert.Same(followUp, result[1]);
+        Assert.Same(other, result[2]);
+    }
+
+    [Fact]
     public void Volume_ramps_and_stays_full_without_gradual()
     {
         Assert.Equal(RingVolume.RampStart, RingVolume.Level(TimeSpan.Zero, true), 3);
-        Assert.Equal(1, RingVolume.Level(TimeSpan.FromSeconds(31), true));
-        Assert.InRange(RingVolume.Level(TimeSpan.FromSeconds(15), true), 0.5, 0.65);
+        Assert.Equal(0.01, RingVolume.Level(TimeSpan.Zero, true), 4);
+        Assert.Equal(1, RingVolume.Level(TimeSpan.FromSeconds(61), true));
+        Assert.Equal(0.1, RingVolume.Level(TimeSpan.FromSeconds(30), true), 4); // -20 dB halfway: it sounds about a quarter as loud
+        Assert.True(RingVolume.Level(TimeSpan.FromSeconds(10), true) < RingVolume.Level(TimeSpan.FromSeconds(11), true));
         Assert.Equal(1, RingVolume.Level(TimeSpan.Zero, false));
     }
 

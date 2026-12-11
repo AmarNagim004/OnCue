@@ -108,6 +108,69 @@ internal static class IosSoundFiles
 
     public static void DeleteClip(Guid id) => TryDelete(ClipPath(id));
 
+    private const string SilentName = "oncue_silent.caf";
+
+    /// <summary>
+    /// Two seconds of silence for the system alarm of a ring OnCue rings itself: the full-screen alarm still shows,
+    /// without turning OnCue's sound down to the ringer volume. Written once; null when it can't be (the alarm keeps
+    /// its sound).
+    /// </summary>
+    public static string? SilentFileName()
+    {
+        var path = Path.Combine(Folder, SilentName);
+        if (File.Exists(path))
+        {
+            return SilentName;
+        }
+
+        var temp = Path.Combine(Folder, "oncue_silent.part.caf");
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            const double rate = 44100;
+            const int frames = 2 * (int)rate;
+            var settings = new AudioSettings
+            {
+                Format = AudioFormatType.LinearPCM,
+                SampleRate = rate,
+                NumberChannels = 1,
+                LinearPcmBitDepth = 16,
+                LinearPcmFloat = false,
+                LinearPcmBigEndian = false,
+            };
+
+            using (var output = new AVAudioFile(NSUrl.FromFilename(temp), settings, AVAudioCommonFormat.PCMFloat32, false, out var error))
+            {
+                if (error is not null)
+                {
+                    Console.WriteLine($"OnCue silent clip: can't write: {error.LocalizedDescription}");
+                    return null;
+                }
+
+                using var format = new AVAudioFormat(AVAudioCommonFormat.PCMFloat32, rate, 1, false);
+                using var buffer = new AVAudioPcmBuffer(format, frames) { FrameLength = frames };
+                Marshal.Copy(new float[frames], 0, Marshal.ReadIntPtr(buffer.FloatChannelData), frames);
+                if (!output.WriteFromBuffer(buffer, out error))
+                {
+                    Console.WriteLine($"OnCue silent clip: write failed: {error?.LocalizedDescription}");
+                    return null;
+                }
+            }
+
+            File.Move(temp, path, overwrite: true);
+            return SilentName;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"OnCue silent clip: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            TryDelete(temp);
+        }
+    }
+
     /// <summary>Lowers the frames of <paramref name="buffer"/> (starting at frame <paramref name="at"/>) that fall in the fade.</summary>
     private static void FadeOut(AVAudioPcmBuffer buffer, int channels, long at, long fadeFrom, long end)
     {

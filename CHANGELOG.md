@@ -1,5 +1,13 @@
 # Changelog
 
+## Fix: iPhone alarm quiet on the lock screen, gradually louder (2026-12-11)
+- **What you saw:** with OnCue in the background and the phone locked, the alarm wasn't loud with the volume at 100 %, until you tapped Snooze or Stop; then it was loud at once. And "Gradually louder" sounded loud from the start.
+- **Cause:** the system alarm on the lock screen plays its own sound at the **Ringtone and Alerts** volume (Apple confirms no app can change it), and while it plays iOS turns other sound down, OnCue's included. Snooze or Stop ended it, so OnCue's sound came back at full volume.
+- **Fix:** the system alarm stays on the lock screen with Stop and Snooze, but while OnCue rings the alarm itself, the system alarm plays silence. Only OnCue's own sound plays, at full volume. The backup system alarms keep their sound, so if OnCue is closed the alarm still rings. If OnCue's sound hasn't started a moment after the system alarm shows, OnCue starts it. When the system alarm appears, OnCue restarts its own sound right after it (a gap of a fraction of a second, like the quiet first second you noticed in Alarmy), so iOS doesn't count it as sound to turn down.
+- **Gradually louder** now starts really quiet and rises evenly over a minute (it started at about a third of full and the ear heard that as nearly full). Same on Android. It works on the lock screen too now that the system alarm is silent.
+- **Built:** iOS (compile check). 633 of 634 Core tests pass; the one widget test needs the main checkout's `.git` folder and can't run in this separate work folder.
+- **Not verified:** on an iPhone. The big open question is whether iOS also turns OnCue down for a system alarm that plays silence; checks in `docs/test-checklists/m26-phone-feedback-3.md`.
+
 ## Milestone 27: Custom alarm sounds and vibration (2026-12-11)
 The decisions are DECISIONS §36; the device checklist is `docs/test-checklists/m27-custom-sounds.md`.
 

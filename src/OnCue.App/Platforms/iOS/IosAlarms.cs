@@ -263,10 +263,17 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     {
         StartObserving();
         // Rings OnCue claimed stay armed too: AlarmKit presents every ring (full screen on the lock screen, a banner
-        // in use, the Dynamic Island), next to OnCue's own sound. In front the app silences it (M25 5a).
+        // in use, the Dynamic Island), next to OnCue's own sound. In front the app silences it (M25 5a). Their sound is
+        // silence: while a system alarm sounds, iOS turns OnCue's sound down to the ringer volume (fix of 11 Dec).
         var now = DateTimeOffset.UtcNow;
-        var alarms = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), IosAlarmKit.CanOpenApp,
-            IosSoundFiles.SystemFileName).ToList();
+        IEnumerable<SystemAlarm> planned = AlarmPlanner.SystemAlarms(rings, now, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"),
+            IosAlarmKit.CanOpenApp, IosSoundFiles.SystemFileName);
+        if (IosSoundFiles.SilentFileName() is { } silent)
+        {
+            planned = AlarmPlanner.SilenceRungInApp(planned, IsClaimed, silent);
+        }
+
+        var alarms = planned.ToList();
         lock (_sync)
         {
             alarms.AddRange(_again.Where(a => a.At > now && alarms.All(x => x.Id != a.Id)));
@@ -368,10 +375,14 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         if (_ringing == ringing)
         {
             // OnCue rings this one itself. In front its ringing screen is the alarm; in the background the system
-            // alert stays on the lock screen next to OnCue's sound.
+            // alert stays on the lock screen (silent) next to OnCue's sound, which is made sure of again.
             if (inFront)
             {
                 IosAlarmKit.StopAlerting();
+            }
+            else
+            {
+                KeepRingLoud("system alarm shows");
             }
 
             return;
@@ -379,6 +390,14 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
 
         if (!inFront)
         {
+            if (IsClaimedNow(ringing))
+            {
+                // OnCue claimed this ring, so its system alarm is silent: OnCue's sound must play. The takeover
+                // starts it at the ring's time; if it hasn't a moment later, start it here.
+                _ = Task.Delay(TimeSpan.FromSeconds(1.5)).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => _ = RingClaimedAsync(ringing)));
+                return;
+            }
+
             // iOS plays this one and picks its route; OnCue's sound may take over (OnAlertStoppedAsync).
             LogSystemOnly(ringing);
             return;
@@ -436,7 +455,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
             }
 
             var title = alarms.TitleOf(alarm);
-            await AlertAgainAsync(alarm, title, at);
+            // OnCue's sound first, so the alert that comes back is silent next to it (AlertAgainAsync).
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
                 if (_ringing != alarmId)
@@ -446,6 +465,7 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
 
                 Nudge(alarmId);
             });
+            await AlertAgainAsync(alarm, title, at);
         }
         catch (Exception ex)
         {
@@ -457,7 +477,10 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
     private Task AlertAgainAsync(Alarm alarm, string title, DateTimeOffset at)
     {
         var text = string.Format(System.Globalization.CultureInfo.CurrentCulture, OnCue.UI.Resources.Strings.Get("Alarm_FollowUpTitle"), title);
-        var sound = IosSoundFiles.SystemFileName(alarm.Sound);
+        // Silent while OnCue's own sound plays this alarm (it would be turned down otherwise); the backup follow-ups
+        // armed for the ring keep their sound in case OnCue is closed.
+        var sound = (_ringing == alarm.Id && _player?.Playing == true ? IosSoundFiles.SilentFileName() : null)
+            ?? IosSoundFiles.SystemFileName(alarm.Sound);
         var opens = IosAlarmKit.CanOpenApp;
         var again = new SystemAlarm(AlarmPlanner.SystemAlarmId(alarm.Id, at, text, sound, 0, opens), alarm.Id, at, text, sound, 0, IsFollowUp: true, opens);
         IReadOnlyList<ScheduledRing> armed;
@@ -468,6 +491,78 @@ internal sealed partial class IosAlarmScheduler(INotificationScheduler notificat
         }
 
         return ArmPlatformAsync(armed);
+    }
+
+    /// <summary>OnCue claimed a ring of this alarm that is due about now (its system alarm is the silent one).</summary>
+    private bool IsClaimedNow(Guid alarmId)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        lock (_sync)
+        {
+            return _claims.Any(c => c.AlarmId == alarmId && Math.Abs(c.At - now) <= 30);
+        }
+    }
+
+    /// <summary>
+    /// A claimed ring's (silent) system alarm shows but OnCue's sound doesn't play (the takeover was late or failed):
+    /// OnCue rings it now, so the alarm is never silent.
+    /// </summary>
+    private async Task RingClaimedAsync(Guid alarmId)
+    {
+        try
+        {
+            bool alerting;
+            lock (_sync)
+            {
+                alerting = _alerting.Contains(alarmId);
+            }
+
+            if (!alerting || (_ringing == alarmId && _player?.Playing == true)
+                || IPlatformApplication.Current?.Services.GetService<AlarmService>() is not { } alarms || alarms.Get(alarmId) is not { } alarm)
+            {
+                if (_ringing == alarmId)
+                {
+                    KeepRingLoud("system alarm shows");
+                }
+
+                return;
+            }
+
+            await StartRingingAsync(new RingingSound(alarmId, alarms.TitleOf(alarm), alarm.Sound, alarm.Vibrate, alarm.GradualVolume, IsTest: false,
+                alarm.Vibration));
+            if (alarms.Current?.Alarm.Id != alarmId)
+            {
+                await alarms.OnRingAsync(alarmId);
+            }
+
+            Nudge(alarmId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"OnCue claimed ring: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// A system alarm came up next to OnCue's own sound: OnCue's session starts afresh after it (stopped, made
+    /// inactive, active again) and the sound plays on with the volume back at 100 %. An app whose audio starts after
+    /// the alert has begun isn't the "other audio" iOS turned down when it began; Alarmy, too, is silent for about the
+    /// first second and then loud. A gap of a fraction of a second, once per alert.
+    /// </summary>
+    private void KeepRingLoud(string why)
+    {
+        if (_player is null)
+        {
+            return;
+        }
+
+        var session = AVAudioSession.SharedInstance();
+        _player.Pause();
+        session.SetActive(false, out _);
+        UseRingSession(); // mixable Playback again; RouteToSpeaker below switches mode if the route isn't the speaker
+        _player.Play();
+        KeepVolumeUp();
+        RouteToSpeaker(why + " (restarted)", force: true);
     }
 
     // ---------------------------------------------------------------- Notification chains

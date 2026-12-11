@@ -9,6 +9,9 @@ After installing, Settings → About shows **Last alarm** once an alarm has rung
 ## 1. Alarms through the speaker
 
 ### iPhone
+- [ ] **Loud on the lock screen (fix, 11 Dec):** volume at 100 %, "Gradually louder" off, OnCue in the background, phone locked, an alarm 1 minute ahead: the full-screen system alarm shows **and** the sound is loud from the start, without tapping anything. Snooze and Stop on it still work.
+- [ ] **The same with "Gradually louder" on:** it starts faint and is at full volume after about a minute, on the lock screen too.
+- [ ] **OnCue swiped away:** the system alarm still rings with its sound (ringer volume).
 - [ ] **Loudness (fix after the first test):** volume at 100 %, a quick alarm with OnCue in the background and the phone locked: is it as loud as a video at full volume? Last alarm shows "… · Speaker", with or without "interrupted".
 - [ ] The same with OnCue in front.
 - [ ] Turn the volume buttons down while it rings: it goes back up within a second.

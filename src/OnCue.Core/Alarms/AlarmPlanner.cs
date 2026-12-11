@@ -299,6 +299,23 @@ public static class AlarmPlanner
     }
 
     /// <summary>
+    /// The rings OnCue rings itself (iPhone, in the background) keep their system alarm, so the full-screen alarm with
+    /// Stop and Snooze shows on the lock screen, but it plays <paramref name="silentSound"/>: while a system alarm
+    /// sounds, iOS turns OnCue's own sound down and plays the alarm at the ringer volume. Follow-ups keep their sound:
+    /// they're the backup if OnCue is closed mid-ring. A changed sound is a new system alarm (a new id).
+    /// </summary>
+    public static IReadOnlyList<SystemAlarm> SilenceRungInApp(IEnumerable<SystemAlarm> alarms, Func<Guid, DateTimeOffset, bool> rungInApp,
+        string silentSound) =>
+        alarms.Select(a => a.IsFollowUp || a.Sound == silentSound || !rungInApp(a.AlarmId, a.At)
+                ? a
+                : a with
+                {
+                    Sound = silentSound,
+                    Id = SystemAlarmId(a.AlarmId, a.At, a.Title, silentSound, a.SnoozeMinutes, a.OpensApp),
+                })
+            .ToList();
+
+    /// <summary>
     /// A stable id from everything the system alarm shows and does, so an unchanged alarm keeps its id (and one that
     /// now opens OnCue gets a new one: AlarmKit can't change an alarm's buttons, only replace it).
     /// </summary>
@@ -423,10 +440,18 @@ public static class AlarmPlanner
 /// <summary>Sound level rules while ringing.</summary>
 public static class RingVolume
 {
-    /// <summary>Gradual volume: from this fraction to full over <see cref="RampTime"/>.</summary>
-    public const double RampStart = 0.15;
+    /// <summary>
+    /// Gradual volume starts this far below full (-40 dB: a faint sound with the phone at 100 %) and rises evenly in
+    /// decibels, so it also sounds even: the ear hears loudness in decibels, and a straight line in amplitude (as
+    /// before, from 0.15 = -16 dB) sounded nearly full from the first second.
+    /// </summary>
+    public const double RampFromDb = -40;
 
-    public static readonly TimeSpan RampTime = TimeSpan.FromSeconds(30);
+    /// <summary>The level gradual volume starts at (-40 dB = 0.01).</summary>
+    public static readonly double RampStart = Math.Pow(10, RampFromDb / 20);
+
+    /// <summary>How long gradual volume takes to reach full: halfway (30 s) it's at -20 dB.</summary>
+    public static readonly TimeSpan RampTime = TimeSpan.FromSeconds(60);
 
     /// <summary>While the user works on the mission the sound may drop to this level…</summary>
     public const double Ducked = 0.25;
@@ -442,6 +467,6 @@ public static class RingVolume
         }
 
         var t = Math.Max(0, elapsed.TotalSeconds) / RampTime.TotalSeconds;
-        return RampStart + (1 - RampStart) * t;
+        return Math.Pow(10, RampFromDb * (1 - t) / 20);
     }
 }
