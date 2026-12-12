@@ -679,3 +679,21 @@ Asked for as "add wake up check" after OnCue suggested it: the last way past a h
 **A check makes the alarm stop in OnCue** (`Alarm.StopsInApp`, used where a mission used to be): on iOS 26 the system alarm's lock-screen Stop doesn't count as stopped, and it rings again (§33) until OnCue is opened and stopped. Without that, OnCue wouldn't know when the alarm was stopped, and the check would never be asked when OnCue isn't running. The i next to the setting says so.
 
 **Not done.** No escalation, such as a shorter wait or louder sound after several missed checks. The answer time is fixed at 2 minutes. The question isn't a mission.
+
+## 38. Stop-alarm animations in the app
+Asked for as "implement the animations in the app", after the brand kit got them (`branding/stop-animations`, the request was inspired by a screen recording of another alarm app greeting you after Dismiss).
+
+**What plays.** After Stop (or a finished mission) one of the brand kit's overlays covers the ringing screen, Today is swapped in underneath, and the overlay fades away: **Greeting** (sunrise / sun / moon by hour: before 12, before 18, after), **Hush** (the logo's bells go quiet, fly into today's cell) or **Tear-off** (the alarm screen flips away like a calendar page, today's page with the first event still to come). The Stop button always does its press (pill → circle → check), and the ringing screen's text steps back (`.ocs-stopping`).
+- **The choice** is Settings → Appearance → "When an alarm stops", a sheet with Auto / Greeting / Hush / Tear-off / Off and "Try it". **Auto** (default) plays Hush for quick alarms (naps, timers: short) and the greeting for everything else. **Off**, and reduced motion, keep the M28 "Alarm stopped" screen (check, greeting, confetti, "Go to Today").
+- **Kept per device**, in localStorage like the theme (`StopAnimationService`, key `oncue.stopAnimation`), not synced: it's taste, and a computer never rings.
+- **The wake-up check time** (M28) was on the stopped screen. With an animation it's a toast on Today once the overlay has gone ("Wake-up check at 07:05. OnCue asks then if you're still up."). The check sheet itself is in `AppShell`, so it still comes up on Today; the stopped screen no longer stays open in the background.
+
+**How.**
+- The CSS is the brand kit's file, copied to `wwwroot/brand/motion/oncue-stop.css` (linked after `oncue-motion.css` in both heads). `Layout/StopOverlay.razor` is the kit's preview markup with the texts filled in; keep the two in step. SVG `<text>` goes through `OcSvgText`, because Razor reads `<text>` as its own tag.
+- The overlay lives in `AppShell`, so it survives the navigation. `StopAnimationService.Play` → `StopOverlay` renders it with `.is-playing` (a new `@key` per play, so it always restarts) → `playStopOverlay` in oncue.js listens for the overlay's own `ocs-covered` / `ocs-done` `animationend` events (timer backups 0.8 s later, for a hidden page) → covered navigates to Today, done removes it. A tap skips it after the first 0.8 s (sooner is a second tap on Stop).
+- **The orb starts on the real bell:** the JS measures `.ring-bell-icon` and sets `--ocs-bell-*`; the kit's CSS got `.ocs-bell-at` wrappers for that (defaults: the kit's own 195, 285). After a mission there's no bell; the orb starts at the default spot.
+- **View transitions are skipped while an overlay plays**: the named page would be drawn above the root snapshot that holds the overlay.
+- **The ringing page** got a `Stopping` stage: the press starts before `CompleteAsync`, buttons ignore taps, and a new ring during the overlay cancels it and rings (as the stopped stage does since M28).
+- iOS lock-screen Stop opens OnCue on its ringing screen (`OpenOnCueIntent`, §34), so the normal Stop plays there; the kit's `.is-cold` variant isn't used.
+
+**Not done.** No sound or haptic pattern of its own (the existing success haptic plays). No per-alarm choice.

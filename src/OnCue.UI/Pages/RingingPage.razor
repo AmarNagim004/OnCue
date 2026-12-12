@@ -8,17 +8,21 @@
 @inject NavigationManager Nav
 @inject BackNavigation Back
 @inject IHaptics Haptics
+@inject ToastService Toasts
 @inject ISystemChrome Chrome
 @inject ThemeService Theme
+@inject StopAnimationService Stops
 @*
     The ringing screen: night sky with a rising sunrise glow, a ringing bell with ripples, huge clock, the alarm's
     name, Snooze and Stop. With a mission, Stop opens it
     and the alarm only stops once it's done; the sound ducks while the user works on it and comes back at full
     volume after 20 s without interaction. Back doesn't leave; leaving the app doesn't stop the sound.
+    Stopped: the chosen stop animation (DECISIONS §38) plays over this screen and hands over to Today underneath it;
+    with Off or reduced motion the stopped stage (check, greeting, confetti) shows instead.
 *@
 <PageTitle>@(_session is null ? AppInfo.Name : Alarms.TitleOf(_session.Alarm)) · @AppInfo.Name</PageTitle>
 
-<div class="ring @(_stage == Stage.Done ? "is-done" : null)">
+<div class="ring @(_stage == Stage.Done ? "is-done" : null) @(_stage == Stage.Stopping ? "ocs-stopping" : null)">
     <div class="ring-stars" aria-hidden="true"></div>
     <div class="ring-glow" aria-hidden="true"></div>
 
@@ -29,9 +33,9 @@
             <OcButton Variant="ButtonVariant.Secondary" OnClick='() => Nav.NavigateTo("", replace: true)'>@L["Welcome_Go"]</OcButton>
         </div>
     }
-    else if (_stage == Stage.Ringing)
+    else if (_stage == Stage.Ringing || (_stage == Stage.Stopping && !_fromMission))
     {
-        <div class="ring-top">
+        <div class="ring-top ocs-quiet-fade">
             @if (_session.IsTest)
             {
                 <span class="ring-badge">@L["Ring_Test"]</span>
@@ -44,20 +48,20 @@
         </div>
         <div class="ring-center">
             <div class="ring-bell" aria-hidden="true">
-                <span class="ring-ripple"></span>
-                <span class="ring-ripple" style="--d: 1"></span>
-                <span class="ring-ripple" style="--d: 2"></span>
-                <span class="ring-bell-icon"><OcAnimatedIcon Name="alarm-ring" Size="34" Loop="true" /></span>
+                <span class="ring-ripple ocs-quiet-collapse"></span>
+                <span class="ring-ripple ocs-quiet-collapse" style="--d: 1"></span>
+                <span class="ring-ripple ocs-quiet-collapse" style="--d: 2"></span>
+                <span class="ring-bell-icon"><span class="ring-bell-glyph ocs-quiet-collapse"><OcAnimatedIcon Name="alarm-ring" Size="34" Loop="true" /></span></span>
             </div>
-            <h1 class="ring-clock" tabindex="-1" aria-live="off">
+            <h1 class="ring-clock ocs-quiet-fade" tabindex="-1" aria-live="off">
                 @ClockDigits<small class="ring-clock-ampm">@ClockDesignator</small>
             </h1>
-            <p class="ring-title">@Alarms.TitleOf(_session.Alarm)</p>
+            <p class="ring-title ocs-quiet-fade">@Alarms.TitleOf(_session.Alarm)</p>
         </div>
         <div class="ring-actions">
             @if (_session.CanSnooze)
             {
-                <button type="button" class="ring-snooze" @onclick="SnoozeAsync">
+                <button type="button" class="ring-snooze ocs-quiet-fade" @onclick="SnoozeAsync">
                     <OcIcon Name="snooze" Size="24" />
                     <span>@L["Ring_Snooze", _session.Alarm.Snooze.Minutes]</span>
                     @if (_session.SnoozesLeft is { } left)
@@ -66,31 +70,34 @@
                     }
                 </button>
             }
-            <button type="button" class="ring-stop" @onclick="StopAsync">
-                @if (_mission.Settings.Kind == MissionKind.None)
-                {
-                    <OcIcon Name="alarm-off" Size="26" />
-                    <span>@L["Ring_Stop"]</span>
-                }
-                else
-                {
-                    <OcIcon Name="@UiFormat.MissionIcon(_mission.Settings.Kind)" Size="26" />
-                    <span>@L["Ring_StartMission"]</span>
-                }
+            <button type="button" class="ring-stop ocs-press @(_stage == Stage.Stopping ? "is-playing" : null)" @onclick="StopAsync">
+                <span class="ocs-press-label">
+                    @if (_mission.Settings.Kind == MissionKind.None)
+                    {
+                        <OcIcon Name="alarm-off" Size="26" />
+                        <span>@L["Ring_Stop"]</span>
+                    }
+                    else
+                    {
+                        <OcIcon Name="@UiFormat.MissionIcon(_mission.Settings.Kind)" Size="26" />
+                        <span>@L["Ring_StartMission"]</span>
+                    }
+                </span>
+                <svg class="ocs-press-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9" pathLength="1" /></svg>
             </button>
         </div>
     }
-    else if (_stage == Stage.Mission)
+    else if (_stage is Stage.Mission or Stage.Stopping)
     {
-        <div class="ring-top ring-top--mission">
+        <div class="ring-top ring-top--mission ocs-quiet-fade">
             <span class="ring-mini-clock">@Local.ToString("t", CultureInfo.CurrentCulture)</span>
             <span class="ring-mission-name"><OcIcon Name="@UiFormat.MissionIcon(_mission.Settings.Kind)" Size="18" /> @UiFormat.MissionName(_mission.Settings.Kind, L)</span>
         </div>
         @if (_mission.Fallback != MissionFallback.None)
         {
-            <p class="ring-fallback"><OcIcon Name="info" Size="16" /> @L[$"Fallback_{_mission.Fallback}"]</p>
+            <p class="ring-fallback ocs-quiet-fade"><OcIcon Name="info" Size="16" /> @L[$"Fallback_{_mission.Fallback}"]</p>
         }
-        <div class="ring-mission">
+        <div class="ring-mission ocs-quiet-fade">
             @if (_mission.Settings.Kind == MissionKind.Math)
             {
                 <OcMathMission Settings="_mission.Settings" OnInteract="Interact" OnDone="DoneAsync" />
@@ -125,7 +132,7 @@
 </div>
 
 @code {
-    private enum Stage { Ringing, Mission, Done }
+    private enum Stage { Ringing, Mission, Stopping, Done }
 
     private RingSession? _session;
     private ResolvedMission _mission = new(new MissionSettings { Kind = MissionKind.None }, MissionFallback.None);
@@ -134,6 +141,7 @@
     private ITimer? _clock;
     private DateTime _lastDuck;
     private bool _settling; // our own complete/snooze: its change events must not navigate away
+    private bool _fromMission; // Stopping: the mission stays on screen under the overlay instead of the bell
 
     private DateTimeOffset Local => Clock.GetLocalNow();
 
@@ -173,6 +181,7 @@
     {
         _session = session;
         _stage = Stage.Ringing;
+        _fromMission = false;
 
         // A system alert that sounds now is silenced: the mission is on screen (M25 5.0).
         Alarms.ScreenShowing = true;
@@ -187,6 +196,11 @@
 
     private Task SnoozeAsync()
     {
+        if (_stage == Stage.Stopping)
+        {
+            return Task.CompletedTask;
+        }
+
         Haptics.Play(HapticKind.Impact);
         return SnoozeAndLeaveAsync();
     }
@@ -209,6 +223,11 @@
 
     private async Task StopAsync()
     {
+        if (_stage == Stage.Stopping)
+        {
+            return;
+        }
+
         Haptics.Play(HapticKind.Impact);
         if (_mission.Settings.Kind == MissionKind.None)
         {
@@ -234,6 +253,17 @@
 
     private async Task DoneAsync()
     {
+        // The stop animation (null: the stopped stage). The Stop button's press starts at once, before the alarm is
+        // completed; the overlay covers this screen, Today is swapped in underneath it, then it fades away.
+        var session = _session;
+        var scene = session is null ? null : await Stops.SceneForAsync(session.Alarm.Quick);
+        if (scene is not null)
+        {
+            _fromMission = _stage == Stage.Mission;
+            _stage = Stage.Stopping;
+            StateHasChanged();
+        }
+
         _settling = true;
         try
         {
@@ -245,7 +275,31 @@
         }
 
         Haptics.Play(HapticKind.Success);
-        _stage = Stage.Done;
+        if (session is null || scene is null)
+        {
+            _stage = Stage.Done;
+            return;
+        }
+
+        var line = $"{UiFormat.Time(session.Since, Clock.LocalTimeZone)} · {Alarms.TitleOf(session.Alarm)}";
+        var check = session.IsTest ? null : Alarms.CheckAt(session.Alarm.Id);
+        Stops.Play(scene.Value, Stops.TextsFor(scene.Value, line), _fromMission ? null : ".ring-bell-icon",
+            covered: () =>
+            {
+                // A new ring under the overlay keeps its screen (OnAlarmsChanged cancelled the overlay already).
+                if (Alarms.Current is null)
+                {
+                    Leave();
+                }
+            },
+            done: () =>
+            {
+                if (check is { } at)
+                {
+                    // The stopped stage showed this; now it's a toast on Today.
+                    Toasts.Show($"{L["Ring_CheckAt", UiFormat.Time(at, Clock.LocalTimeZone)]}. {L["Ring_CheckAtLead"]}", duration: TimeSpan.FromSeconds(6));
+                }
+            });
     }
 
     private void Leave() => Nav.NavigateTo("", replace: true);
@@ -258,11 +312,12 @@
             return;
         }
 
-        if (_stage == Stage.Done)
+        if (_stage is Stage.Done or Stage.Stopping)
         {
-            // A new ring while "stopped" still shows: ring again here instead of keeping the old screen.
+            // A new ring while "stopped" still shows (or plays): ring again here instead of keeping the old screen.
             if (Alarms.Current is { } next && (next.Alarm.Id != _session?.Alarm.Id || next.Since != _session?.Since))
             {
+                Stops.Cancel();
                 await BeginAsync(next);
                 StateHasChanged();
             }

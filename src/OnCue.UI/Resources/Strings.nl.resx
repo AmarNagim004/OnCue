@@ -636,6 +636,21 @@
   <data name="Settings_WakeUpHint" xml:space="preserve"><value>Wekkers vóór je eerste afspraak</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatisch volgt je apparaat: {0}.</value></data>
+  <data name="Settings_StopAnimation" xml:space="preserve"><value>Als een wekker stopt</value></data>
+  <data name="Settings_StopAnimationInfo" xml:space="preserve"><value>Speelt nadat je een wekker stopt, voordat Vandaag opent. Met minder beweging aan speelt er niets.</value></data>
+  <data name="Settings_StopAnimationTry" xml:space="preserve"><value>Probeer</value></data>
+  <data name="StopAnim_Automatic" xml:space="preserve"><value>Auto</value></data>
+  <data name="StopAnim_Greeting" xml:space="preserve"><value>Groet</value></data>
+  <data name="StopAnim_Hush" xml:space="preserve"><value>Stil</value></data>
+  <data name="StopAnim_TearOff" xml:space="preserve"><value>Blaadje</value></data>
+  <data name="StopAnim_Off" xml:space="preserve"><value>Uit</value></data>
+  <data name="StopAnim_AutomaticDesc" xml:space="preserve"><value>Stil bij snelle wekkers, de groet bij de rest.</value></data>
+  <data name="StopAnim_GreetingDesc" xml:space="preserve"><value>Een zonsopgang, de zon of de maan, passend bij het moment van de dag.</value></data>
+  <data name="StopAnim_HushDesc" xml:space="preserve"><value>De belletjes van OnCue rinkelen uit en worden stil.</value></data>
+  <data name="StopAnim_TearOffDesc" xml:space="preserve"><value>De wekker klapt weg als een kalenderblaadje; vandaag ligt eronder.</value></data>
+  <data name="StopAnim_OffDesc" xml:space="preserve"><value>Het gestopt-scherm met een vinkje.</value></data>
+  <data name="Stop_AlarmOff" xml:space="preserve"><value>Wekker uit</value></data>
+  <data name="Stop_FirstUp" xml:space="preserve"><value>Hierna · {0} {1}</value></data>
   <data name="WakeUp_Title" xml:space="preserve"><value>Wekregels</value></data>
   <data name="WakeUp_WebNote" xml:space="preserve"><value>Automatische wekkers gaan alleen af in de OnCue-app op je telefoon. Hier kun je de regels bekijken en instellen.</value></data>
   <data name="WakeUp_IntroTitle" xml:space="preserve"><value>Wakker voor je eerste afspraak</value></data>

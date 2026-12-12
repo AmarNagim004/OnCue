@@ -13,3 +13,53 @@
   color: var(--color-text-secondary);
   font-size: var(--text-footnote);
 }
+
+.settings-stop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.settings-stop-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-stop-option.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.settings-stop-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-stop-text span {
+  color: var(--color-text-secondary);
+  font-size: var(--text-footnote);
+}
+
+.settings-stop-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--color-primary-text);
+}
+
+.settings-stop ::deep .oc-btn {
+  margin-top: var(--space-2);
+}

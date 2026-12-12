@@ -77,6 +77,12 @@
   margin-bottom: var(--space-4);
 }
 
+/* The ringing icon inside the disc: folds away on Stop (.ocs-quiet-collapse) while the disc stays for the overlay. */
+.ring-bell-glyph {
+  display: grid;
+  place-items: center;
+}
+
 .ring-bell-icon {
   position: relative;
   display: grid;

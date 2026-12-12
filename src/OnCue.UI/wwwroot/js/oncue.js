@@ -64,6 +64,8 @@ let pendingTransition = null;
 /** Starts a view transition and resolves once the old state has been captured. */
 export function beginViewTransition() {
   if (!document.startViewTransition || reducedMotion() || pendingTransition) return Promise.resolve(false);
+  // The stop-alarm overlay covers the screen while the page changes under it: a transition would draw the new page on top.
+  if (document.querySelector(".ocs.is-playing")) return Promise.resolve(false);
   // view-transition-name creates a stacking context, which would trap sheets/overlays under the
   // tab bar, so the page only carries the name while a transition is running.
   // A named element is drawn above the root snapshot, which holds the fixed tab bar and +: so they get names of
@@ -1136,4 +1138,59 @@ export function initBoard(root, dotnet) {
 export function disposeBoard(root) {
   boards.get(root)?.();
   boards.delete(root);
+}
+
+/* ------------------------------------------------------------------ */
+/* Stop-alarm overlay (brand/motion/oncue-stop.css, DECISIONS §38)       */
+/* ------------------------------------------------------------------ */
+
+export function prefersReducedMotion() { return reducedMotion(); }
+
+/**
+ * Starts listening to a stop overlay that Blazor has just rendered with .is-playing. Puts its orb on the ringing
+ * screen's bell (when there is one), then reports "covered" (navigate underneath now) and "done" (remove it) once each.
+ * A timer backs up each event, in case the page was hidden and the animation never ran.
+ */
+export function playStopOverlay(el, bellSelector, dotnet, id) {
+  if (!el) return;
+  const bell = bellSelector ? document.querySelector(bellSelector) : null;
+  if (bell) {
+    const b = bell.getBoundingClientRect();
+    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    el.style.setProperty("--ocs-bell-x", `${cx}px`);
+    el.style.setProperty("--ocs-bell-y", `${cy}px`);
+    // The scene is a 390 x 844 canvas, centred (xMidYMid meet): the bell in scene units, from the drawn bell (195, 285).
+    const r = el.getBoundingClientRect();
+    const s = Math.min(r.width / 390, r.height / 844) || 1;
+    const ox = r.left + (r.width - 390 * s) / 2, oy = r.top + (r.height - 844 * s) / 2;
+    el.style.setProperty("--ocs-bell-dx", `${(cx - ox) / s - 195}px`);
+    el.style.setProperty("--ocs-bell-dy", `${(cy - oy) / s - 285}px`);
+  }
+
+  const css = getComputedStyle(el);
+  const seconds = (name, fallback) => {
+    const v = css.getPropertyValue(name).trim();
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? (v.endsWith("ms") ? n / 1000 : n) : fallback;
+  };
+  const coveredAt = seconds("--ocs-covered", 3);
+  const doneAt = seconds("--ocs-done-at", coveredAt + 0.25);
+  const sent = new Set();
+  const send = (what) => {
+    if (sent.has(what)) return;
+    sent.add(what);
+    if (what === "done") {
+      el.removeEventListener("animationend", onEnd);
+      clearTimeout(t1); clearTimeout(t2);
+    }
+    dotnet.invokeMethodAsync(what === "covered" ? "OnCovered" : "OnDone", id).catch(() => {});
+  };
+  const onEnd = (e) => {
+    if (e.target !== el) return;
+    if (e.animationName === "ocs-covered") send("covered");
+    else if (e.animationName === "ocs-done") { send("covered"); send("done"); }
+  };
+  el.addEventListener("animationend", onEnd);
+  const t1 = setTimeout(() => send("covered"), (coveredAt + 0.8) * 1000);
+  const t2 = setTimeout(() => { send("covered"); send("done"); }, (doneAt + 0.8) * 1000);
 }

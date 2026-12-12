@@ -111,6 +111,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<PlanSheetService>();
         services.TryAddScoped<PlanFilterState>();
         services.TryAddScoped<CalendarViewState>();
+        services.TryAddScoped<StopAnimationService>();
         services.TryAddScoped<AlarmAccessPrompt>();
         services.TryAddScoped<SoundImporter>();
         services.TryAddScoped<ShellService>();

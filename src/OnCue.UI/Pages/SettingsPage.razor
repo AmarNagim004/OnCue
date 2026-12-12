@@ -1,6 +1,7 @@
 @page "/settings"
 @implements IDisposable
 @inject ThemeService Theme
+@inject StopAnimationService Stops
 @inject LanguageService Language
 @inject IPlatformInfo Platform
 @inject CalendarStore Store
@@ -41,7 +42,28 @@
                      Label="@L["Settings_Language"]" Block />
         <span class="settings-theme-hint">@L["Settings_LanguageHint", L[LanguageService.DeviceLanguage == "nl" ? "Language_Dutch" : "Language_English"]]</span>
     </div>
+    <OcListRow Icon="alarm-off" Title="@L["Settings_StopAnimation"]" Info="@L["Settings_StopAnimationInfo"]"
+               Value="@L[$"StopAnim_{Stops.Preference}"]" OnClick="() => _stopSheetOpen = true" />
 </OcListGroup>
+
+<OcSheet @bind-IsOpen="_stopSheetOpen" Title="@L["Settings_StopAnimation"]" FitContent>
+    <div class="settings-stop" role="radiogroup" aria-label="@L["Settings_StopAnimation"]">
+        @foreach (var option in Enum.GetValues<StopAnimation>())
+        {
+            var o = option;
+            var selected = Stops.Preference == o;
+            <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")"
+                    class="settings-stop-option @(selected ? "is-selected" : null)" @onclick="() => Stops.SetAsync(o)">
+                <span class="settings-stop-text">
+                    <strong>@L[$"StopAnim_{o}"]</strong>
+                    <span>@L[$"StopAnim_{o}Desc"]</span>
+                </span>
+                <span class="settings-stop-mark" aria-hidden="true">@if (selected) { <OcIcon Name="check" Size="18" /> }</span>
+            </button>
+        }
+        <OcButton Variant="ButtonVariant.Tonal" Icon="alarm-off" Block Disabled="Stops.Preference == StopAnimation.Off" OnClick="TryStopAnimation">@L["Settings_StopAnimationTry"]</OcButton>
+    </div>
+</OcSheet>
 
 <OcListGroup Header="@L["Settings_About"]">
     <OcListRow Icon="info" IconTone="Tone.Neutral" Title="@AppInfo.Name" Value="@($"{L["Settings_Version"]} {Platform.AppVersion}")" Chevron="false" />
@@ -67,6 +89,7 @@
 
 @code {
     private SegmentOption<ThemePreference>[] _themeOptions = [];
+    private bool _stopSheetOpen;
     private SegmentOption<LanguagePreference>[] _languageOptions = [];
 
     /// <summary>Signed in: "Syncing…" or "Needs attention" when something's wrong; otherwise nothing.</summary>
@@ -168,6 +191,8 @@
         Theme.Changed += OnThemeChanged;
         Account.Changed += OnThemeChanged;
         RingLog.Changed += OnThemeChanged;
+        Stops.Changed += OnThemeChanged;
+        _ = Stops.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = RingLog.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = Store.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
         _ = WakeUp.EnsureLoadedAsync().ContinueWith(_ => InvokeAsync(StateHasChanged), TaskScheduler.Default);
@@ -175,10 +200,21 @@
 
     private void OnThemeChanged() => InvokeAsync(StateHasChanged);
 
+    /// <summary>Plays the chosen stop animation over Settings (Automatic shows the greeting); it fades back to this page.</summary>
+    private void TryStopAnimation()
+    {
+        if (Stops.Current is null && StopAnimationService.Pick(Stops.Preference, quickAlarm: false) is { } scene)
+        {
+            _stopSheetOpen = false;
+            Stops.Play(scene, Stops.TextsFor(scene));
+        }
+    }
+
     public void Dispose()
     {
         Theme.Changed -= OnThemeChanged;
         Account.Changed -= OnThemeChanged;
         RingLog.Changed -= OnThemeChanged;
+        Stops.Changed -= OnThemeChanged;
     }
 }

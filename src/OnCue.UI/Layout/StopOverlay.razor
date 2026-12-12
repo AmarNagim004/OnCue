@@ -1,0 +1,180 @@
+@implements IDisposable
+@inject StopAnimationService Stops
+@inject UiInterop Ui
+@*
+    The stop-alarm overlay (DECISIONS §38; styles in brand/motion/oncue-stop.css, the brand kit's source is
+    branding/stop-animations). It lives in the app shell, so it keeps playing while the ringing screen is swapped for
+    Today underneath it. The SVG is the brand kit's preview markup with the texts filled in: keep the two in step.
+    A tap skips it once it shows.
+*@
+@if (Stops.Current is { } play)
+{
+    <div @key="play.Id" @ref="_el" class="@ClassFor(play)" aria-hidden="true" @onclick="() => Skip(play.Id)">
+        @switch (play.Scene)
+        {
+            case StopScene.Greeting:
+              <div class="ocs-sky ocs-sky--night"></div>
+              <div class="ocs-glow"></div>
+              <div class="ocs-sky ocs-sky--day"></div>
+              <div class="ocs-stars"></div>
+              <svg class="ocs-scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <path id="ocs-spark" d="M0-7.5c.7 4.5 3 6.8 7.5 7.5-4.5.7-6.8 3-7.5 7.5-.7-4.5-3-6.8-7.5-7.5 4.5-.7 6.8-3 7.5-7.5Z"/>
+                  <mask id="ocs-moon" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="4400" height="4800">
+                    <rect x="-2000" y="-2000" width="4400" height="4800" fill="#fff"/>
+                    <circle class="ocs-g-bite" cx="195" cy="285" r="40" fill="#000"/>
+                  </mask>
+                </defs>
+                <g class="ocs-g-sparks">
+                  <g transform="translate(58 128) scale(1.5)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 0"/></g>
+                  <g transform="translate(326 104) scale(1.15)"><use class="ocs-g-spark is-warm" href="#ocs-spark" style="--i: 1"/></g>
+                  <g transform="translate(152 74) scale(.7)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 2"/></g>
+                  <g transform="translate(306 214) scale(.8)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 3"/></g>
+                  <g transform="translate(84 250) scale(.9)"><use class="ocs-g-spark is-warm" href="#ocs-spark" style="--i: 4"/></g>
+                  <g transform="translate(352 352) scale(1.1)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 5"/></g>
+                  <g transform="translate(38 400) scale(.75)"><use class="ocs-g-spark" href="#ocs-spark" style="--i: 6"/></g>
+                </g>
+                <path class="ocs-g-shoot" d="M348 58 L236 146" pathLength="1"/>
+                <g class="ocs-bell-at"><g class="ocs-g-pose">
+                  <g class="ocs-g-halos"><circle class="ocs-g-halo" cx="195" cy="285" r="58" style="--i: 0"/><circle class="ocs-g-halo" cx="195" cy="285" r="78" style="--i: 1"/></g>
+                  <g class="ocs-g-rays"><path style="--i: 0" d="M195 228L195 214" pathLength="1"/><path style="--i: 1" d="M224.5 233.9L228.5 227" pathLength="1"/><path style="--i: 2" d="M244.4 256.5L256.5 249.5" pathLength="1"/><path style="--i: 3" d="M254 285L262 285" pathLength="1"/><path style="--i: 4" d="M244.4 313.5L256.5 320.5" pathLength="1"/><path style="--i: 5" d="M224.5 336.1L228.5 343" pathLength="1"/><path style="--i: 6" d="M195 342L195 356" pathLength="1"/><path style="--i: 7" d="M165.5 336.1L161.5 343" pathLength="1"/><path style="--i: 8" d="M145.6 313.5L133.5 320.5" pathLength="1"/><path style="--i: 9" d="M136 285L128 285" pathLength="1"/><path style="--i: 10" d="M145.6 256.5L133.5 249.5" pathLength="1"/><path style="--i: 11" d="M165.5 233.9L161.5 227" pathLength="1"/></g>
+                </g>
+                <g class="ocs-g-orb"><g class="ocs-g-pop"><circle class="ocs-g-disc" cx="195" cy="285" r="42" mask="url(#ocs-moon)"/></g></g></g>
+                <g class="ocs-g-clouds">
+                  <g transform="translate(62 322)"><g class="ocs-g-cloud" style="--i: 0; --dx: -50"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+                  <g transform="translate(318 196) scale(.8)"><g class="ocs-g-cloud" style="--i: 1; --dx: 50"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+                  <g transform="translate(316 470) scale(.6)"><g class="ocs-g-cloud is-extra" style="--i: 2; --dx: 40"><rect x="-36" y="-6" width="72" height="22" rx="11"/><circle cx="-12" cy="-6" r="14"/><circle cx="10" cy="-10" r="17"/></g></g>
+                </g>
+                <g class="ocs-g-birds">
+                  <g transform="translate(88 358) scale(1.3)"><g class="ocs-g-bird" style="--i: 0"><path d="M-9 0q4.5-6 9 0q4.5-6 9 0"/></g></g>
+                  <g transform="translate(120 338) scale(.95)"><g class="ocs-g-bird" style="--i: 1"><path d="M-9 0q4.5-6 9 0q4.5-6 9 0"/></g></g>
+                </g>
+                <g class="ocs-g-hills">
+                  <path class="ocs-g-hill" d="M-900 520C-620 480-380 420-140 452C20 474 110 512 200 508C300 504 370 462 480 444C700 410 960 450 1290 500V1600H-900Z"/>
+                  <path class="ocs-g-hill" d="M-900 560C-560 520-260 470-20 540C100 576 160 600 230 598C300 596 360 556 460 526C640 474 920 500 1290 560V1600H-900Z"/>
+                  <path class="ocs-g-hill" d="M-900 700C-560 720-300 600-40 640C80 660 150 686 240 680C330 674 380 640 470 628C680 600 940 640 1290 680V1600H-900Z"/>
+                </g>
+                <OcSvgText Class="ocs-title ocs-g-title" X="195" Y="740" Text="@play.Texts.Title" />
+                <OcSvgText Class="ocs-sub ocs-g-sub" X="195" Y="776" Text="@play.Texts.Sub" />
+                <g class="ocs-bell-at"><g class="ocs-g-pose"><circle class="ocs-g-exit" cx="195" cy="285" r="42"/></g></g>
+              </svg>
+                break;
+
+            case StopScene.Hush:
+              <div class="ocs-sky ocs-sky--night"></div>
+              <div class="ocs-glow"></div>
+              <div class="ocs-stars"></div>
+              <svg class="ocs-scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid meet">
+                <g class="ocs-bell-at">
+                <circle class="ocs-h-bell" cx="195" cy="285" r="42"/>
+                @* The symbol, placed so that today (the hand's start, 127.6 139.4) sits on the bell (195 285). *@
+                <svg class="ocs-h-logo" x="85.4" y="165.2" width="220" height="220" viewBox="0 0 256 256">
+                  <g class="ocs-h-pop"><g class="ocs-h-zoom">
+                    <path class="ocs-h-wave is-l" style="--i: 0" d="M10 40A44 44 0 0 1 32 1.9"/>
+                    <path class="ocs-h-wave is-l" style="--i: 1" d="M-9.8 34.4A64 64 0 0 1 17.3-12.4"/>
+                    <path class="ocs-h-wave is-r" style="--i: 0" d="M246 40A44 44 0 0 0 224 1.9"/>
+                    <path class="ocs-h-wave is-r" style="--i: 1" d="M265.8 34.4A64 64 0 0 0 238.7-12.4"/>
+                    <path class="ocs-h-page" d="M144.62 217.38H91.62A54 54 0 0 1 37.62 163.38V91.38A54 54 0 0 1 91.62 37.38H163.62A54 54 0 0 1 217.62 91.38V163.38A11 11 0 0 1 195.62 163.38V101.38A14 14 0 0 0 181.62 87.38H73.62A14 14 0 0 0 59.62 101.38V163.38A32 32 0 0 0 91.62 195.38H144.62A11 11 0 0 1 144.62 217.38Z"/>
+                    <path class="ocs-h-c" style="--i: 0" d="M86.62 161.38H96.62A5 5 0 0 1 101.62 166.38V176.38A5 5 0 0 1 96.62 181.38H86.62A5 5 0 0 1 81.62 176.38V166.38A5 5 0 0 1 86.62 161.38Z"/>
+                    <path class="ocs-h-c" style="--i: 1" d="M86.62 129.38H96.62A5 5 0 0 1 101.62 134.38V144.38A5 5 0 0 1 96.62 149.38H86.62A5 5 0 0 1 81.62 144.38V134.38A5 5 0 0 1 86.62 129.38Z"/>
+                    <path class="ocs-h-c" style="--i: 2" d="M86.62 97.38H96.62A5 5 0 0 1 101.62 102.38V112.38A5 5 0 0 1 96.62 117.38H86.62A5 5 0 0 1 81.62 112.38V102.38A5 5 0 0 1 86.62 97.38Z"/>
+                    <path class="ocs-h-c" style="--i: 3" d="M122.62 97.38H132.62A5 5 0 0 1 137.62 102.38V112.38A5 5 0 0 1 132.62 117.38H122.62A5 5 0 0 1 117.62 112.38V102.38A5 5 0 0 1 122.62 97.38Z"/>
+                    <path class="ocs-h-c" style="--i: 4" d="M158.62 97.38H168.62A5 5 0 0 1 173.62 102.38V112.38A5 5 0 0 1 168.62 117.38H158.62A5 5 0 0 1 153.62 112.38V102.38A5 5 0 0 1 158.62 97.38Z"/>
+                    <path class="ocs-h-hand" d="M119.85 147.15L211.85 239.15A11 11 0 0 0 227.4 223.6L135.4 131.6A11 11 0 0 0 119.85 147.15Z"/>
+                    <path class="ocs-h-today" d="M122.62 129.38H132.62A5 5 0 0 1 137.62 134.38V144.38A5 5 0 0 1 132.62 149.38H122.62A5 5 0 0 1 117.62 144.38V134.38A5 5 0 0 1 122.62 129.38Z"/>
+                    <path class="ocs-h-bl" d="M77.47 22.55A29 29 0 0 0 30.55 56.64Z"/>
+                    <path class="ocs-h-br" d="M224.7 56.64A29 29 0 0 0 177.78 22.55Z"/>
+                  </g></g>
+                </svg>
+                </g>
+                <OcSvgText Class="ocs-title ocs-h-title" X="195" Y="462" Text="@play.Texts.Title" />
+                <OcSvgText Class="ocs-sub ocs-h-sub" X="195" Y="496" Text="@play.Texts.Sub" />
+              </svg>
+                break;
+
+            default:
+              <div class="ocs-t-page">
+                <p class="ocs-t-day">@play.Texts.Day</p>
+                <p class="ocs-t-month">@play.Texts.Month</p>
+                @if (play.Texts.Note is { } note)
+                {
+                    <p class="ocs-t-note">@note</p>
+                }
+              </div>
+              <div class="ocs-t-shade"></div>
+              <div class="ocs-t-sheet">
+                <div class="ocs-sky ocs-sky--night"></div>
+                <div class="ocs-glow"></div>
+                <div class="ocs-stars"></div>
+                <span class="ocs-t-disc"></span>
+                <span class="ocs-t-sheen"></span>
+              </div>
+              <div class="ocs-t-strip"><p class="ocs-t-dow">@play.Texts.Weekday</p><i class="ocs-t-ring"></i><i class="ocs-t-ring"></i><i class="ocs-t-perf"></i></div>
+                break;
+        }
+    </div>
+}
+
+@code {
+    private ElementReference _el;
+    private int _started;
+    private DateTime _shownAt;
+    private DotNetObjectReference<StopOverlay>? _self;
+
+    protected override void OnInitialized() => Stops.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private static string ClassFor(StopPlay play) => play.Scene switch
+    {
+        StopScene.Greeting => $"ocs ocs-greeting is-{play.Texts.TimeOfDay} is-playing",
+        StopScene.Hush => "ocs ocs-hush is-playing",
+        _ => "ocs ocs-tear is-playing",
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Stops.Current is not { } play || play.Id == _started)
+        {
+            return;
+        }
+
+        _started = play.Id;
+        _shownAt = DateTime.UtcNow;
+        _self ??= DotNetObjectReference.Create(this);
+        try
+        {
+            await Ui.InvokeVoidAsync("playStopOverlay", _el, play.BellSelector, _self, play.Id);
+        }
+        catch (Exception)
+        {
+            // No script (a disconnected circuit, a test host): don't leave the screen covered.
+            Stops.ReportCovered(play.Id);
+            Stops.ReportDone(play.Id);
+        }
+    }
+
+    [JSInvokable]
+    public Task OnCovered(int id) => InvokeAsync(() => Stops.ReportCovered(id));
+
+    [JSInvokable]
+    public Task OnDone(int id) => InvokeAsync(() => Stops.ReportDone(id));
+
+    /// <summary>A tap skips to the end, but not in the first moment: that's a second tap on Stop.</summary>
+    private void Skip(int id)
+    {
+        if (DateTime.UtcNow - _shownAt < TimeSpan.FromMilliseconds(800))
+        {
+            return;
+        }
+
+        Stops.ReportCovered(id);
+        Stops.ReportDone(id);
+    }
+
+    public void Dispose()
+    {
+        Stops.Changed -= OnChanged;
+        _self?.Dispose();
+    }
+}

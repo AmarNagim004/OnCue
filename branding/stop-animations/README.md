@@ -25,6 +25,10 @@ Open **`preview.html`** in a browser. You get a phone with the ringing screen: p
 - **Wide screens:** scenes are drawn on a 390 × 844 canvas, centred (`xMidYMid meet`). Hills and sky run past its edges, so a desktop window stays filled.
 - **Reduced motion:** the overlays don't show (`display: none`) and the Stop button doesn't morph. Go straight to the next screen.
 
+## In the app
+
+OnCue uses them (DECISIONS §38): Settings → Appearance → **When an alarm stops** (Auto / Greeting / Hush / Tear-off / Off). `src/OnCue.UI/wwwroot/brand/motion/oncue-stop.css` is a copy of this folder's CSS, and `Layout/StopOverlay.razor` holds the markup from `preview.html` with the texts filled in. After changing either one here, copy the CSS over and update the overlay. The app measures the ringing screen's bell and sets `--ocs-bell-dx/-dy` (scene units) and `--ocs-bell-x/-y` (px), so the orb starts exactly on it; the `.ocs-bell-at` wrappers in the markup take those.
+
 ## Using one
 
 1. Link `oncue-stop.css` after `brand.css`.

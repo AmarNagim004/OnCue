@@ -636,6 +636,21 @@
   <data name="Settings_WakeUpHint" xml:space="preserve"><value>Alarms before your first event</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Automatic follows your device: {0}.</value></data>
+  <data name="Settings_StopAnimation" xml:space="preserve"><value>When an alarm stops</value></data>
+  <data name="Settings_StopAnimationInfo" xml:space="preserve"><value>Plays after you stop an alarm, before Today opens. With reduced motion on, nothing plays.</value></data>
+  <data name="Settings_StopAnimationTry" xml:space="preserve"><value>Try it</value></data>
+  <data name="StopAnim_Automatic" xml:space="preserve"><value>Auto</value></data>
+  <data name="StopAnim_Greeting" xml:space="preserve"><value>Greeting</value></data>
+  <data name="StopAnim_Hush" xml:space="preserve"><value>Hush</value></data>
+  <data name="StopAnim_TearOff" xml:space="preserve"><value>Tear-off</value></data>
+  <data name="StopAnim_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="StopAnim_AutomaticDesc" xml:space="preserve"><value>Hush for quick alarms, the greeting for the rest.</value></data>
+  <data name="StopAnim_GreetingDesc" xml:space="preserve"><value>A sunrise, the sun or the moon for the time of day.</value></data>
+  <data name="StopAnim_HushDesc" xml:space="preserve"><value>The OnCue bells ring out and go quiet.</value></data>
+  <data name="StopAnim_TearOffDesc" xml:space="preserve"><value>The alarm flips away like a calendar page; today is underneath.</value></data>
+  <data name="StopAnim_OffDesc" xml:space="preserve"><value>The stopped screen with a check.</value></data>
+  <data name="Stop_AlarmOff" xml:space="preserve"><value>Alarm off</value></data>
+  <data name="Stop_FirstUp" xml:space="preserve"><value>First up · {0} {1}</value></data>
   <data name="WakeUp_Title" xml:space="preserve"><value>Wake-up rules</value></data>
   <data name="WakeUp_WebNote" xml:space="preserve"><value>Wake-up alarms ring only in the OnCue app on your phone. You can see and set up rules here.</value></data>
   <data name="WakeUp_IntroTitle" xml:space="preserve"><value>Wake up for your first event</value></data>

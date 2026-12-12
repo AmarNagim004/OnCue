@@ -1,5 +1,23 @@
 # Changelog
 
+## Stop-alarm animations (2026-12-12)
+The decisions are DECISIONS §38; the device checklist is `docs/test-checklists/stop-animations.md`. The animations themselves come from the brand kit (`branding/stop-animations`).
+
+### When you stop an alarm
+- After **Stop** (or a finished mission) an animation covers the ringing screen and hands over to **Today**: **Greeting** (a sunrise in the morning, the sun in the afternoon, the moon in the evening, with "Good morning" and the date), **Hush** (the OnCue bells ring out and go quiet, then fly into today) or **Tear-off** (the alarm flips away like a calendar page and today's page is underneath, with the first event still to come). A tap skips it.
+- The **Stop button** presses in, pulls into a circle and draws a check; the clock and the rest of the ringing screen step back.
+- **Settings → Appearance → When an alarm stops**: Auto (Hush for quick alarms, the greeting for the rest), Greeting, Hush, Tear-off or Off, with **Try it**. Off, and reduced motion, keep the "Alarm stopped" screen.
+- The **wake-up check** time is now a toast on Today when an animation played.
+- English and Dutch.
+
+### Tests
+- Core: 649, Web: 46, unchanged (the work is UI only).
+
+### Verified
+- **Web (Release) in the preview browser, phone size:** the setting's sheet and Try it (the greeting over Settings, removed afterwards); a test alarm with a math mission (greeting over the solved mission, then Today); Tear-off after a mission; a test alarm without a mission (the press, the orb exactly on the bell at 187.5 × 266.6, the strip and the flip, then Today with the overlay gone). No console errors.
+- Android (Release) and iOS (compile check) build.
+- **Not verified:** real phones (the WebView's 3D flip, smoothness, the toast after a check).
+
 ## Milestone 28: Wake-up check (2026-12-11)
 The decisions are DECISIONS §37; the device checklist is `docs/test-checklists/m28-wake-up-check.md`.
 

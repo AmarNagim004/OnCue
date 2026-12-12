@@ -98,6 +98,9 @@
 /* The scene: a 390 x 844 phone canvas, centred; shapes run past its edges so wide screens stay filled. */
 .ocs-scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ocs-scene * { transform-box: view-box; }
+/* Where the ringing screen's bell is, in scene units from (195, 285): the app measures it and sets
+   --ocs-bell-dx / --ocs-bell-dy (and --ocs-bell-x / --ocs-bell-y in px for tear-off), so the orb starts on the bell. */
+.ocs-bell-at { transform: translate(var(--ocs-bell-dx, 0px), var(--ocs-bell-dy, 0px)); }
 .ocs-title { font: 600 40px/1 var(--oc-font-display, Outfit, system-ui, sans-serif); letter-spacing: -.4px; fill: var(--ocs-paper); text-anchor: middle; }
 .ocs-sub { font: 500 17px/1 var(--oc-font-ui, Inter, system-ui, sans-serif); fill: var(--ocs-paper); fill-opacity: .72; text-anchor: middle; }
 
@@ -402,8 +405,8 @@
 .ocs-t-sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% var(--ocs-strip); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .ocs-t-disc {
   position: absolute;
-  left: 50%;
-  top: calc(285 / 844 * 100%);
+  left: var(--ocs-bell-x, 50%);
+  top: var(--ocs-bell-y, calc(285 / 844 * 100%));
   width: 84px;
   height: 84px;
   margin: -42px 0 0 -42px;
