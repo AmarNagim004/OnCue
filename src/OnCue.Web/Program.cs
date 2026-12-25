@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using OnCue.Web.Accounts;
 using OnCue.Web.Components;
+using OnCue.Web.Net;
 using OnCue.Web.Proxy;
 using OnCue.Web.Sounds;
 
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
+builder.AddOnCueClientAddress();
 builder.Services.AddSingleton<IcsProxy>();
 builder.AddOnCueAccounts();
 builder.AddOnCueSounds();

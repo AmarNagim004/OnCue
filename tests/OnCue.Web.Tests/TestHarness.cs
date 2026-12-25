@@ -1,5 +1,6 @@
 using OnCue.Core.Planner;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,7 +23,8 @@ public sealed class ServerFixture : IDisposable
     private readonly WebApplicationFactory<Program> _factory;
 
     /// <param name="services">Replaces server services (the sound import's tools, M27).</param>
-    public ServerFixture(string? allowedEmails = null, Action<IServiceCollection>? services = null)
+    /// <param name="settings">Extra configuration: settings and environment variables.</param>
+    public ServerFixture(string? allowedEmails = null, Action<IServiceCollection>? services = null, Dictionary<string, string>? settings = null)
     {
         DataDirectory = Path.Combine(Path.GetTempPath(), "oncue-tests", Guid.NewGuid().ToString("N"));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
@@ -32,6 +34,11 @@ public sealed class ServerFixture : IDisposable
             if (allowedEmails is not null)
             {
                 b.UseSetting("OnCue:AllowedEmails", allowedEmails);
+            }
+
+            foreach (var (key, value) in settings ?? [])
+            {
+                b.UseSetting(key, value);
             }
 
             if (services is not null)
@@ -49,6 +56,10 @@ public sealed class ServerFixture : IDisposable
     public HttpClient CreateClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true, AllowAutoRedirect = false });
 
     public Uri BaseAddress => _factory.Server.BaseAddress;
+
+    /// <summary>One request built by hand, for what a client can't set itself: the address it connects from.</summary>
+    public Task<HttpContext> SendAsync(Action<HttpContext> request, CancellationToken cancellationToken) =>
+        _factory.Server.SendAsync(request, cancellationToken);
 
     public void Dispose()
     {

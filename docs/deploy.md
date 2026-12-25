@@ -56,7 +56,9 @@ Fly's first deploy of an app with a volume creates only one machine; never scale
 7. Google (optional): **Secrets** → add `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`
    (the app restarts), with redirect URI `https://<name>.fly.dev/signin-google` in Google Cloud Console.
 8. Your own domain (optional): **Certificates** → add `oncue.example.com` and create the DNS records shown. Then use
-   that address instead of `<name>.fly.dev` everywhere below.
+   that address instead of `<name>.fly.dev` everywhere below. With DNS at Cloudflare, set the record to **DNS only**
+   (grey cloud): through Cloudflare's proxy the server sees Cloudflare's address instead of the visitor's, and the
+   limits per address (sign-in, calendar links, sounds) are shared again.
 
 If Fly offers to open a pull request with changes to `fly.toml` (e.g. the app name), merge it: auto deploys use the
 `fly.toml` on `main`.

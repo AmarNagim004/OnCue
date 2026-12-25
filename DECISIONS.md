@@ -132,7 +132,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **Limits:** 10 s total timeout, 5 MB streamed cap (aborts once exceeded), rate limit per client IP (30/min). Conditional headers pass through and `ETag`/`Last-Modified` are returned.
 - **Logging:** the proxy uses its own `HttpClient` (not `IHttpClientFactory`, whose default logging writes full request URIs). We log only host, status and byte count. **(M2)** Checked: the server log shows `ICS proxy calendar.google.com → 200` and no paths or tokens.
 - **(M2) Verified behaviour:** a public feed returns 200. Loopback, `localhost`, the cloud metadata IP (169.254.169.254) and non-http schemes return 400 `Blocked`. A request without the custom header returns 403. Errors carry a JSON body so the status-code-pages middleware doesn't rewrite them.
-- **(M2) Behind a reverse proxy** the rate limiter would see one client IP. Configure forwarded headers when deploying.
+- **(M2) Behind a reverse proxy** the rate limiter would see one client IP. Configure forwarded headers when deploying (done: §39).
 - The SSRF rules live in Core (`AddressPolicy`, `SubscriptionUrl`) and have unit tests.
 
 ## 9. Reminders
@@ -697,3 +697,23 @@ Asked for as "implement the animations in the app", after the brand kit got them
 - iOS lock-screen Stop opens OnCue on its ringing screen (`OpenOnCueIntent`, §34), so the normal Stop plays there; the kit's `.is-cold` variant isn't used.
 
 **Not done.** No sound or haptic pattern of its own (the existing success haptic plays). No per-alarm choice.
+
+## 39. The visitor's address behind a proxy (rate limits)
+Found on 25 Dec while checking whether the live server records addresses (it doesn't). Three limits count per address: sign-in (20/min, §23), the ICS proxy (30/min) and sound imports (30/hour, §36). They use `Connection.RemoteIpAddress`, which behind a proxy has to come from a header.
+
+**What was wrong.** The Dockerfile's `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` takes the last `X-Forwarded-For` entry. Behind Caddy that's the visitor. Fly.io sends `<visitor>, <the app's own address>`, so everyone shared one limit.
+
+**Now.** `Net/ClientAddress` is the one place that decides which header holds the visitor; the limiters didn't change.
+- **On Fly** (`FLY_APP_NAME`, which Fly sets in every machine): `Fly-Client-IP`. `X-Forwarded-For` isn't looked at.
+- **Anywhere else:** the last `X-Forwarded-For` entry, as before.
+
+**Forged headers.** Checked on `https://debug.fly.dev`: Fly replaces a `Fly-Client-IP` the client sent, and keeps a forged `X-Forwarded-For` in front of the real entries. Caddy ignores a client's `X-Forwarded-For` by default but passes a forged `Fly-Client-IP` through, which is why that header counts on Fly alone and isn't simply used when present.
+
+**Why not** `ForwardLimit = 2` on Fly: it gives the same answer today, but depends on how many addresses Fly adds. **Why not a setting in `fly.toml`:** one more thing to forget; without `FLY_APP_NAME` the server falls back to the old, shared limit, never to a header a client controls.
+
+**Limits of this.**
+- The headers are believed because only the host's proxy can reach port 8080 (`expose`, not `ports`, in the Compose file). Never publish that port.
+- Another proxy in front (Cloudflare's orange cloud, say) makes *that* proxy the visitor on both hosts. Neither set-up here has one (`docs/deploy.md` warns about it).
+- An IPv6 visitor counts per full address, and most connections have a whole /64 of them. The lockout after 5 wrong passwords doesn't depend on addresses.
+
+Addresses stay in memory, in the limiters: they are not logged or stored.

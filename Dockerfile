@@ -31,6 +31,8 @@ COPY --from=build /app .
 # (Fly.io mounts volumes owned by root), then drops privileges. CR stripped in case of a Windows checkout.
 COPY deploy/entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod 755 /entrypoint.sh && mkdir -p /data && chown app:app /data
+# Forwarded headers: always behind the host's proxy (Caddy or Fly.io), which knows the visitor's address
+# (src/OnCue.Web/Net/ClientAddress.cs). Never publish port 8080 itself: then a client could make one up.
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     OnCue__DataDirectory=/data \
     ASPNETCORE_FORWARDEDHEADERS_ENABLED=true

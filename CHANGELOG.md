@@ -1,5 +1,20 @@
 # Changelog
 
+## Fix: rate limits shared by everyone on Fly.io (2026-12-25)
+The decision is DECISIONS §39. Server only: the apps don't change.
+
+- On Fly.io the server took Fly's own address for every visitor's. The limits per address (20 sign-ins a minute, 30 calendar links a minute, 30 sound imports an hour) were therefore one limit for everybody together: one busy or hostile visitor could keep all others from signing in. They now count per visitor.
+- Sending a made-up address in a header doesn't give a fresh limit, on Fly.io or on a VPS behind Caddy. The VPS set-up works as before.
+- Addresses are still only used in memory for the limits, never logged or stored.
+
+### Tests
+- Web: 56 (was 46): `ClientAddressTests` sends the headers as Fly and as Caddy pass them on, with and without forged ones, to all three limits. The Fly tests failed before the fix.
+
+### Verified
+- What Fly does with real and forged headers, on its own echo service (`https://debug.fly.dev`).
+- The built server (Release) started twice with the container's environment variables, as on Fly and as behind Caddy: each visitor their own limit, forged headers ignored, no address in the logs or the data folder.
+- **Not verified:** the live app after a deploy, and a real Caddy (its documented default was used).
+
 ## Stop-alarm animations (2026-12-12)
 The decisions are DECISIONS §38; the device checklist is `docs/test-checklists/stop-animations.md`. The animations themselves come from the brand kit (`branding/stop-animations`).
 
