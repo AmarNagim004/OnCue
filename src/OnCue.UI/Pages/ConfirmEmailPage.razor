@@ -1,0 +1,80 @@
+@page "/account/confirm"
+@using OnCue.Core.Accounts
+@inject AccountService Account
+@inject NavigationManager Nav
+@* Opened from the link in the confirmation mail (DECISIONS §41): confirms straight away and says so. *@
+<PageTitle>@L["Account_ConfirmTitle"] · @AppInfo.Name</PageTitle>
+
+<OcPageHeader Title="@L["Account_ConfirmTitle"]" BackHref="settings/account" />
+
+<div class="account">
+    <OcCard>
+        @if (_busy)
+        {
+            <div class="account-progress" aria-live="polite">
+                <OcSpinner />
+                <strong>@L["Account_ConfirmBusy"]</strong>
+            </div>
+        }
+        else if (_error is null)
+        {
+            <OcEmptyState Compact Icon="check" Tone="Tone.Success" Title="@L["Account_ConfirmDoneTitle"]" Body="@L["Account_ConfirmDoneBody"]">
+                <Actions>
+                    <OcButton OnClick="@(() => Nav.NavigateTo("", replace: true))">@L["Account_ConfirmOpen"]</OcButton>
+                </Actions>
+            </OcEmptyState>
+        }
+        else if (_error == AccountErrorKind.LinkExpired)
+        {
+            <OcEmptyState Compact Icon="warning" Tone="Tone.Warning" Title="@L["Account_LinkExpiredTitle"]" Body="@L["Account_ConfirmExpiredBody"]">
+                <Actions>
+                    <OcButton Icon="user" OnClick="@(() => Nav.NavigateTo("settings/account", replace: true))">@L["Account_ConfirmToAccount"]</OcButton>
+                </Actions>
+            </OcEmptyState>
+        }
+        else
+        {
+            <div class="account-progress">
+                <p class="account-error" role="alert"><OcIcon Name="warning" Size="16" /> @AccountText.Error(_error.Value, L)</p>
+                <OcButton Block Icon="sync" OnClick="ConfirmAsync">@L["Account_TryAgain"]</OcButton>
+            </div>
+        }
+    </OcCard>
+</div>
+
+@code {
+    private MailLink? _link;
+    private bool _busy = true;
+    private AccountErrorKind? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _link = MailLink.Parse(Nav.Uri);
+        await Account.StartAsync();
+        await ConfirmAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            if (_link is null)
+            {
+                _error = AccountErrorKind.LinkExpired;
+                return;
+            }
+
+            await Account.ConfirmEmailAsync(_link.UserId, _link.Token);
+        }
+        catch (AccountException e)
+        {
+            _error = e.Kind;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

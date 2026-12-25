@@ -43,6 +43,12 @@
             <OcTextField Label="@L["Account_PasswordLabel"]" Icon="lock" Type="password" AutoComplete="@(_register ? "new-password" : "current-password")"
                          Hint="@(_register ? L["Account_PasswordHint"].Value : null)" EnterKeyHint="go"
                          Value="@_password" ValueChanged="v => { _password = v; _error = null; }" />
+            @if (!_register && _providers?.Mail == true)
+            {
+                <div class="account-forgot">
+                    <OcButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Disabled="_busy" OnClick="OpenForgot">@L["Account_Forgot"]</OcButton>
+                </div>
+            }
 
             @if (_error is not null)
             {
@@ -76,6 +82,27 @@
     <p class="account-footnote"><OcIcon Name="info" Size="14" /> @L["Account_KeepsData"]</p>
 </div>
 
+<OcSheet @bind-IsOpen="_forgot" Title="@L["Account_ForgotTitle"]" FitContent>
+    @if (_forgotSentTo is null)
+    {
+        <form class="account-confirm" @onsubmit="SendForgotAsync" @onsubmit:preventDefault>
+            <p>@L["Account_ForgotLead"]</p>
+            <OcTextField Label="@L["Account_Email"]" Icon="mail" Type="email" InputMode="email" AutoComplete="username" EnterKeyHint="send"
+                         Error="@_forgotError" Value="@_email" ValueChanged="v => { _email = v; _forgotError = null; }" />
+            <OcButton Type="submit" Block Loading="_forgotBusy" Disabled="string.IsNullOrWhiteSpace(_email)">@L["Account_ForgotSend"]</OcButton>
+        </form>
+    }
+    else
+    {
+        <div class="account-progress" role="status">
+            <span class="account-hero-icon oc-tone--primary"><OcIcon Name="mail" Size="28" /></span>
+            <strong>@L["Account_ForgotSentTitle"]</strong>
+            <p class="account-hero-lead">@L["Account_ForgotSentBody", _forgotSentTo]</p>
+            <OcButton Block Variant="ButtonVariant.Secondary" OnClick="() => _forgot = false">@L["Common_Close"]</OcButton>
+        </div>
+    }
+</OcSheet>
+
 @code {
     private SegmentOption<bool>[] _modes = [];
     private bool _register;
@@ -88,6 +115,13 @@
     private bool _busy;
     private bool _googleBusy;
     private ProvidersInfo? _providers;
+    private bool _forgot;
+    private bool _forgotBusy;
+    private string? _forgotError;
+    private string? _forgotSentTo;
+
+    /// <summary>From an expired reset link: straight to asking for a new one.</summary>
+    [SupplyParameterFromQuery(Name = "forgot")] public string? Forgot { get; set; }
 
     [SupplyParameterFromQuery(Name = "mode")] public string? Mode { get; set; }
 
@@ -110,6 +144,10 @@
         _server = Account.Server?.AbsoluteUri;
         _editServer = Account.CanChangeServer && Account.Server is null;
         await LoadProvidersAsync();
+        if (Forgot == "1" && _providers?.Mail == true)
+        {
+            OpenForgot();
+        }
     }
 
     private async Task LoadProvidersAsync()
@@ -136,6 +174,40 @@
     }
 
     private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void OpenForgot()
+    {
+        _forgotSentTo = null;
+        _forgotError = null;
+        _forgot = true;
+    }
+
+    private async Task SendForgotAsync()
+    {
+        if (_forgotBusy || string.IsNullOrWhiteSpace(_email))
+        {
+            return;
+        }
+
+        _forgotBusy = true;
+        _forgotError = null;
+        try
+        {
+            var email = _email.Trim();
+            await Account.ForgotPasswordAsync(email, AppLanguage.Language);
+            _forgotSentTo = email;
+            Haptics.Play(HapticKind.Success);
+        }
+        catch (AccountException e)
+        {
+            _forgotError = AccountText.Error(e, L);
+            Haptics.Play(HapticKind.Error);
+        }
+        finally
+        {
+            _forgotBusy = false;
+        }
+    }
 
     /// <summary>A typed server address is checked and saved first (native apps).</summary>
     private async Task<bool> ApplyServerAsync()
@@ -177,7 +249,7 @@
         _error = null;
         try
         {
-            await Account.SignInAsync(_email!, _password!, _register);
+            await Account.SignInAsync(_email!, _password!, _register, AppLanguage.Language);
             await DoneAsync();
         }
         catch (AccountException e)

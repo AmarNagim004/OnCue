@@ -2111,6 +2111,7 @@ kbd {
 .account-error .oc-icon { flex: none; margin-top: 1px; }
 .account-server { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--text-footnote); }
 .account-server span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-forgot { display: flex; justify-content: flex-end; margin-top: calc(-1 * var(--space-2)); }
 .account-or { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-tertiary); font-size: var(--text-footnote); }
 .account-or::before, .account-or::after { content: ""; flex: 1; height: 1px; background: var(--color-separator); }
 .account-google { flex: none; }

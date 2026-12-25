@@ -382,7 +382,7 @@ The user asked for sign-in so the iPhone that's already in use, with its imports
 - **Sign-in: ASP.NET Core Identity** (`AddIdentityApiEndpoints`, with our own small endpoints so we control the errors, the allowlist and Google).
   - **Native apps get bearer + refresh tokens** (Identity's bearer scheme; 1 h access, **180-day refresh**, renewed on use, so a phone that's offline for months stays signed in). Tokens live in the Keychain / Keystore (`ISecureStore`, key `account-tokens`).
   - **The web uses an HttpOnly cookie** (`oncue.auth`, SameSite=Lax, 180 days sliding): it's served by the same server, so no token is ever readable by script. Every API call needs the header `X-OnCue-Api: 1`; browsers can't send a custom header cross-site without a CORS preflight, which the server never allows. That's the CSRF defence for the cookie (tested).
-  - **Passwords:** at least 8 characters, no composition rules; lockout after 5 wrong passwords for 15 minutes; sign-in endpoints are rate-limited per address (20/min). **No email is sent yet** (no verification, no "forgot password"): that needs a mail provider. With `OnCue__AllowedEmails` set (recommended), only listed addresses can create an account.
+  - **Passwords:** at least 8 characters, no composition rules; lockout after 5 wrong passwords for 15 minutes; sign-in endpoints are rate-limited per address (20/min). Mail ("Forgot password", confirming the address) came later: §41. With `OnCue__AllowedEmails` set (recommended), only listed addresses can create an account.
   - **Google** runs entirely on the server (`/api/auth/google` → Google → `/signin-google` → `/api/auth/google/done`). The web gets its cookie. A native app opens it in the system browser (`WebAuthenticator`: ASWebAuthenticationSession / Custom Tab, which Google allows; embedded web views aren't) and receives a **one-time code** on `oncue://auth`. Only the app that started the sign-in can trade it for tokens: it sent `SHA-256(verifier)` at the start and must show the verifier (PKCE-style), so another app that grabs the `oncue://` callback gets nothing. *Why server-side:* sideloading may change the bundle id, so a Google iOS client tied to it wouldn't work, and a free Apple ID has no Sign in with Apple or passkeys (entitlements).
   - **A Google account is never merged into an existing password account by email.** Without email verification anyone could have registered that address. Connect it while signed in (Settings → Account → Connect; native apps get a 5-minute ticket for the browser leg).
 - **What syncs:** the document collections `sources`, `events`, `overlays`, `settings`, `manual`, `series`, `schedules`, `alarms`, `wakeup`, plus the calendar links (`secrets`). **What doesn't:** `alarmruntime` and `reminders` (what this device has armed or scheduled), the theme and the language (device preferences outside the store). Event occurrences sync too, so a file-imported calendar shows up everywhere and the web shows the same thing straight away. Each device still refreshes subscriptions itself; ids are deterministic, so the results match.
@@ -402,7 +402,7 @@ The user asked for sign-in so the iPhone that's already in use, with its imports
 - **The server address:** the web uses its own origin. Native apps use the build's `OnCueServerUrl` (MSBuild property → assembly metadata; CI passes the repository variable `ONCUE_SERVER_URL`), changeable on the sign-in screen. **https only** (iOS ATS and Android block plain http anyway).
 - **API status codes stay as they are:** the status-code pages middleware is switched off under `/api`, because it turned a 401 into the not-found page (and a POST into a 400).
 - **UI:** Settings → Account (signed out: what it does and that nothing is lost; linking: progress; the merge choice; signed in: email, sync status with "Sync now", sign-in methods, sign out, delete), the sign-in / create-account page (`/account/signin`), and "Already use OnCue? Sign in" on the first onboarding screen. Signing in from onboarding into an account that already has calendars or alarms skips the rest of onboarding. The Google "G" (`img/google-g.svg`) keeps Google's own colours, as their branding rules require; it's an image, not CSS, so `brand.css` stays the only place with colour values.
-- **Not done (later):** email verification and password reset (need a mail provider), passkeys and Sign in with Apple (need a paid Apple developer account), live push of changes (SSE/WebSockets; polling every 2 minutes is enough for one person), sharing (M17), multi-instance servers.
+- **Not done (later):** passkeys and Sign in with Apple (need a paid Apple developer account), live push of changes (SSE/WebSockets; polling every 2 minutes is enough for one person), sharing (M17), multi-instance servers.
 
 ## 24. Plan: to-dos, notes, projects, routines (M19)
 
@@ -724,4 +724,32 @@ The user: OnCue is an app for everyone to use. §23 was written for one person's
 
 - **Sign-up on oncueapp.nl is open** (2026-12-25): the `OnCue__AllowedEmails` secret is removed from the Fly.io app. The setting stays for people who run a private server.
 - **ASP.NET packages 10.0.15 → 10.0.16** (asked first): advisories CVE-2026-133289 and CVE-2026-136568 (denial of service without an account) and CVE-2026-136581 (passkeys, which OnCue doesn't use). The live server already ran the 10.0.16 runtime through the base image; the packages now match.
-- **Still missing for a public app:** password reset and email verification (need a mail provider), a storage limit per account, a privacy statement.
+- **Still missing for a public app:** a storage limit per account, a privacy statement (it has to name Resend, §41). Password reset and email confirmation: §41.
+
+## 41. Mail: forgot password and confirming the address
+
+Anyone can sign up (§40) and a password is the only way in on the live server, so a forgotten one meant a lost account. Asked: **Resend** as the mail provider, and confirming the email address is **asked, never required** (existing accounts are unconfirmed, and nobody new should be locked out while mail is down).
+
+**Mail**
+- **`IMailSender`** (`OnCue.Web/Mail`): `ResendMailSender` over Resend's HTTP API. *Why not SMTP:* .NET's own SMTP client is discouraged and MailKit is one more package, for one POST request. In development `FolderMailSender` writes mails to a folder; it's ignored in production, where reset links would lie readable on the disk.
+- **Off unless complete.** Mail needs a key, a sender and `OnCue:PublicUrl` (https). Otherwise `ProvidersInfo.Mail` is false and the apps don't show "Forgot password?" or the confirmation row. An older server doesn't send the field, which also reads as false.
+- **Links start with the configured address**, never the request's Host header: whoever asks for the reset chooses that header, and the link would hand the account to them.
+- Texts are in the apps' `Strings`, in the language of the app that asked. The mail's colours repeat `brand.css`, because mail programs can't read it (a test compares them). No picture and nothing a person typed goes in, so the mails can't carry someone else's message.
+
+**Forgot password**
+- **The answer never tells whether an address has an account**, not by its timing either: the endpoint only puts the address in a queue. `AccountMailWorker` looks it up, makes the link and sends it, with two more tries for a passing fault. The queue is in memory: a restart loses what's in it, and the person asks again. (Signing up still says "There's already an account with this email", as before.)
+- **The link** is an ASP.NET Identity token: one hour, tied to the account's security stamp. A reset changes the stamp, so the link and any earlier ones are used up. A password that is too short doesn't use it up. Expired, used, made up or someone else's: one answer, `LinkExpired`.
+- **The account and token are behind the `#`** (`/account/reset#u=…&t=…`): a browser never sends that part, so it can't end up in an access log or a Referer. The page leaves it in the address bar, because a reload or "Open in Safari" from a mail app has to work.
+- **Everyone is signed out at once.** Identity itself notices a changed stamp after up to 30 minutes (cookies) or an hour (tokens). `CurrentSessions`, between authentication and authorization, now compares the stamp on every signed-in request: one lookup by key. An ended session gets a 401, which makes the apps ask to sign in again; their data stays and changes made meanwhile sync after that. *Why not a claims transformation:* ASP.NET then answers 403, which the apps show as a server error (a test caught it).
+- **It ends the lockout** too: five wrong guesses usually come first.
+- **It confirms the address**, because the link came from that inbox. If the address wasn't confirmed before, connected Google accounts are removed: someone else may have made the account with this address and kept a way in. A confirmed account keeps them.
+- **The page doesn't sign in.** The link often opens in another browser than the one OnCue is used in, and signing in there would start a first merge with that device.
+- A Google-only account can set a password this way.
+
+**Confirming the address**
+- A new account gets a link for three days; Settings → Account shows "Not confirmed yet" with **Send link**. Nothing else depends on it. Google accounts count as confirmed.
+- Still no automatic merge of a Google account into a password account by email (§23), also when the address is confirmed.
+
+**Limits:** the sign-in limit per visitor (§39) on all four endpoints; three mails of a kind per account per hour; 50 confirmation mails a day for the server, half of what Resend's free plan allows, so sign-ups can't use up the mails for resets. Someone who makes many accounts could still use up the day's mails with resets; that takes a paid plan or a stricter sign-up.
+
+**Privacy:** the logs hold only the kind of mail and the outcome (tested, with a sender that puts the address in its error). Resend's error *message* is never logged, because it can quote the address. Resend stores the account data and mail logs in the US, also when sending from Ireland; the user chose it knowing that.

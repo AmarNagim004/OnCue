@@ -15,5 +15,8 @@ public sealed class Strings
     /// For native code that runs outside DI or before it is built (notification channels and actions).
     /// Components use <c>L["Key"]</c>.
     /// </summary>
-    public static string Get(string key) => Resources.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+    public static string Get(string key) => Get(key, CultureInfo.CurrentUICulture);
+
+    /// <summary>In a given language: the server's mails, which are for someone else than the process.</summary>
+    public static string Get(string key, CultureInfo culture) => Resources.GetString(key, culture) ?? key;
 }

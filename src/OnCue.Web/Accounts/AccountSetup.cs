@@ -43,9 +43,15 @@ public static class AccountSetup
                 o.Lockout.AllowedForNewUsers = true;
                 o.Lockout.MaxFailedAccessAttempts = 5;
                 o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-                o.SignIn.RequireConfirmedEmail = false; // no mail is sent (yet): see DECISIONS §23
+                o.SignIn.RequireConfirmedEmail = false; // asked, not required: see DECISIONS §41
+                o.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName;
             })
-            .AddEntityFrameworkStores<OnCueDb>();
+            .AddEntityFrameworkStores<OnCueDb>()
+            .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName);
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = AccountMails.ConfirmLifetime);
+
+        services.AddSingleton<AccountMails>();
+        services.AddHostedService<AccountMailWorker>();
 
         services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o =>
         {

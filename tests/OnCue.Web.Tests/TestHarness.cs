@@ -31,6 +31,7 @@ public sealed class ServerFixture : IDisposable
         {
             b.UseSetting("OnCue:DataDirectory", DataDirectory);
             b.UseSetting("OnCue:AuthRequestsPerMinute", "10000");
+            b.UseSetting("OnCue:Mail:Folder", ""); // no mail unless a test sets it up (MailServer)
             if (allowedEmails is not null)
             {
                 b.UseSetting("OnCue:AllowedEmails", allowedEmails);

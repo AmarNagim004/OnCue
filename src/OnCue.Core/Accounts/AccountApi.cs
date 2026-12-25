@@ -34,6 +34,9 @@ public enum AccountErrorKind
     /// <summary>Too many requests from here.</summary>
     RateLimited,
 
+    /// <summary>A link from a mail that expired, was used already, or isn't complete.</summary>
+    LinkExpired,
+
     /// <summary>A Google sign-in was cancelled or failed.</summary>
     Google,
 
@@ -87,12 +90,34 @@ public sealed class AccountApi(HttpClient http, HttpClient? slowHttp = null)
         return await SendOptionalAsync(HttpMethod.Post, path, content, AccountJson.Default.TokenResponse, auth: false, ct).ConfigureAwait(false);
     }
 
-    public async Task<TokenResponse?> RegisterAsync(string email, string password, bool useCookies, CancellationToken ct = default)
+    public async Task<TokenResponse?> RegisterAsync(string email, string password, bool useCookies, string? language = null, CancellationToken ct = default)
     {
         var path = useCookies ? "api/auth/register?useCookies=true" : "api/auth/register";
-        var content = JsonContent.Create(new CredentialsRequest { Email = email, Password = password }, AccountJson.Default.CredentialsRequest);
+        var content = JsonContent.Create(new CredentialsRequest { Email = email, Password = password, Language = language },
+            AccountJson.Default.CredentialsRequest);
         return await SendOptionalAsync(HttpMethod.Post, path, content, AccountJson.Default.TokenResponse, auth: false, ct).ConfigureAwait(false);
     }
+
+    /// <summary>Asks for a mail with a reset link. Succeeds for an address without an account too.</summary>
+    public Task ForgotPasswordAsync(string email, string? language, CancellationToken ct = default) =>
+        SendOptionalAsync(HttpMethod.Post, "api/auth/password/forgot",
+            JsonContent.Create(new ForgotPasswordRequest { Email = email, Language = language }, AccountJson.Default.ForgotPasswordRequest),
+            AccountJson.Default.ApiError, auth: false, ct);
+
+    public Task ResetPasswordAsync(string userId, string token, string password, CancellationToken ct = default) =>
+        SendOptionalAsync(HttpMethod.Post, "api/auth/password/reset",
+            JsonContent.Create(new ResetPasswordRequest { UserId = userId, Token = token, Password = password }, AccountJson.Default.ResetPasswordRequest),
+            AccountJson.Default.ApiError, auth: false, ct);
+
+    public Task ConfirmEmailAsync(string userId, string token, CancellationToken ct = default) =>
+        SendOptionalAsync(HttpMethod.Post, "api/auth/email/confirm",
+            JsonContent.Create(new ConfirmEmailRequest { UserId = userId, Token = token }, AccountJson.Default.ConfirmEmailRequest),
+            AccountJson.Default.ApiError, auth: false, ct);
+
+    public Task SendConfirmationAsync(string? language, CancellationToken ct = default) =>
+        SendOptionalAsync(HttpMethod.Post, "api/auth/email/send",
+            JsonContent.Create(new ConfirmationMailRequest { Language = language }, AccountJson.Default.ConfirmationMailRequest),
+            AccountJson.Default.ApiError, auth: true, ct);
 
     /// <summary>Trades the one-time code from a Google sign-in in the system browser for tokens (native apps).</summary>
     public Task<TokenResponse> ExchangeAsync(string code, string verifier, CancellationToken ct = default) =>
@@ -377,6 +402,7 @@ public sealed class AccountApi(HttpClient http, HttpClient? slowHttp = null)
                 "InvalidEmail" => AccountErrorKind.InvalidEmail,
                 "NotAllowed" => AccountErrorKind.NotAllowed,
                 "GoogleEmailInUse" => AccountErrorKind.GoogleEmailInUse,
+                "LinkExpired" => AccountErrorKind.LinkExpired,
                 _ when (int)response.StatusCode is 502 or 503 or 504 => AccountErrorKind.Network,
                 _ => AccountErrorKind.Server,
             },

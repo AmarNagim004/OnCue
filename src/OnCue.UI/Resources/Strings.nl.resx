@@ -877,6 +877,48 @@
   <data name="AccountError_GoogleUnavailable" xml:space="preserve"><value>Inloggen met Google is op deze server niet ingesteld.</value></data>
   <data name="AccountError_Expired" xml:space="preserve"><value>Dat duurde te lang. Probeer het opnieuw.</value></data>
   <data name="AccountError_Server" xml:space="preserve"><value>Er ging iets mis op de server. Probeer het later opnieuw.</value></data>
+  <data name="Account_Forgot" xml:space="preserve"><value>Wachtwoord vergeten?</value></data>
+  <data name="Account_ForgotTitle" xml:space="preserve"><value>Wachtwoord vergeten</value></data>
+  <data name="Account_ForgotLead" xml:space="preserve"><value>Vul het e-mailadres van je account in. Je krijgt een link om een nieuw wachtwoord te kiezen.</value></data>
+  <data name="Account_ForgotSend" xml:space="preserve"><value>Link sturen</value></data>
+  <data name="Account_ForgotSentTitle" xml:space="preserve"><value>Kijk in je mail</value></data>
+  <data name="Account_ForgotSentBody" xml:space="preserve"><value>Als {0} een OnCue-account heeft, is er een link onderweg. Die werkt één keer, een uur lang. Na een paar minuten nog niets? Kijk in je spammap.</value></data>
+  <data name="Account_ResetTitle" xml:space="preserve"><value>Nieuw wachtwoord</value></data>
+  <data name="Account_ResetLabel" xml:space="preserve"><value>Kies een nieuw wachtwoord</value></data>
+  <data name="Account_ResetInfo" xml:space="preserve"><value>Je wordt op al je apparaten uitgelogd. Log daar opnieuw in met het nieuwe wachtwoord. Er gaat niets verloren.</value></data>
+  <data name="Account_ResetSave" xml:space="preserve"><value>Wachtwoord opslaan</value></data>
+  <data name="Account_ResetDoneTitle" xml:space="preserve"><value>Wachtwoord gewijzigd</value></data>
+  <data name="Account_ResetDoneBody" xml:space="preserve"><value>Je bent overal uitgelogd. Log opnieuw in met je nieuwe wachtwoord, hier of in de app.</value></data>
+  <data name="Account_LinkExpiredTitle" xml:space="preserve"><value>Deze link werkt niet meer</value></data>
+  <data name="Account_LinkExpiredBody" xml:space="preserve"><value>Hij is verlopen of al gebruikt. Vraag een nieuwe aan.</value></data>
+  <data name="Account_LinkNew" xml:space="preserve"><value>Nieuwe link sturen</value></data>
+  <data name="Account_ConfirmTitle" xml:space="preserve"><value>E-mail bevestigen</value></data>
+  <data name="Account_ConfirmBusy" xml:space="preserve"><value>Je e-mailadres wordt bevestigd…</value></data>
+  <data name="Account_ConfirmDoneTitle" xml:space="preserve"><value>E-mailadres bevestigd</value></data>
+  <data name="Account_ConfirmDoneBody" xml:space="preserve"><value>Via dit adres kun je altijd weer in je account komen.</value></data>
+  <data name="Account_ConfirmExpiredBody" xml:space="preserve"><value>Stuur jezelf een nieuwe via Instellingen → Account.</value></data>
+  <data name="Account_ConfirmOpen" xml:space="preserve"><value>OnCue openen</value></data>
+  <data name="Account_ConfirmToAccount" xml:space="preserve"><value>Naar Account</value></data>
+  <data name="Account_ConfirmRow" xml:space="preserve"><value>E-mailadres</value></data>
+  <data name="Account_NotConfirmed" xml:space="preserve"><value>Nog niet bevestigd</value></data>
+  <data name="Account_NotConfirmedInfo" xml:space="preserve"><value>Open de link in de mail die je hebt gekregen. Dan weet je dat het adres klopt en kom je altijd weer in je account als je je wachtwoord vergeet.</value></data>
+  <data name="Account_ConfirmSend" xml:space="preserve"><value>Link sturen</value></data>
+  <data name="Account_ConfirmSent" xml:space="preserve"><value>Link gestuurd naar {0}</value></data>
+  <data name="AccountError_LinkExpired" xml:space="preserve"><value>Deze link is verlopen of al gebruikt.</value></data>
+  <data name="AccountError_MailLimit" xml:space="preserve"><value>Er zijn genoeg mails gestuurd voor nu. Kijk in je spammap of probeer het later opnieuw.</value></data>
+  <data name="Mail_ResetSubject" xml:space="preserve"><value>Kies een nieuw wachtwoord voor OnCue</value></data>
+  <data name="Mail_ResetTitle" xml:space="preserve"><value>Kies een nieuw wachtwoord</value></data>
+  <data name="Mail_ResetBody" xml:space="preserve"><value>Iemand, waarschijnlijk jij, vroeg een nieuw wachtwoord aan voor het OnCue-account met dit e-mailadres.</value></data>
+  <data name="Mail_ResetButton" xml:space="preserve"><value>Wachtwoord kiezen</value></data>
+  <data name="Mail_ResetExpiry" xml:space="preserve"><value>De link werkt één keer en verloopt na {0} minuten. Met een nieuw wachtwoord word je op al je apparaten uitgelogd.</value></data>
+  <data name="Mail_ResetIgnore" xml:space="preserve"><value>Niet aangevraagd? Dan kun je deze mail negeren: je wachtwoord blijft hetzelfde.</value></data>
+  <data name="Mail_ConfirmSubject" xml:space="preserve"><value>Bevestig je e-mailadres voor OnCue</value></data>
+  <data name="Mail_ConfirmTitle" xml:space="preserve"><value>Is dit je e-mailadres?</value></data>
+  <data name="Mail_ConfirmBody" xml:space="preserve"><value>Er is een OnCue-account gemaakt met dit adres. Bevestig dat het van jou is, dan kom je altijd weer in je account als je je wachtwoord vergeet.</value></data>
+  <data name="Mail_ConfirmButton" xml:space="preserve"><value>E-mail bevestigen</value></data>
+  <data name="Mail_ConfirmExpiry" xml:space="preserve"><value>De link werkt {0} dagen.</value></data>
+  <data name="Mail_ConfirmIgnore" xml:space="preserve"><value>Geen OnCue-account gemaakt? Bevestig dan niet en negeer deze mail.</value></data>
+  <data name="Mail_LinkHint" xml:space="preserve"><value>Werkt de knop niet? Open deze link:</value></data>
   <data name="Common_New" xml:space="preserve"><value>Nieuw</value></data>
   <data name="Nav_Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Event_Todos" xml:space="preserve"><value>Taken</value></data>

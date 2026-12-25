@@ -1,5 +1,22 @@
 # Changelog
 
+## Forgot password and email confirmation (2026-12-25)
+The decisions are DECISIONS §41; the checklist is `docs/test-checklists/password-reset.md`. **Mail is off on the live server until the Resend key is set** (`docs/deploy.md`, "Mail"); until then nothing changes for anyone.
+
+- **Forgot password?** on the sign-in screen sends a link to choose a new password. It works once, for an hour. The answer is the same whether or not the address has an account.
+- A new password **signs out every device at once** and ends a lockout after wrong guesses. The devices keep their data and sync again after signing in.
+- **New accounts get a mail to confirm the address.** It's never required: Settings → Account shows "Not confirmed yet" with **Send link**. Resetting a password confirms the address too.
+- Mails in English and Dutch, in the app's language.
+- Ended sessions (also of a deleted account) are refused straight away. Before, a stolen session could go on for up to an hour.
+
+### Tests
+- Web: 94 (was 56): `AccountMailTests` (the whole flow with a phone, a browser and a fake sender; a Google-only account that gets a password; an expired, used, earlier, changed and someone else's link; an unknown address; too short a password; the lockout; limits; confirming; mail half set up; nothing private in the logs), what goes to Resend and how its errors are read, and the mail's colours. Core: 649, unchanged.
+
+### Verified
+- **Web in the preview browser, phone size, with mails written to a folder:** sign up, forgot password, the link, a too-short and a good password, "Sign in again" on the session that was open, the used link and asking for a new one, signing in with the new password; in Dutch: signing up, the mail, confirming, and the row gone afterwards.
+- Android and iOS compile.
+- **Not verified:** real mail through Resend (needs the account, DNS and key), and the iPhone and Android apps themselves.
+
 ## Open sign-up and the .NET security update (2026-12-25)
 The decision is DECISIONS §40.
 - Anyone can create an account on oncueapp.nl; the allowed-emails list is gone from the live server.

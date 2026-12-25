@@ -11,6 +11,9 @@ services:
       OnCue__AllowedEmails: ${ONCUE_ALLOWED_EMAILS:-}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      OnCue__PublicUrl: https://${ONCUE_DOMAIN}
+      OnCue__Mail__ResendApiKey: ${RESEND_API_KEY:-}
+      OnCue__Mail__From: ${MAIL_FROM:-}
     volumes:
       - oncue-data:/data
     expose:

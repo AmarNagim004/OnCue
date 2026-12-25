@@ -183,6 +183,41 @@ public sealed record CredentialsRequest
     public required string Email { get; init; }
 
     public required string Password { get; init; }
+
+    /// <summary>"en" or "nl", for the confirmation mail after creating an account.</summary>
+    public string? Language { get; init; }
+}
+
+/// <summary>"Forgot password": the server answers the same whether or not the address has an account.</summary>
+public sealed record ForgotPasswordRequest
+{
+    public required string Email { get; init; }
+
+    /// <summary>"en" or "nl": the language of the mail.</summary>
+    public string? Language { get; init; }
+}
+
+/// <summary>The new password, with the account and token from the link in the mail.</summary>
+public sealed record ResetPasswordRequest
+{
+    public required string UserId { get; init; }
+
+    public required string Token { get; init; }
+
+    public required string Password { get; init; }
+}
+
+public sealed record ConfirmEmailRequest
+{
+    public required string UserId { get; init; }
+
+    public required string Token { get; init; }
+}
+
+/// <summary>Send the confirmation mail again.</summary>
+public sealed record ConfirmationMailRequest
+{
+    public string? Language { get; init; }
 }
 
 public sealed record RefreshRequest
@@ -215,6 +250,9 @@ public sealed record AccountInfo
 
     public required string Email { get; init; }
 
+    /// <summary>They opened a link from a mail to this address, or came in with Google. Asked for, never required.</summary>
+    public bool EmailConfirmed { get; init; }
+
     public bool HasPassword { get; init; }
 
     public bool HasGoogle { get; init; }
@@ -226,6 +264,9 @@ public sealed record ProvidersInfo
 
     /// <summary>False when the server only lets listed email addresses create an account.</summary>
     public bool OpenRegistration { get; init; } = true;
+
+    /// <summary>The server can send mail, so "Forgot password" and confirming the email address work. False from an older server.</summary>
+    public bool Mail { get; init; }
 }
 
 public sealed record ApiError
@@ -319,6 +360,10 @@ public sealed record StoredTokens
 [JsonSerializable(typeof(SyncSummary))]
 [JsonSerializable(typeof(SecretDocument))]
 [JsonSerializable(typeof(CredentialsRequest))]
+[JsonSerializable(typeof(ForgotPasswordRequest))]
+[JsonSerializable(typeof(ResetPasswordRequest))]
+[JsonSerializable(typeof(ConfirmEmailRequest))]
+[JsonSerializable(typeof(ConfirmationMailRequest))]
 [JsonSerializable(typeof(RefreshRequest))]
 [JsonSerializable(typeof(ExchangeRequest))]
 [JsonSerializable(typeof(TokenResponse))]

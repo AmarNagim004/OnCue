@@ -54,9 +54,10 @@ Fly's first deploy of an app with a volume creates only one machine; never scale
 5. Check: **Machines** shows exactly **one** machine, and **Volumes** one volume `oncue_data` attached to it.
    (If you see two machines, destroy the one without a volume, or run `fly scale count 1 -a <name>`.)
 6. **Deployments → Settings → Auto Deploy**: on, so every push to `main` redeploys.
-7. Google (optional): **Secrets** → add `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`
+7. Mail (optional, for "Forgot password"): see [Mail](#mail-forgot-password-and-confirming-addresses-resend) below.
+8. Google (optional): **Secrets** → add `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret`
    (the app restarts), with redirect URI `https://<name>.fly.dev/signin-google` in Google Cloud Console.
-8. Your own domain (optional): **Certificates** → add `oncue.example.com` and create the DNS records shown. Then use
+9. Your own domain (optional): **Certificates** → add `oncue.example.com` and create the DNS records shown. Then use
    that address instead of `<name>.fly.dev` everywhere below. With DNS at Cloudflare, set the record to **DNS only**
    (grey cloud): through Cloudflare's proxy the server sees Cloudflare's address instead of the visitor's, and the
    limits per address (sign-in, calendar links, sounds) are shared again.
@@ -106,6 +107,44 @@ whether to keep both (merge) or use the account's data only.
 The button appears in the apps once the server reports Google is set up. An existing email + password account can
 add Google under Settings → Account → Sign-in methods → Connect. A Google account whose email already has a
 password account is **not** connected automatically: sign in with the password, then connect.
+
+## Mail: "Forgot password" and confirming addresses (Resend)
+Without this the server sends no mail, and the apps don't show "Forgot password?". Background: DECISIONS §41.
+Resend's free plan covers 3,000 mails a month and 100 a day.
+
+1. Create an account at <https://resend.com>. **Domains → Add domain**: `oncueapp.nl`, region **Ireland (eu-west-1)**.
+   Leave click and open tracking off: tracking rewrites links, and a reset link must arrive as it is.
+2. Resend shows the DNS records. Create them where the domain's DNS is (oncueapp.nl: TransIP → Domain → the domain →
+   DNS; switch "TransIP settings" off first if the records don't show). Copy the values from Resend:
+
+   | Type | Name | Value |
+   |---|---|---|
+   | TXT | `resend._domainkey` | the long key Resend shows (DKIM) |
+   | MX | `send` | priority 10, `feedback-smtp.eu-west-1.amazonses.com.` (at TransIP with the dot at the end) |
+   | TXT | `send` | `v=spf1 include:amazonses.com ~all` |
+   | TXT | `_dmarc` | `v=DMARC1; p=none;` (oncueapp.nl has this one already) |
+
+   At TransIP the name is only the part before the domain. These don't touch the records the domain has now.
+   **Verify** in Resend: usually minutes, at most 72 hours.
+3. **API Keys → Create API key**: permission *Sending access*, domain `oncueapp.nl`. It is shown once.
+4. Give the key to the server; it restarts and mail is on.
+   - **Fly.io:** dashboard → the app → **Secrets** → `OnCue__Mail__ResendApiKey`. The sender (`OnCue__Mail__From`) and
+     the address in the links (`OnCue__PublicUrl`) are in `fly.toml`: change them there for another domain.
+   - **VPS:** `RESEND_API_KEY` and `MAIL_FROM` in `deploy/.env`, then `docker compose up -d`.
+5. Check: sign out, **Sign in → Forgot password?**, with your own address. The mail should come within a minute, not
+   in spam (in Gmail, "Show original" says PASS for SPF, DKIM and DMARC).
+
+**If it doesn't work:** the log says `Account mail sent: ResetPassword`, or `Account mail failed:` with Resend's code
+(`validation_error`: the domain isn't verified or the sender is on another domain; `daily_quota_exceeded`: the free
+plan's 100 a day). `Mail is off` at start-up: the key is set but the sender or the https address is missing. Addresses,
+links and tokens are never logged. Resend's own dashboard does show each mail with its address, for 30 days on the
+free plan.
+
+**Limits:** three mails of a kind per account per hour, and 50 confirmation mails a day for the whole server
+(`OnCue__Mail__ConfirmationsPerDay`), so that a run of sign-ups leaves mails for password resets. Raise it with a paid plan.
+
+**Developing:** `dotnet run` writes mails to `src/OnCue.Web/App_Data/mail` instead of sending them. Open the `.html` and
+follow the link.
 
 ## Alarm sounds from a link (M27)
 Signed-in devices can turn a YouTube, SoundCloud (or other site's) link, or a direct link to a sound or video file,

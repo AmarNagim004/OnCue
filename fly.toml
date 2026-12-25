@@ -9,6 +9,11 @@ primary_region = 'ams'
 [build]
   dockerfile = 'Dockerfile'
 
+# Links in mails start with PublicUrl. Mail is off until the secret OnCue__Mail__ResendApiKey is set (docs/deploy.md).
+[env]
+  OnCue__PublicUrl = 'https://oncueapp.nl'
+  OnCue__Mail__From = 'OnCue <noreply@oncueapp.nl>'
+
 [[mounts]]
   source = 'oncue_data'
   destination = '/data'

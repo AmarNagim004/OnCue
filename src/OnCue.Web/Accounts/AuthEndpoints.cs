@@ -38,6 +38,10 @@ public static class AuthEndpoints
         api.MapPost("/login", LoginAsync).RequireRateLimiting(RateLimitPolicy);
         api.MapPost("/refresh", RefreshAsync).RequireRateLimiting(RateLimitPolicy);
         api.MapPost("/exchange", ExchangeAsync).RequireRateLimiting(RateLimitPolicy);
+        api.MapPost("/password/forgot", ForgotPassword).RequireRateLimiting(RateLimitPolicy);
+        api.MapPost("/password/reset", ResetPasswordAsync).RequireRateLimiting(RateLimitPolicy);
+        api.MapPost("/email/confirm", ConfirmEmailAsync).RequireRateLimiting(RateLimitPolicy);
+        api.MapPost("/email/send", SendConfirmationAsync).RequireAuthorization().RequireRateLimiting(RateLimitPolicy);
         api.MapPost("/logout", LogoutAsync).RequireAuthorization();
         api.MapGet("/me", MeAsync).RequireAuthorization();
         api.MapGet("/session", SessionAsync);
@@ -52,18 +56,19 @@ public static class AuthEndpoints
 
     // ---------------------------------------------------------------- Email + password
 
-    private static IResult Providers(IAuthenticationSchemeProvider schemes, IOptions<AccountOptions> options) =>
+    private static IResult Providers(IAuthenticationSchemeProvider schemes, IOptions<AccountOptions> options, AccountMails mails) =>
         Results.Ok(new ProvidersInfo
         {
             Google = schemes.GetSchemeAsync(GoogleScheme).GetAwaiter().GetResult() is not null,
             OpenRegistration = options.Value.AllowedEmailList.Count == 0,
+            Mail = mails.Available,
         });
 
     private static async Task<IResult> RegisterAsync(CredentialsRequest request, bool? useCookies, UserManager<OnCueUser> users,
-        SignInManager<OnCueUser> signIn, IOptions<AccountOptions> options)
+        SignInManager<OnCueUser> signIn, IOptions<AccountOptions> options, AccountMails mails)
     {
         var email = request.Email.Trim();
-        if (!new EmailAddressAttribute().IsValid(email) || email.Length > 254)
+        if (!IsEmail(email))
         {
             return Error("InvalidEmail");
         }
@@ -84,6 +89,7 @@ public static class AuthEndpoints
                 : "Failed");
         }
 
+        mails.RequestConfirmation(user.Id, request.Language); // asked, never required (DECISIONS §41)
         signIn.AuthenticationScheme = useCookies == true ? IdentityConstants.ApplicationScheme : IdentityConstants.BearerScheme;
         await signIn.SignInAsync(user, isPersistent: true);
         return Results.Empty; // the bearer handler wrote the tokens; the cookie handler set the cookie
@@ -99,6 +105,96 @@ public static class AuthEndpoints
         }
 
         return result.Succeeded ? Results.Empty : Error("InvalidCredentials", StatusCodes.Status401Unauthorized);
+    }
+
+    // ---------------------------------------------------------------- Forgot password, email confirmation (DECISIONS §41)
+
+    private static bool IsEmail(string email) => new EmailAddressAttribute().IsValid(email) && email.Length <= 254;
+
+    /// <summary>The same answer, just as fast, whether or not the address has an account: the rest happens in the mail queue.</summary>
+    private static IResult ForgotPassword(ForgotPasswordRequest request, AccountMails mails)
+    {
+        if (!mails.Available)
+        {
+            return Error("MailUnavailable", StatusCodes.Status501NotImplemented);
+        }
+
+        var email = request.Email.Trim();
+        if (!IsEmail(email))
+        {
+            return Error("InvalidEmail");
+        }
+
+        mails.RequestReset(email, request.Language);
+        return Results.NoContent();
+    }
+
+    /// <summary>
+    /// Sets the new password from a reset link. That changes the account's security stamp, so the link is used up and
+    /// every session ends (<see cref="CurrentSessions"/>). An expired, used or made-up link and an unknown account all
+    /// get the same answer.
+    /// </summary>
+    private static async Task<IResult> ResetPasswordAsync(ResetPasswordRequest request, UserManager<OnCueUser> users, OnCueDb db, CancellationToken ct)
+    {
+        if (AccountMails.DecodeToken(request.Token) is not { } token || await users.FindByIdAsync(request.UserId) is not { } user)
+        {
+            return Error("LinkExpired");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var result = await users.ResetPasswordAsync(user, token, request.Password);
+        if (!result.Succeeded)
+        {
+            return Error(result.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)) ? "WeakPassword" : "LinkExpired");
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            // Nobody had shown that this address is theirs until now, so the account may have been made by someone
+            // else. Whoever that was must not keep a way in: a Google account they connected goes too.
+            foreach (var login in await users.GetLoginsAsync(user))
+            {
+                await users.RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey);
+            }
+
+            user.EmailConfirmed = true; // the link came from that inbox
+        }
+
+        // Five wrong guesses usually come before "Forgot password": the new password must work straight away.
+        await users.ResetAccessFailedCountAsync(user);
+        var saved = await users.SetLockoutEndDateAsync(user, null);
+        if (!saved.Succeeded)
+        {
+            return Error("Failed", StatusCodes.Status500InternalServerError);
+        }
+
+        await transaction.CommitAsync(ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ConfirmEmailAsync(ConfirmEmailRequest request, UserManager<OnCueUser> users) =>
+        AccountMails.DecodeToken(request.Token) is { } token && await users.FindByIdAsync(request.UserId) is { } user &&
+        (await users.ConfirmEmailAsync(user, token)).Succeeded
+            ? Results.NoContent()
+            : Error("LinkExpired");
+
+    /// <summary>Sends the confirmation mail again (Settings → Account).</summary>
+    private static async Task<IResult> SendConfirmationAsync(ConfirmationMailRequest request, ClaimsPrincipal principal, UserManager<OnCueUser> users,
+        AccountMails mails)
+    {
+        if (await users.GetUserAsync(principal) is not { } user)
+        {
+            return Results.Unauthorized();
+        }
+
+        if (!mails.Available)
+        {
+            return Error("MailUnavailable", StatusCodes.Status501NotImplemented);
+        }
+
+        return user.EmailConfirmed || mails.RequestConfirmation(user.Id, request.Language)
+            ? Results.NoContent()
+            : Error("MailLimit", StatusCodes.Status429TooManyRequests);
     }
 
     private static async Task<IResult> RefreshAsync(RefreshRequest request, SignInManager<OnCueUser> signIn,
@@ -134,19 +230,15 @@ public static class AuthEndpoints
         {
             UserId = user.Id,
             Email = user.Email ?? user.UserName ?? "",
+            EmailConfirmed = user.EmailConfirmed,
             HasPassword = await users.HasPasswordAsync(user),
             HasGoogle = logins.Any(l => l.LoginProvider == GoogleScheme),
         });
     }
 
     /// <summary>The web's start-up check: the account when the cookie is valid, else 204 (not a 401 in the console).</summary>
-    private static async Task<IResult> SessionAsync(HttpContext context, UserManager<OnCueUser> users)
-    {
-        var session = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-        return session.Principal is { } principal && await users.GetUserAsync(principal) is not null
-            ? await MeAsync(principal, users)
-            : Results.NoContent();
-    }
+    private static async Task<IResult> SessionAsync(ClaimsPrincipal principal, UserManager<OnCueUser> users) =>
+        await users.GetUserAsync(principal) is not null ? await MeAsync(principal, users) : Results.NoContent();
 
     private static async Task<IResult> DeleteAccountAsync(HttpContext context, ClaimsPrincipal principal, UserManager<OnCueUser> users, OnCueDb db)
     {
@@ -217,8 +309,7 @@ public static class AuthEndpoints
         }
         else if (link == "1")
         {
-            var session = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-            linkUser = session.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            linkUser = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (linkUser is null)
             {
                 return Finish(app, linking: true, "Expired");
@@ -366,7 +457,7 @@ public static class AuthEndpoints
         Results.Json(new ApiError { Error = code }, statusCode: status);
 }
 
-/// <summary>Server settings (section <c>OnCue</c>). Environment: <c>OnCue__DataDirectory</c>, <c>OnCue__AllowedEmails</c>.</summary>
+/// <summary>Server settings (section <c>OnCue</c>). Environment: <c>OnCue__DataDirectory</c>, <c>OnCue__AllowedEmails</c>, <c>OnCue__PublicUrl</c>.</summary>
 public sealed class AccountOptions
 {
     /// <summary>Where the database and the Data Protection keys live (a Docker volume in production).</summary>
@@ -374,6 +465,9 @@ public sealed class AccountOptions
 
     /// <summary>Comma-separated emails that may create an account. Empty = anyone can.</summary>
     public string? AllowedEmails { get; set; }
+
+    /// <summary>The address people use (<c>https://oncueapp.nl</c>): the links in mails start with it. Without it no mail is sent.</summary>
+    public string? PublicUrl { get; set; }
 
     public IReadOnlyList<string> AllowedEmailList =>
         (AllowedEmails ?? "").Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

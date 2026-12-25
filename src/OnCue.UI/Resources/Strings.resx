@@ -877,6 +877,48 @@
   <data name="AccountError_GoogleUnavailable" xml:space="preserve"><value>Google sign-in isn't set up on this server.</value></data>
   <data name="AccountError_Expired" xml:space="preserve"><value>That took too long. Try again.</value></data>
   <data name="AccountError_Server" xml:space="preserve"><value>Something went wrong on the server. Try again later.</value></data>
+  <data name="Account_Forgot" xml:space="preserve"><value>Forgot password?</value></data>
+  <data name="Account_ForgotTitle" xml:space="preserve"><value>Forgot password</value></data>
+  <data name="Account_ForgotLead" xml:space="preserve"><value>Enter the email of your account. We'll send you a link to choose a new password.</value></data>
+  <data name="Account_ForgotSend" xml:space="preserve"><value>Send link</value></data>
+  <data name="Account_ForgotSentTitle" xml:space="preserve"><value>Check your email</value></data>
+  <data name="Account_ForgotSentBody" xml:space="preserve"><value>If {0} has an OnCue account, a link is on its way. It works once, for an hour. Nothing after a few minutes? Look in your spam folder.</value></data>
+  <data name="Account_ResetTitle" xml:space="preserve"><value>New password</value></data>
+  <data name="Account_ResetLabel" xml:space="preserve"><value>Choose a new password</value></data>
+  <data name="Account_ResetInfo" xml:space="preserve"><value>This signs you out on all your devices. Sign in there again with the new password. Nothing on them is lost.</value></data>
+  <data name="Account_ResetSave" xml:space="preserve"><value>Save password</value></data>
+  <data name="Account_ResetDoneTitle" xml:space="preserve"><value>Password changed</value></data>
+  <data name="Account_ResetDoneBody" xml:space="preserve"><value>You're signed out everywhere. Sign in again with your new password, here or in the app.</value></data>
+  <data name="Account_LinkExpiredTitle" xml:space="preserve"><value>This link doesn't work any more</value></data>
+  <data name="Account_LinkExpiredBody" xml:space="preserve"><value>It has expired or was used already. Ask for a new one.</value></data>
+  <data name="Account_LinkNew" xml:space="preserve"><value>Send a new link</value></data>
+  <data name="Account_ConfirmTitle" xml:space="preserve"><value>Confirm email</value></data>
+  <data name="Account_ConfirmBusy" xml:space="preserve"><value>Confirming your email…</value></data>
+  <data name="Account_ConfirmDoneTitle" xml:space="preserve"><value>Email confirmed</value></data>
+  <data name="Account_ConfirmDoneBody" xml:space="preserve"><value>You can always get back into your account through this address.</value></data>
+  <data name="Account_ConfirmExpiredBody" xml:space="preserve"><value>Send yourself a new one in Settings → Account.</value></data>
+  <data name="Account_ConfirmOpen" xml:space="preserve"><value>Open OnCue</value></data>
+  <data name="Account_ConfirmToAccount" xml:space="preserve"><value>Go to Account</value></data>
+  <data name="Account_ConfirmRow" xml:space="preserve"><value>Email address</value></data>
+  <data name="Account_NotConfirmed" xml:space="preserve"><value>Not confirmed yet</value></data>
+  <data name="Account_NotConfirmedInfo" xml:space="preserve"><value>Open the link in the mail we sent you. Then you know the address is right, and you can always get back in if you forget your password.</value></data>
+  <data name="Account_ConfirmSend" xml:space="preserve"><value>Send link</value></data>
+  <data name="Account_ConfirmSent" xml:space="preserve"><value>Link sent to {0}</value></data>
+  <data name="AccountError_LinkExpired" xml:space="preserve"><value>This link has expired or was used already.</value></data>
+  <data name="AccountError_MailLimit" xml:space="preserve"><value>We've sent enough mails for now. Look in your spam folder, or try again later.</value></data>
+  <data name="Mail_ResetSubject" xml:space="preserve"><value>Choose a new OnCue password</value></data>
+  <data name="Mail_ResetTitle" xml:space="preserve"><value>Choose a new password</value></data>
+  <data name="Mail_ResetBody" xml:space="preserve"><value>Someone, probably you, asked for a new password for the OnCue account with this email address.</value></data>
+  <data name="Mail_ResetButton" xml:space="preserve"><value>Choose password</value></data>
+  <data name="Mail_ResetExpiry" xml:space="preserve"><value>The link works once and expires after {0} minutes. A new password signs you out on all your devices.</value></data>
+  <data name="Mail_ResetIgnore" xml:space="preserve"><value>Didn't ask for this? Then you can ignore this mail: your password stays the same.</value></data>
+  <data name="Mail_ConfirmSubject" xml:space="preserve"><value>Confirm your email for OnCue</value></data>
+  <data name="Mail_ConfirmTitle" xml:space="preserve"><value>Is this your email address?</value></data>
+  <data name="Mail_ConfirmBody" xml:space="preserve"><value>An OnCue account was made with this address. Confirm that it's yours, so you can always get back in if you forget your password.</value></data>
+  <data name="Mail_ConfirmButton" xml:space="preserve"><value>Confirm email</value></data>
+  <data name="Mail_ConfirmExpiry" xml:space="preserve"><value>The link works for {0} days.</value></data>
+  <data name="Mail_ConfirmIgnore" xml:space="preserve"><value>Didn't make an OnCue account? Then don't confirm, and ignore this mail.</value></data>
+  <data name="Mail_LinkHint" xml:space="preserve"><value>Does the button not work? Open this link:</value></data>
   <data name="Common_New" xml:space="preserve"><value>New</value></data>
   <data name="Nav_Plan" xml:space="preserve"><value>Plan</value></data>
   <data name="Event_Todos" xml:space="preserve"><value>Tasks</value></data>

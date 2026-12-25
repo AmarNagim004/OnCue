@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using OnCue.Web.Accounts;
 using OnCue.Web.Components;
+using OnCue.Web.Mail;
 using OnCue.Web.Net;
 using OnCue.Web.Proxy;
 using OnCue.Web.Sounds;
@@ -12,6 +13,7 @@ builder.Services.AddRazorComponents()
 
 builder.AddOnCueClientAddress();
 builder.Services.AddSingleton<IcsProxy>();
+builder.AddOnCueMail();
 builder.AddOnCueAccounts();
 builder.AddOnCueSounds();
 builder.Services.AddRateLimiter(options =>
@@ -53,6 +55,7 @@ app.Use((context, next) =>
 app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseCurrentSessions();
 app.UseAuthorization();
 app.UseAntiforgery();
 

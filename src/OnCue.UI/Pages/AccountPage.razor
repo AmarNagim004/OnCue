@@ -92,6 +92,14 @@
 
             <OcListGroup>
                 <OcListRow Icon="user" Title="@(Account.State.Email ?? "")" Subtitle="@L["Account_SignedInAs"]" Chevron="false" />
+                @if (_providers?.Mail == true && _info is { EmailConfirmed: false })
+                {
+                    <OcListRow Icon="mail" IconTone="Tone.Warning" Title="@L["Account_ConfirmRow"]" Subtitle="@L["Account_NotConfirmed"]" Info="@L["Account_NotConfirmedInfo"]" Chevron="false">
+                        <Trailing>
+                            <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Loading="_sending" OnClick="SendConfirmationAsync">@L["Account_ConfirmSend"]</OcButton>
+                        </Trailing>
+                    </OcListRow>
+                }
                 <OcListRow Icon="sync" IconLoop="Account.IsSyncing" IconTone="Tone.Success" Title="@L["Account_Sync"]" Subtitle="@SyncStatus" Info="@L["Account_SyncHint"]" Chevron="false">
                     <Trailing>
                         <OcButton Variant="ButtonVariant.Secondary" Size="ButtonSize.Sm" Loading="Account.IsSyncing" OnClick="SyncAsync">@L["Account_SyncNow"]</OcButton>
@@ -151,6 +159,7 @@
 @code {
     private string? _message;
     private bool _busy;
+    private bool _sending;
     private bool _signOut;
     private bool _confirmReplace;
     private bool _confirmDelete;
@@ -221,6 +230,25 @@
         if (Account.LastError is null)
         {
             Haptics.Play(HapticKind.Success);
+        }
+    }
+
+    private async Task SendConfirmationAsync()
+    {
+        _message = null;
+        _sending = true;
+        try
+        {
+            await Account.SendConfirmationAsync(AppLanguage.Language);
+            Toasts.Show(L["Account_ConfirmSent", Account.State.Email ?? ""], ToastKind.Success);
+        }
+        catch (AccountException e)
+        {
+            _message = AccountText.Error(e, L);
+        }
+        finally
+        {
+            _sending = false;
         }
     }
 

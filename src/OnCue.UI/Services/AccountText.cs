@@ -8,7 +8,7 @@ namespace OnCue.UI.Services;
 public static class AccountText
 {
     private static readonly HashSet<string> ServerCodes =
-        ["GoogleEmailInUse", "GoogleInUse", "GoogleUnavailable", "Expired", "LockedOut", "NotAllowed", "Google"];
+        ["GoogleEmailInUse", "GoogleInUse", "GoogleUnavailable", "Expired", "LockedOut", "NotAllowed", "Google", "MailLimit"];
 
     public static string Error(AccountException e, IStringLocalizer<Strings> L) =>
         e.Code is { } code && ServerCodes.Contains(code) ? L[$"AccountError_{code}"] : Error(e.Kind, L);

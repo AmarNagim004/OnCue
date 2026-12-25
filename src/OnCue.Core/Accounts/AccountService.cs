@@ -216,12 +216,13 @@ public sealed class AccountService : IDisposable
 
     // ---------------------------------------------------------------- Sign in
 
-    public async Task SignInAsync(string email, string password, bool register, CancellationToken ct = default)
+    /// <param name="language">"en" or "nl": the language of the confirmation mail when registering.</param>
+    public async Task SignInAsync(string email, string password, bool register, string? language = null, CancellationToken ct = default)
     {
         _api.Server = Normalize(Server);
         _api.Tokens = null;
         var tokens = register
-            ? await _api.RegisterAsync(email.Trim(), password, _platform.UsesCookies, ct).ConfigureAwait(false)
+            ? await _api.RegisterAsync(email.Trim(), password, _platform.UsesCookies, language, ct).ConfigureAwait(false)
             : await _api.LoginAsync(email.Trim(), password, _platform.UsesCookies, ct).ConfigureAwait(false);
         await AfterTokensAsync(tokens, ct).ConfigureAwait(false);
     }
@@ -282,6 +283,32 @@ public sealed class AccountService : IDisposable
     }
 
     public Task<AccountInfo> GetAccountInfoAsync(CancellationToken ct = default) => _api.MeAsync(ct);
+
+    // ---------------------------------------------------------------- Forgot password, email confirmation (DECISIONS §41)
+
+    /// <summary>Has the server mail a reset link. It never tells whether the address has an account.</summary>
+    public Task ForgotPasswordAsync(string email, string? language, CancellationToken ct = default)
+    {
+        _api.Server = Normalize(Server);
+        return _api.ForgotPasswordAsync(email.Trim(), language, ct);
+    }
+
+    /// <summary>Sets a new password with the link from the mail. Every session of the account ends, on this device too.</summary>
+    public async Task ResetPasswordAsync(string userId, string token, string password, CancellationToken ct = default)
+    {
+        _api.Server = Normalize(Server);
+        await _api.ResetPasswordAsync(userId, token, password, ct).ConfigureAwait(false);
+        await SyncNowAsync(ct).ConfigureAwait(false); // signed in here: find out now that this session ended too
+    }
+
+    public Task ConfirmEmailAsync(string userId, string token, CancellationToken ct = default)
+    {
+        _api.Server = Normalize(Server);
+        return _api.ConfirmEmailAsync(userId, token, ct);
+    }
+
+    /// <summary>Mails the signed-in account a new confirmation link.</summary>
+    public Task SendConfirmationAsync(string? language, CancellationToken ct = default) => _api.SendConfirmationAsync(language, ct);
 
     /// <summary>
     /// Has the OnCue server turn a link into an MP3 (M27, DECISIONS §36). Signed in only: the converter runs on the
