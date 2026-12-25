@@ -717,3 +717,11 @@ Found on 25 Dec while checking whether the live server records addresses (it doe
 - An IPv6 visitor counts per full address, and most connections have a whole /64 of them. The lockout after 5 wrong passwords doesn't depend on addresses.
 
 Addresses stay in memory, in the limiters: they are not logged or stored.
+
+## 40. Open to everyone
+
+The user: OnCue is an app for everyone to use. §23 was written for one person's own server and recommended limiting who can create an account; on oncueapp.nl that no longer holds.
+
+- **Sign-up on oncueapp.nl is open** (2026-12-25): the `OnCue__AllowedEmails` secret is removed from the Fly.io app. The setting stays for people who run a private server.
+- **ASP.NET packages 10.0.15 → 10.0.16** (asked first): advisories CVE-2026-133289 and CVE-2026-136568 (denial of service without an account) and CVE-2026-136581 (passkeys, which OnCue doesn't use). The live server already ran the 10.0.16 runtime through the base image; the packages now match.
+- **Still missing for a public app:** password reset and email verification (need a mail provider), a storage limit per account, a privacy statement.

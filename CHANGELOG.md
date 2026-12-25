@@ -1,5 +1,10 @@
 # Changelog
 
+## Open sign-up and the .NET security update (2026-12-25)
+The decision is DECISIONS §40.
+- Anyone can create an account on oncueapp.nl; the allowed-emails list is gone from the live server.
+- ASP.NET packages 10.0.16 (security advisories on 10.0.15).
+
 ## Create an account from the welcome screen (2026-12-25)
 - The first screen offers **Create account or sign in** (it said "Already use OnCue? Sign in", so a new person didn't see that they could make an account).
 - After creating an account or signing in there, setup goes on with **Add your calendar** instead of showing the first screen again.

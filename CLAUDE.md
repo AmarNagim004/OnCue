@@ -42,7 +42,8 @@ a .NET MAUI Blazor Hybrid head and a Blazor Web App (WebAssembly).
   - `dotnet test` passes;
   - add a CHANGELOG entry;
   - write a device checklist in `docs/test-checklists/`.
-- **Don't upgrade .NET or swap templates without asking.** ASP.NET packages are pinned to 10.0.15 (security advisories on 10.0.12).
+- **Don't upgrade .NET or swap templates without asking.** ASP.NET packages are pinned to 10.0.16 (security advisories on 10.0.15 and older).
+- **OnCue is for everyone:** sign-up on the live server (oncueapp.nl) is open to anyone (DECISIONS §40).
 - Ask only questions that truly block you; decide the rest and record it in DECISIONS.md.
 
 ## Security (non-negotiable)

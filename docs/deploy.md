@@ -21,7 +21,8 @@ docker compose up -d --build
 ```
 The first build takes a few minutes. Then open `https://<your domain>`; Caddy fetches the certificate on the first request.
 
-**Set `ONCUE_ALLOWED_EMAILS`.** Without it anyone who finds the address can create an account on your server.
+For a server of your own, set `ONCUE_ALLOWED_EMAILS`: without it anyone who finds the address can create an account.
+The public server (oncueapp.nl) runs without it on purpose (DECISIONS §40).
 
 ## Fly.io (instead of a VPS)
 The same container on Fly.io: Fly provides HTTPS (no Caddy), builds the image on its own machines, and takes daily
@@ -46,7 +47,7 @@ Fly's first deploy of an app with a volume creates only one machine; never scale
    | Internal port | `8080` |
    | CPU / Machine size | shared-cpu-1x |
    | Memory | 512 MB (not the 256 MB default: .NET needs more) |
-   | Environment variables | `OnCue__AllowedEmails` = your email address(es), comma-separated (two underscores) |
+   | Environment variables | none for a public server; for a private one `OnCue__AllowedEmails` = your email address(es), comma-separated (two underscores) |
    | Postgres, Redis, Tigris, Sentry (any add-ons) | none |
 
 4. **Deploy**. The first build takes a few minutes. When it's done, open `https://<name>.fly.dev`.

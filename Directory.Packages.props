@@ -3,7 +3,7 @@
        We stay on .NET 10 (LTS); only pick package lines that ship net10.0 builds. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <MauiPackageVersion>10.0.130</MauiPackageVersion>
   </PropertyGroup>
 
