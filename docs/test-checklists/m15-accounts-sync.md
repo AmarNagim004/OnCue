@@ -16,7 +16,7 @@ the iOS build. Tick each line on a real device.
 - [ ] Wrong password on a second try shows "Wrong email or password." Five wrong attempts lock the account for 15 minutes.
 
 ## The web
-- [ ] Open `https://<your domain>` in a browser you haven't used for OnCue → welcome screen → "Already use OnCue? Sign in".
+- [ ] Open `https://<your domain>` in a browser you haven't used for OnCue → welcome screen → "Create account or sign in".
 - [ ] After signing in you land on Today with exactly the iPhone's data: calendars (Settings → Calendars, with the same event counts), notes on events, hidden events, alarms (Alarms page), wake-up rules, work schedules, reminder settings.
 - [ ] Settings → Calendars → the HR calendar → Refresh works on the web (the link came along, encrypted).
 - [ ] Reload the page: still signed in, same data.

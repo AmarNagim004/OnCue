@@ -87,7 +87,7 @@ plus the files in `/data/keys` (without the keys the stored calendar links can't
 3. On the iPhone: Settings → Account → **Create account**. Everything on the phone (calendars and their links,
    events, notes, colours, reminders, alarms, wake-up rules, work schedules, settings) is uploaded. Nothing on the
    phone changes.
-4. On the web: open `https://<your domain>` → "Already use OnCue? Sign in" (or Settings → Account) → sign in.
+4. On the web: open `https://<your domain>` → "Create account or sign in" (or Settings → Account) → sign in.
    The browser gets exactly the same data.
 
 Do the phone first. If a device that already has its own data signs in to an account that has data too, OnCue asks

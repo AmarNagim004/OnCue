@@ -861,7 +861,7 @@
   <data name="Account_ContinueGoogle" xml:space="preserve"><value>Continue with Google</value></data>
   <data name="Account_KeepsData" xml:space="preserve"><value>Everything on this device stays and is added to your account.</value></data>
   <data name="Account_Welcome" xml:space="preserve"><value>Signed in. Your data is in sync.</value></data>
-  <data name="Welcome_SignIn" xml:space="preserve"><value>Already use OnCue? Sign in</value></data>
+  <data name="Welcome_SignIn" xml:space="preserve"><value>Create account or sign in</value></data>
   <data name="AccountError_Network" xml:space="preserve"><value>Can't reach the server. Check your connection and try again.</value></data>
   <data name="AccountError_Unauthorized" xml:space="preserve"><value>You're signed out. Sign in again.</value></data>
   <data name="AccountError_InvalidCredentials" xml:space="preserve"><value>Wrong email or password.</value></data>

@@ -1,5 +1,14 @@
 # Changelog
 
+## Create an account from the welcome screen (2026-12-25)
+- The first screen offers **Create account or sign in** (it said "Already use OnCue? Sign in", so a new person didn't see that they could make an account).
+- After creating an account or signing in there, setup goes on with **Add your calendar** instead of showing the first screen again.
+- English and Dutch.
+
+### Verified
+- **Web (Release build, Production, empty database, open registration) in the preview browser, phone size:** welcome → Create account → signed in and synced → Add your calendar. Before the change, with the same account pages: sign out, a wrong password ("Wrong email or password."), sign in again.
+- **Not verified:** the iPhone and Android apps.
+
 ## Fix: rate limits shared by everyone on Fly.io (2026-12-25)
 The decision is DECISIONS §39. Server only: the apps don't change.
 

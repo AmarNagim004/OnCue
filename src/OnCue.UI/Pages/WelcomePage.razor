@@ -5,9 +5,10 @@
 @inject IHaptics Haptics
 @inject OnCue.Core.Reminders.ReminderService Reminders
 @inject IPlatformInfo Platform
+@inject OnCue.Core.Accounts.AccountService Account
 @*
     Onboarding: welcome → add a calendar (HR preset first) → reminders (our own explainer before the
-    system permission prompt) → done.
+    system permission prompt) → done. Someone who just created an account or signed in starts at the calendar step.
 *@
 <PageTitle>@AppInfo.Name</PageTitle>
 
@@ -140,6 +141,11 @@
         await Store.EnsureLoadedAsync();
         _lead = Store.Settings.Reminders.NewCalendarDefaults.FirstOrDefault(15);
         _access = await Reminders.GetAccessAsync();
+        await Account.StartAsync();
+        if (_step == 0 && Account.IsSignedIn)
+        {
+            _step = 1; // the first step only introduces OnCue and offers an account
+        }
     }
 
     /// <summary>Our explainer first; the system prompt only after the user taps Allow.</summary>
