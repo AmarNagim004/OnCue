@@ -1,5 +1,20 @@
 # Changelog
 
+## Fix: two tabs could mix up accounts (2026-12-25)
+Web only. The decisions are DECISIONS §43. When you signed out in one tab and someone else signed in there, a second tab that was still open could **put the first person's data into the other person's account**, bring data back after "Clear this device", and delete or sign out the wrong account. It has been possible since accounts exist (M15).
+
+- Other open tabs now load again as soon as someone signs in or out, so nothing of the previous account stays on screen.
+- A tab whose account isn't signed in here any more can't write, sync, sign out or delete anything. The server refuses it too.
+- Coming back from Google with another account no longer sends the linked account's changes there.
+- A tab that was open before this update keeps the old behaviour until it's loaded again. The phone apps never had the problem and work as before.
+
+### Tests
+- Web: 105 (was 94): `TwoTabsTests` runs two real clients on one store and cookie jar: background writes, the old sync position, delete, sign out, a switch in the middle of a sync, signing in again, a leftover waiting change, a signed-out tab, a Google-style switch, and the server's check. Six of the first seven failed before the fix. Core: 651 (was 649).
+
+### Verified
+- **In the preview browser with two tabs:** signing out and clearing in one tab empties the other at once; after another account signs in, both show that one. With the signal between tabs blocked, ticking off a task in the old tab wrote nothing, and the tab loaded again into the right account.
+- Android and iOS compile.
+
 ## Fix: iPhone builds fail on a new .NET workload (2026-12-25)
 The decision is DECISIONS §42. Only the GitHub Actions workflows change, not the app or the server.
 - The iOS sideload build and the simulator smoke test work again: they use Xcode 27.3, which the newest .NET iOS workload needs.
@@ -8,6 +23,7 @@ The decision is DECISIONS §42. Only the GitHub Actions workflows change, not th
 ### Verified
 - Both workflows by hand on a branch (runs 51709444050 and 51709447231): green. The unsigned `.ipa` (27 MB) has the AlarmKit bridge, the widgets and the Stop intent; in the iPhone simulator (iOS 27.2) the app stays up and shows the welcome screen.
 - **Not verified:** this `.ipa` on a real iPhone.
+
 
 ## Forgot password and email confirmation (2026-12-25)
 The decisions are DECISIONS §41; the checklist is `docs/test-checklists/password-reset.md`. **Mail is off on the live server until the Resend key is set** (`docs/deploy.md`, "Mail"); until then nothing changes for anyone.

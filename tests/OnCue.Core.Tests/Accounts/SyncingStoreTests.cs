@@ -89,4 +89,37 @@ public sealed class SyncingStoreTests
         Assert.Equal("b", left.Id);
         Assert.Equal("{\"v\":2}", left.Json);
     }
+
+    [Fact]
+    public async Task A_tab_whose_account_left_writes_nothing_at_all()
+    {
+        _store.Tracking = true;
+        _store.MayWrite = () => Task.FromResult(false);
+        var key = CalendarSyncService.SecretKeyFor(Guid.NewGuid());
+        await _rawSecrets.SetAsync(key, "https://example.test/theirs.ics");
+
+        await _store.WriteAsync("alarms", [new("a", "{}")], []);
+        Assert.Equal(0, await _store.ApplyRemoteAsync("alarms", [new("b", "{}")], []));
+        await _secrets.SetAsync(key, "https://example.test/mine.ics");
+        await _secrets.RemoveAsync(key);
+
+        Assert.Empty(await _raw.GetAllAsync("alarms"));
+        Assert.Empty(await _store.ReadOutboxAsync());
+        Assert.Equal("https://example.test/theirs.ics", await _rawSecrets.GetAsync(key));
+    }
+
+    [Fact]
+    public async Task Waiting_changes_of_another_account_are_dropped_older_ones_without_an_account_stay()
+    {
+        _store.Tracking = true;
+        await _store.WriteAsync("alarms", [new("before the update", "{}")], []);
+        _store.Account = "anna";
+        await _store.WriteAsync("alarms", [new("anna's", "{}")], []);
+        _store.Account = "bob";
+        await _store.WriteAsync("alarms", [new("bob's", "{}")], []);
+
+        await _store.DropOutboxOfOthersAsync("bob");
+
+        Assert.Equal(["before the update", "bob's"], (await _store.ReadOutboxAsync()).Select(e => e.Id).Order());
+    }
 }

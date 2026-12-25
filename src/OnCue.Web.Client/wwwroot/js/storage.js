@@ -109,6 +109,21 @@ export async function secretRemove(name) {
   await completed(tx);
 }
 
+// ---------------------------------------------------------------- other tabs (DECISIONS §43)
+// Every tab keeps the account and its data in memory. When one signs in or out, the others start over at once, so
+// nothing of the previous account stays on screen or gets written back. (AccountService also checks before it writes.)
+
+const tabs = "BroadcastChannel" in globalThis ? new BroadcastChannel("oncue-account") : null;
+if (tabs) tabs.onmessage = restart;
+
+export function restartOtherTabs() {
+  tabs?.postMessage("changed"); // never reaches the tab that sends it
+}
+
+export function restart() {
+  location.replace(document.baseURI);
+}
+
 // ---------------------------------------------------------------- clipboard
 
 export async function readClipboard() {

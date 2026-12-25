@@ -339,6 +339,9 @@ public sealed record OutboxEntry
     /// <summary>Changes with every write, so a push only clears entries that weren't rewritten meanwhile.</summary>
     public required string Stamp { get; init; }
 
+    /// <summary>The account this change was made in: it's never pushed to another one. Null: written before DECISIONS §43.</summary>
+    public string? Account { get; init; }
+
     public static string KeyOf(string collection, string id) => $"{collection}:{id}";
 }
 

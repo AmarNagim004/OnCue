@@ -18,7 +18,8 @@ builder.Services.AddSingleton<IndexedDbKeyValueStore>();
 builder.Services.AddSingleton<WebSecureStore>();
 builder.Services.AddOnCueStorage(sp => sp.GetRequiredService<IndexedDbKeyValueStore>(), sp => sp.GetRequiredService<WebSecureStore>());
 builder.Services.AddSingleton<IAccountPlatform>(sp =>
-    new WebAccountPlatform(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), new Uri(builder.HostEnvironment.BaseAddress)));
+    new WebAccountPlatform(sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), sp.GetRequiredService<StorageModule>(),
+        new Uri(builder.HostEnvironment.BaseAddress)));
 builder.Services.AddSingleton<IClipboard, WebClipboard>();
 builder.Services.AddSingleton<INotificationScheduler, WebNotificationScheduler>();
 builder.Services.AddSingleton<WebSoundFileStore>();

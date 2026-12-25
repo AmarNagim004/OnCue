@@ -9,6 +9,8 @@ namespace OnCue.Core.Accounts;
 /// value later). Changes from the server come in through <see cref="ApplyRemoteAsync"/>, which skips documents that
 /// have a local change still waiting: those go to the server first, where the newest wins.
 /// One gate covers local writes, remote writes and outbox clean-up, so they can't interleave.
+/// On the web all tabs share the store: <see cref="MayWrite"/> keeps out a tab whose account isn't signed in here
+/// any more (DECISIONS §43).
 /// </summary>
 public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider clock) : IKeyValueStore
 {
@@ -19,6 +21,17 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
     /// <summary>Set by <see cref="AccountService"/> while the device is signed in.</summary>
     public bool Tracking { get; set; }
 
+    /// <summary>The signed-in account, noted with every tracked change.</summary>
+    public string? Account { get; set; }
+
+    /// <summary>
+    /// Asked before each write. False: this tab is about to load again and what it still holds belongs to an
+    /// account that left this browser, so the write is dropped.
+    /// </summary>
+    public Func<Task<bool>>? MayWrite { get; set; }
+
+    internal async Task<bool> IsWritableAsync() => MayWrite is null || await MayWrite().ConfigureAwait(false);
+
     /// <summary>A tracked change was written (the account service pushes it after a short delay).</summary>
     public event Action? LocalChanged;
 
@@ -28,10 +41,16 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
 
     public async Task WriteAsync(string collection, IReadOnlyList<KeyValuePair<string, string>> puts, IReadOnlyList<string> deletes)
     {
-        var track = Tracking && SyncCollections.IsDocument(collection);
+        bool track;
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (!await IsWritableAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
+            track = Tracking && SyncCollections.IsDocument(collection);
             if (track)
             {
                 var now = clock.GetUtcNow();
@@ -65,6 +84,11 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (!await IsWritableAsync().ConfigureAwait(false))
+            {
+                return;
+            }
+
             var entry = new OutboxEntry
             {
                 Collection = SyncCollections.Secrets,
@@ -72,6 +96,7 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
                 Deleted = deleted,
                 At = clock.GetUtcNow(),
                 Stamp = Guid.NewGuid().ToString("N"),
+                Account = Account,
             };
             await inner.WriteAsync(SyncCollections.Outbox, [Put(entry)], []).ConfigureAwait(false);
         }
@@ -128,6 +153,16 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
         }
     }
 
+    /// <summary>Drops changes that were made in another account: they must never reach <paramref name="account"/>.</summary>
+    public async Task DropOutboxOfOthersAsync(string? account)
+    {
+        var others = (await ReadOutboxAsync().ConfigureAwait(false)).Where(e => e.Account is { } a && a != account).ToList();
+        if (others.Count > 0)
+        {
+            await ClearOutboxAsync(others).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Drops everything waiting (signing out).</summary>
     public async Task ResetOutboxAsync()
     {
@@ -169,7 +204,7 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
                 }
             }
 
-            if (puts.Count == 0 && deletes.Count == 0)
+            if ((puts.Count == 0 && deletes.Count == 0) || !await IsWritableAsync().ConfigureAwait(false))
             {
                 return 0;
             }
@@ -187,7 +222,7 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
     internal async Task<IReadOnlySet<string>> PendingIdsAsync(string collection) =>
         (await ReadOutboxAsync().ConfigureAwait(false)).Where(e => e.Collection == collection).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
 
-    private static KeyValuePair<string, string> Entry(string collection, string id, string? json, DateTimeOffset now) =>
+    private KeyValuePair<string, string> Entry(string collection, string id, string? json, DateTimeOffset now) =>
         Put(new OutboxEntry
         {
             Collection = collection,
@@ -196,6 +231,7 @@ public sealed class SyncingKeyValueStore(IKeyValueStore inner, TimeProvider cloc
             Deleted = json is null,
             At = now,
             Stamp = Guid.NewGuid().ToString("N"),
+            Account = Account,
         });
 
     private static KeyValuePair<string, string> Put(OutboxEntry entry) =>
@@ -214,6 +250,11 @@ public sealed class SyncingSecureStore(ISecureStore inner, SyncingKeyValueStore 
 
     public async Task SetAsync(string key, string value)
     {
+        if (!await documents.IsWritableAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+
         await inner.SetAsync(key, value).ConfigureAwait(false);
         if (SyncCollections.IsSyncedSecret(key))
         {
@@ -223,6 +264,11 @@ public sealed class SyncingSecureStore(ISecureStore inner, SyncingKeyValueStore 
 
     public async Task RemoveAsync(string key)
     {
+        if (!await documents.IsWritableAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+
         await inner.RemoveAsync(key).ConfigureAwait(false);
         if (SyncCollections.IsSyncedSecret(key))
         {

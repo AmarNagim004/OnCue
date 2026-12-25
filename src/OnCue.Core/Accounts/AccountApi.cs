@@ -65,12 +65,21 @@ public sealed class AccountApi(HttpClient http, HttpClient? slowHttp = null)
 {
     public const string ApiHeader = "X-OnCue-Api";
 
+    /// <summary>
+    /// Web: the account this tab believes it's in. The browser adds the cookie of whoever signed in last, perhaps in
+    /// another tab, so the server treats a call whose cookie is someone else's as signed out (DECISIONS §43).
+    /// </summary>
+    public const string AccountHeader = "X-OnCue-Account";
+
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
 
     /// <summary>The server's base address (ends with a slash).</summary>
     public Uri? Server { get; set; }
 
     public StoredTokens? Tokens { get; set; }
+
+    /// <summary>The signed-in account's id, sent along with the cookie. Tokens say it themselves.</summary>
+    public string? Account { get; set; }
 
     /// <summary>Raised after the tokens were refreshed, so they can be saved.</summary>
     public event Func<StoredTokens, Task>? TokensRefreshed;
@@ -297,6 +306,10 @@ public sealed class AccountApi(HttpClient http, HttpClient? slowHttp = null)
         if (auth && Tokens is { } tokens)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        }
+        else if (auth && Account is { } account)
+        {
+            request.Headers.Add(AccountHeader, account);
         }
 
         if (body is not null)

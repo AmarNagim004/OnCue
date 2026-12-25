@@ -767,3 +767,14 @@ On 25 Dec both iOS workflows failed without a change of ours: `dotnet workload i
 3. Run both workflows by hand on a branch first (Actions → Run workflow).
 
 **When it can still break:** GitHub removes old Xcode versions from the image in time. Select Xcode then fails at once and shows which ones there are.
+
+## 43. Web: one browser, several tabs, one account at a time
+
+All tabs of a browser share the storage and the session cookie, but every tab keeps the account and its data in memory. When someone signed out in one tab and in with another account, a tab that was still open carried on as the first account with the second one's cookie. Tests showed how far that went: **the first person's tasks reached the second person's account** (and phones), "Clear this device" was undone, and "Delete account" or "Sign out" in the old tab hit the second account. Anyone can sign up (§40), so a shared computer is an ordinary case.
+
+- **The server checks who is meant.** A tab sends the account it's in with each call (`X-OnCue-Account`). If the cookie is of another account, the call counts as signed out (401, in `CurrentSessions`). This also covers what isn't sync, like deleting the account. *Why 401 and not a new error:* the apps already know what to do with it. Without the header nothing changes: a tab opened before this update, and the phone apps, whose tokens say whose they are.
+- **A tab writes only while the browser is still its account's.** Before each write, and before it stores what the server sent, a tab compares its account with the stored one (`AccountService.IsCurrentAsync`, `SyncingKeyValueStore.MayWrite`). If they differ, it drops the write, stops syncing and loads OnCue again. That costs one small read per write, on the web only. What was typed in that tab after the switch is lost, on purpose: its account isn't here any more. *Why load the page again:* open pages and sheets still hold the old account's items.
+- **Waiting changes carry their account** (`OutboxEntry.Account`), and those of another account are dropped, never pushed. This covers the moment between the check and the write.
+- **Other tabs hear it at once** (`BroadcastChannel`, in `storage.js`): after signing out and after a sign-in is complete, they load again, so nothing of the previous person stays on screen. It's only the fast path; everything above works without it.
+- **A cookie of another account at start is a sign-in**, e.g. back from Google with a different account than this browser was linked to. Before, the linked account's changes went to the new one. Now it's treated as signing in there, with the usual choice when both sides have data.
+- **Left as it was:** two tabs with the same account sync as before; one sees the other's edits after loading again. Tabs opened before this update keep the old behaviour until they're loaded again.

@@ -63,6 +63,7 @@ public sealed class AccountService : IDisposable
     private readonly TimeProvider _clock;
     private readonly SemaphoreSlim _run = new(1, 1);
     private readonly SemaphoreSlim _startGate = new(1, 1);
+    private readonly SemaphoreSlim _stateGate = new(1, 1);
     private readonly Lock _lock = new();
     private AccountState _state = new();
     private AccountPhase _phase;
@@ -70,6 +71,8 @@ public sealed class AccountService : IDisposable
     private ITimer? _pollTimer;
     private bool _started;
     private bool _again;
+    private bool _loaded;
+    private bool _left;
 
     public AccountService(SyncingKeyValueStore store, SyncingSecureStore secrets, AccountApi api, IAccountPlatform platform,
         CalendarStore calendar, AlarmService alarms, WakeUpService wakeUp, PlannerStore planner, TimeProvider clock)
@@ -86,6 +89,10 @@ public sealed class AccountService : IDisposable
         _api.Clock = clock;
         _api.TokensRefreshed += SaveTokensAsync;
         _store.LocalChanged += OnLocalChanged;
+        if (platform.UsesCookies)
+        {
+            _store.MayWrite = IsCurrentAsync;
+        }
     }
 
     public AccountState State
@@ -143,11 +150,17 @@ public sealed class AccountService : IDisposable
             }
 
             _started = true;
-            var state = await LoadStateAsync().ConfigureAwait(false);
             var tokens = await LoadTokensAsync().ConfigureAwait(false);
-            lock (_lock)
+            await _stateGate.WaitAsync().ConfigureAwait(false);
+            AccountState state;
+            try
             {
-                _state = state;
+                state = await LoadStateAsync().ConfigureAwait(false);
+                SetState(state);
+            }
+            finally
+            {
+                _stateGate.Release();
             }
 
             _api.Server = Normalize(Server);
@@ -183,11 +196,12 @@ public sealed class AccountService : IDisposable
         }
     }
 
+    /// <summary>Web: the browser has the cookie of an account this device isn't linked to. That's a sign-in.</summary>
     private async Task DetectCookieSessionAsync()
     {
         try
         {
-            if (await _api.SessionAsync().ConfigureAwait(false) is { } me)
+            if (await _api.SessionAsync().ConfigureAwait(false) is { } me && me.UserId != State.UserId)
             {
                 await OnSignedInAsync(me).ConfigureAwait(false);
             }
@@ -265,6 +279,7 @@ public sealed class AccountService : IDisposable
     {
         if (_platform.UsesCookies)
         {
+            await RequireCurrentAsync().ConfigureAwait(false);
             await _platform.OpenSignInAsync(_api.GoogleStartUri("client=web&link=1"), ct).ConfigureAwait(false);
             return true;
         }
@@ -351,26 +366,33 @@ public sealed class AccountService : IDisposable
             throw new AccountException(AccountErrorKind.Server, "no-tokens");
         }
 
-        var me = await _api.MeAsync(ct).ConfigureAwait(false);
+        // Web: whoever the new cookie is for, perhaps not the account this tab was in.
+        var me = _platform.UsesCookies
+            ? await _api.SessionAsync(ct).ConfigureAwait(false) ?? throw new AccountException(AccountErrorKind.Unauthorized)
+            : await _api.MeAsync(ct).ConfigureAwait(false);
         await OnSignedInAsync(me).ConfigureAwait(false);
     }
 
     /// <summary>Signed in: links straight away unless both sides hold data (then <see cref="AccountPhase.NeedsChoice"/>).</summary>
     private async Task OnSignedInAsync(AccountInfo me)
     {
-        var previous = State;
-        var sameAccount = previous.UserId == me.UserId;
-        await SaveStateAsync(s => s with
+        var carryOn = false;
+        await SaveStateAsync(s =>
         {
-            UserId = me.UserId,
-            Email = me.Email,
-            Server = Normalize(Server)?.AbsoluteUri,
-            Linked = sameAccount && s.Linked,
-            Cursor = sameAccount ? s.Cursor : 0,
-        }).ConfigureAwait(false);
+            var sameAccount = s.UserId == me.UserId;
+            carryOn = sameAccount && s.Linked;
+            return s with
+            {
+                UserId = me.UserId,
+                Email = me.Email,
+                Server = Normalize(Server)?.AbsoluteUri,
+                Linked = carryOn,
+                Cursor = sameAccount ? s.Cursor : 0,
+            };
+        }, signingIn: true).ConfigureAwait(false);
         _store.Tracking = true;
 
-        if (sameAccount && previous.Linked)
+        if (carryOn)
         {
             // Signed in again after the tokens expired: just carry on.
             LastError = null;
@@ -453,7 +475,9 @@ public sealed class AccountService : IDisposable
             LastError = null;
             Progress = new LinkProgress(0, 0);
             Changed?.Invoke();
+            await RequireCurrentAsync().ConfigureAwait(false);
             _store.Tracking = true;
+            await _store.DropOutboxOfOthersAsync(State.UserId).ConfigureAwait(false);
 
             if (choice == LinkChoice.UseAccount)
             {
@@ -525,7 +549,7 @@ public sealed class AccountService : IDisposable
         catch (AccountException e)
         {
             LastError = e.Kind;
-            if (Phase == AccountPhase.Linking && e.Kind == AccountErrorKind.Unauthorized)
+            if (Phase == AccountPhase.Linking && e.Kind == AccountErrorKind.Unauthorized && await IsCurrentAsync().ConfigureAwait(false))
             {
                 await ForgetLinkAsync(State).ConfigureAwait(false);
             }
@@ -540,6 +564,8 @@ public sealed class AccountService : IDisposable
             Changed?.Invoke();
         }
 
+        await _platform.AccountChangedAsync().ConfigureAwait(false);
+
         // Anything changed here while the merge ran is in the outbox: send it now.
         await SyncNowAsync(ct).ConfigureAwait(false);
     }
@@ -552,7 +578,7 @@ public sealed class AccountService : IDisposable
     /// </summary>
     public async Task SyncNowAsync(CancellationToken ct = default, bool wait = false)
     {
-        if (Phase != AccountPhase.Linked)
+        if (!await IsCurrentAsync().ConfigureAwait(false) || Phase != AccountPhase.Linked)
         {
             return;
         }
@@ -615,10 +641,15 @@ public sealed class AccountService : IDisposable
         }
 
         Changed?.Invoke();
+        if (LastError == AccountErrorKind.Unauthorized && _platform.UsesCookies && !_left)
+        {
+            await DetectCookieSessionAsync().ConfigureAwait(false); // e.g. back from Google with another account
+        }
     }
 
     private async Task PushOutboxAsync(HashSet<string> reload, CancellationToken ct)
     {
+        await _store.DropOutboxOfOthersAsync(State.UserId).ConfigureAwait(false);
         var outbox = await _store.ReadOutboxAsync().ConfigureAwait(false);
         foreach (var batch in outbox.Chunk(PageSize))
         {
@@ -709,6 +740,7 @@ public sealed class AccountService : IDisposable
     /// <summary>Writes server versions locally (the newest per item when a page has several). Returns the collections that changed.</summary>
     private async Task<IReadOnlyList<string>> ApplyAsync(IReadOnlyList<SyncChange> changes, bool overwritePending)
     {
+        await RequireCurrentAsync().ConfigureAwait(false); // the account may have changed while the answer was on its way
         var changed = new List<string>();
         foreach (var group in changes.GroupBy(c => c.Collection))
         {
@@ -830,6 +862,11 @@ public sealed class AccountService : IDisposable
         await _run.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (!await IsCurrentAsync().ConfigureAwait(false))
+            {
+                return; // another tab did already; what's here now isn't this tab's to clear
+            }
+
             await ForgetLinkAsync(State).ConfigureAwait(false);
             if (removeData)
             {
@@ -846,12 +883,14 @@ public sealed class AccountService : IDisposable
             await ReloadAsync(SyncCollections.All).ConfigureAwait(false);
         }
 
+        await _platform.AccountChangedAsync().ConfigureAwait(false);
         Changed?.Invoke();
     }
 
     /// <summary>Deletes the account and everything stored with it on the server. This device keeps its data.</summary>
     public async Task DeleteAccountAsync()
     {
+        await RequireCurrentAsync().ConfigureAwait(false);
         await _api.DeleteAccountAsync().ConfigureAwait(false);
         await SignOutAsync(removeData: false).ConfigureAwait(false);
     }
@@ -860,10 +899,10 @@ public sealed class AccountService : IDisposable
     {
         StopTimers();
         _store.Tracking = false;
-        await _store.ResetOutboxAsync().ConfigureAwait(false);
         _api.Tokens = null;
         await _secrets.Inner.RemoveAsync(TokensKey).ConfigureAwait(false);
         await SaveStateAsync(_ => new AccountState { DeviceId = state.DeviceId, Server = state.Server }).ConfigureAwait(false);
+        await _store.ResetOutboxAsync().ConfigureAwait(false); // after the state: from there on other tabs add nothing
         LastError = null;
         SetPhase(AccountPhase.SignedOut);
     }
@@ -940,6 +979,65 @@ public sealed class AccountService : IDisposable
         }
     }
 
+    // ---------------------------------------------------------------- Several tabs (web, DECISIONS §43)
+
+    /// <summary>
+    /// Web: all tabs share the storage and the cookie, but each has its own account and data in memory. False when
+    /// another tab signed this browser out or in with another account since: this tab then stops syncing and
+    /// writing, and loads again. Apps have the storage to themselves.
+    /// </summary>
+    private async Task<bool> IsCurrentAsync()
+    {
+        if (!_platform.UsesCookies)
+        {
+            return true;
+        }
+
+        await _stateGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await IsCurrentInGateAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _stateGate.Release();
+        }
+    }
+
+    private async Task<bool> IsCurrentInGateAsync()
+    {
+        if (_left)
+        {
+            return false;
+        }
+
+        if (!_platform.UsesCookies || !_loaded)
+        {
+            return true;
+        }
+
+        var stored = await LoadStateAsync().ConfigureAwait(false);
+        var mine = State;
+        if (stored.UserId == mine.UserId && stored.Linked == mine.Linked)
+        {
+            return true;
+        }
+
+        _left = true;
+        _store.Tracking = false;
+        StopTimers();
+        await _platform.RestartAsync().ConfigureAwait(false);
+        return false;
+    }
+
+    private async Task RequireCurrentAsync()
+    {
+        if (!await IsCurrentAsync().ConfigureAwait(false))
+        {
+            throw new AccountException(AccountErrorKind.Unauthorized, "other-tab");
+        }
+    }
+
     // ---------------------------------------------------------------- Persistence
 
     private async Task<AccountState> LoadStateAsync()
@@ -962,16 +1060,45 @@ public sealed class AccountService : IDisposable
         return new AccountState();
     }
 
-    private async Task SaveStateAsync(Func<AccountState, AccountState> change)
+    /// <param name="signingIn">
+    /// This tab decides who the browser belongs to now, whatever another tab did: the change starts from what's stored.
+    /// </param>
+    private async Task SaveStateAsync(Func<AccountState, AccountState> change, bool signingIn = false)
     {
-        AccountState updated;
+        await _stateGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (signingIn && _platform.UsesCookies)
+            {
+                SetState(await LoadStateAsync().ConfigureAwait(false));
+                _left = false;
+            }
+            else if (!await IsCurrentInGateAsync().ConfigureAwait(false))
+            {
+                throw new AccountException(AccountErrorKind.Unauthorized, "other-tab");
+            }
+
+            var updated = change(State) with { UpdatedAt = _clock.GetUtcNow() };
+            await _store.Inner.WriteAsync(SyncCollections.Account,
+                [new(AccountState.DocumentId, JsonSerializer.Serialize(updated, AccountJson.Default.AccountState))], []).ConfigureAwait(false);
+            SetState(updated);
+        }
+        finally
+        {
+            _stateGate.Release();
+        }
+    }
+
+    private void SetState(AccountState state)
+    {
         lock (_lock)
         {
-            updated = _state = change(_state) with { UpdatedAt = _clock.GetUtcNow() };
+            _state = state;
         }
 
-        await _store.Inner.WriteAsync(SyncCollections.Account,
-            [new(AccountState.DocumentId, JsonSerializer.Serialize(updated, AccountJson.Default.AccountState))], []).ConfigureAwait(false);
+        _loaded = true;
+        _api.Account = state.UserId;
+        _store.Account = state.UserId;
     }
 
     private async Task<StoredTokens?> LoadTokensAsync()

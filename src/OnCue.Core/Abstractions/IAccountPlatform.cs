@@ -20,4 +20,10 @@ public interface IAccountPlatform
     /// of the <c>oncue://auth</c> callback (null when cancelled). Web: navigates the page away, so it never returns.
     /// </summary>
     Task<IReadOnlyDictionary<string, string>?> OpenSignInAsync(Uri url, CancellationToken cancellationToken = default);
+
+    /// <summary>Web: someone signed in or out in this tab. The browser's other tabs load OnCue again.</summary>
+    Task AccountChangedAsync() => Task.CompletedTask;
+
+    /// <summary>Web: another tab signed this browser out or in with another account, so this tab loads OnCue again.</summary>
+    Task RestartAsync() => Task.CompletedTask;
 }
