@@ -192,7 +192,7 @@ Dependency direction: `Core` ← `UI` ← (`App`, `Web.Client`) ← `Web`. Platf
 - **Web:** alarms can be created, edited and tested; nothing is armed. **Test alarm** plays the sound in the page (`js/alarm.js`, same ramp and ducking rules).
 - **(M5) iOS scene lifecycle.** The iOS 27 SDK refuses to build apps without a `UIApplicationSceneManifest`, because they would crash at launch on iOS 27; only a Mac build checks this. The app now declares one scene that uses MAUI's default configuration and a `SceneDelegate : MauiUISceneDelegate`. `webcal://`/file opening and "entered background" (which schedules the refresh task) also hook the scene callbacks (`SceneOpenUrl`, `SceneWillConnect`, `SceneDidEnterBackground`).
 - **(M5) iOS launch smoke test in CI.** Without a Mac, `ios-simulator-smoke.yml` is how iOS runs at all: it launches the app in an iPhone simulator (Release on pushes to `main`; Debug or another branch by hand, since M25, to save macOS minutes) and keeps the console, crash reports and a screenshot. It caught a launch crash that compiling never could (`Platform.GetCurrentUIViewController()` throws when there is no window yet; native window lookups now go through `UIApplication.ConnectedScenes`).
-- **CI for iPhone builds:** `.github/workflows/ios-sideload.yml` builds an **unsigned** Release `.ipa` on GitHub's `xcode-27` runner (Xcode 27.2, matching the .NET iOS workload) for sideloading with AltStore/Sideloadly. The App project builds only `net10.0-ios` there (`-p:OnCueIosOnly=true`; overriding `TargetFrameworks` itself would leak into Core/UI), so the runner doesn't need the Android workload. No signing secrets are involved. See `docs/ios-sideload.md`.
+- **CI for iPhone builds:** `.github/workflows/ios-sideload.yml` builds an **unsigned** Release `.ipa` on GitHub's `xcode-27` runner (Xcode and the .NET iOS workload pinned as a pair, §42) for sideloading with AltStore/Sideloadly. The App project builds only `net10.0-ios` there (`-p:OnCueIosOnly=true`; overriding `TargetFrameworks` itself would leak into Core/UI), so the runner doesn't need the Android workload. No signing secrets are involved. See `docs/ios-sideload.md`.
 
 
 ## 11. Testing
@@ -753,3 +753,17 @@ Anyone can sign up (§40) and a password is the only way in on the live server, 
 **Limits:** the sign-in limit per visitor (§39) on all four endpoints; three mails of a kind per account per hour; 50 confirmation mails a day for the server, half of what Resend's free plan allows, so sign-ups can't use up the mails for resets. Someone who makes many accounts could still use up the day's mails with resets; that takes a paid plan or a stricter sign-up.
 
 **Privacy:** the logs hold only the kind of mail and the outcome (tested, with a sender that puts the address in its error). Resend's error *message* is never logged, because it can quote the address. Resend stores the account data and mail logs in the US, also when sending from Ireland; the user chose it knowing that.
+
+## 42. iPhone builds: Xcode and the .NET workload are pinned as a pair
+On 25 Dec both iOS workflows failed without a change of ours: `dotnet workload install maui-ios` takes the newest workload, that had become 10.0.405.2 with .NET for iOS 27.3.10074, and each .NET for iOS version only builds with its own Xcode version (27.3; the workflows selected 27.2).
+
+- **Both versions are fixed, next to each other,** in `ios-sideload.yml` and `ios-simulator-smoke.yml`: `XCODE_VERSION` 27.3 and `WORKLOAD_VERSION` 10.0.405.2. A new workload no longer changes the build by itself.
+- **Forward to 27.3, not back to 27.2** (workload 10.0.405.1, the last green pair): the runner image has Xcode 27.3, and going back only postpones the step. On image 20261216 it is still the release candidate (27C47), reached as `Xcode_27.3.app`; that name stays when the image gets the final version. The `.ipa` is sideloaded, so Apple's rule against App Store uploads from a pre-release Xcode doesn't matter here.
+- **The simulator stays on iOS 27.2** (`SIM_RUNTIME`): the image has no iOS 27.3 simulator yet.
+
+**Moving to a new pair.** Change the two values together, in both files:
+1. The runner's Xcode versions and simulators: the image's readme (linked in a run under Set up job → Runner Image), or the list that Select Xcode prints.
+2. The workload version: `dotnet workload search version` lists them for the installed SDK; `dotnet workload search version <version>` shows the `microsoft.net.sdk.ios` version inside, and that starts with the Xcode version it needs.
+3. Run both workflows by hand on a branch first (Actions → Run workflow).
+
+**When it can still break:** GitHub removes old Xcode versions from the image in time. Select Xcode then fails at once and shows which ones there are.

@@ -1,5 +1,14 @@
 # Changelog
 
+## Fix: iPhone builds fail on a new .NET workload (2026-12-25)
+The decision is DECISIONS §42. Only the GitHub Actions workflows change, not the app or the server.
+- The iOS sideload build and the simulator smoke test work again: they use Xcode 27.3, which the newest .NET iOS workload needs.
+- Both workflows now install a fixed workload version (10.0.405.2) that belongs to that Xcode, so a new workload can't break them any more.
+
+### Verified
+- Both workflows by hand on a branch (runs 51709444050 and 51709447231): green. The unsigned `.ipa` (27 MB) has the AlarmKit bridge, the widgets and the Stop intent; in the iPhone simulator (iOS 27.2) the app stays up and shows the welcome screen.
+- **Not verified:** this `.ipa` on a real iPhone.
+
 ## Forgot password and email confirmation (2026-12-25)
 The decisions are DECISIONS §41; the checklist is `docs/test-checklists/password-reset.md`. **Mail is off on the live server until the Resend key is set** (`docs/deploy.md`, "Mail"); until then nothing changes for anyone.
 

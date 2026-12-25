@@ -24,8 +24,10 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # Must match the iOS SDK of the .NET iOS workload (27.2 for .NET 10 at the time of writing).
-  XCODE_VERSION: '27.2'
+  # A pair: the iOS SDK in this workload version (27.3.10074) only builds with this Xcode. Change both together,
+  # here and in ios-simulator-smoke.yml (how: DECISIONS §42). Unpinned, a new workload breaks the build.
+  XCODE_VERSION: '27.3'
+  WORKLOAD_VERSION: '10.0.405.2'
   XCODEGEN_VERSION: '2.42.0'
 
 jobs:
@@ -37,6 +39,7 @@ jobs:
 
       - name: Select Xcode
         run: |
+          ls -d /Applications/Xcode*.app
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
 
@@ -45,7 +48,7 @@ jobs:
           global-json-file: global.json
 
       - name: Install the iOS workload
-        run: dotnet workload install maui-ios
+        run: dotnet workload install maui-ios --version "$WORKLOAD_VERSION"
 
       - name: Install XcodeGen
         # The widget extension (M25) and the App Intents stub of the AlarmKit bridge (M26) are XcodeGen specs.

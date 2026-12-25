@@ -28,8 +28,11 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  XCODE_VERSION: '27.2'
+  # A pair, the same as in ios-sideload.yml: change both together, in both files (DECISIONS §42).
+  XCODE_VERSION: '27.3'
+  WORKLOAD_VERSION: '10.0.405.2'
   XCODEGEN_VERSION: '2.42.0'
+  # The newest iOS simulator on the runner image; it can be older than Xcode's own iOS version.
   SIM_RUNTIME: 'iOS-27-2'
   SIM_DEVICE: 'iPhone 17'
 
@@ -45,14 +48,17 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
 
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
 
       - name: Install the iOS workload
-        run: dotnet workload install maui-ios
+        run: dotnet workload install maui-ios --version "$WORKLOAD_VERSION"
 
       - name: Install XcodeGen
         # The widget extension (M25) and the App Intents stub of the AlarmKit bridge (M26) are XcodeGen specs.
